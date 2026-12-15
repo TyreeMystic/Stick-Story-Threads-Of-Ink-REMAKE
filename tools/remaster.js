@@ -172,12 +172,12 @@ function remTick(){if(G.state!=='play'||!G.player)return;const st=yStyle();
 
 // ---------- Yellow & Violet's house becomes a small cabin (Part IV) ----------
 function cabinRooms(){return {
- living:{name:"The Cabin",cabin:true,w:1180,wall:'#6b4a2e',floor:'#5a3b22',props:[['window',300,190,150,120,'rain'],['fireplace',640],['rug',640,'#7a2a3a'],['couch',920,'#6a4a8a'],['flowers',470],['shelf',1090],['lamp',190]],
-  doors:[{x:90,to:'street',front:true,sign:'OUT',toX:560,label:'Go out'},{x:780,to:'loft',stairs:true,sign:'LOFT',toX:120},{x:1100-0,to:'workshop',sign:'WORKSHOP',toX:110}]},
- loft:{name:"The Loft",cabin:true,loft:true,w:1000,wall:'#6b4a2e',floor:'#5a3b22',props:[['window',470,170,120,110,'rain'],['bed',280,'#e8b20a'],['bed',740,'#8a5ad8'],['plant',560],['guitar',920]],
+ living:{name:"The Cabin",cabin:true,w:1280,wall:'#6b4a2e',floor:'#5a3b22',props:[['window',300,190,150,120,'rain'],['fireplace',640],['rug',640,'#7a2a3a'],['couch',930,'#6a4a8a'],['flowers',470],['shelf',1080],['lamp',190]],
+  doors:[{x:90,to:'street',front:true,sign:'OUT',toX:560,label:'Go out'},{x:780,to:'loft',stairs:true,sign:'LOFT',toX:120},{x:1200,to:'workshop',sign:'WORKSHOP',toX:110}]},
+ loft:{name:"The Loft",cabin:true,loft:true,w:1280,wall:'#6b4a2e',floor:'#5a3b22',props:[['window',860,170,130,110,'rain'],['bigbed',560],['plant',250],['guitar',1100]],
   doors:[{x:120,to:'living',stairs:true,sign:'DOWN',toX:780}]},
- workshop:{name:"Yellow's Workshop",cabin:true,shed:true,w:1060,wall:'#5a4a3a',floor:'#4a3a2a',props:[['window',520,180,150,120,'rain'],['boxes',920],['shelf',1000]],
-  doors:[{x:110,to:'living',sign:'CABIN',toX:1100},{x:380,indexPc:true,sign:'INDEX',label:'Use'},{x:720,styleBench:true,sign:'STYLES',label:'Use'}]}};}
+ workshop:{name:"Yellow's Workshop",cabin:true,shed:true,w:1280,wall:'#5a4a3a',floor:'#4a3a2a',props:[['window',520,180,150,120,'rain'],['boxes',1060],['shelf',1180]],
+  doors:[{x:110,to:'living',sign:'CABIN',toX:1200},{x:380,indexPc:true,sign:'INDEX',label:'Use'},{x:760,styleBench:true,sign:'STYLES',label:'Use'}]}};}
 {const _fm=finalMap;finalMap=function(n){const M=_fm(n);if(M.__cabin)return M;const C=cabinRooms();
   for(const k of ['hall','rm_home','rm_violet','clinic'])delete M[k];Object.assign(M,C);
   if(M.street)M.street.doors=M.street.doors.map(d=>d.house==='y'?Object.assign({},d,{toX:90}):d);M.__cabin=true;return M;};}
@@ -206,7 +206,7 @@ function cabinBg(R,cx){const base=HUB_FLOOR,t=G.t;ctx.fillStyle=R.wall;ctx.fillR
  const fp=(R.props||[]).find(o=>o[0]==='fireplace');if(fp){ctx.globalCompositeOperation='lighter';const fl=0.16+0.04*Math.sin(t*0.3)+0.03*Math.sin(t*0.71);const gr=ctx.createRadialGradient(fp[1],base-60,10,fp[1],base-60,520);gr.addColorStop(0,`rgba(255,150,60,${fl})`);gr.addColorStop(1,'rgba(255,120,40,0)');ctx.fillStyle=gr;ctx.fillRect(fp[1]-520,0,1040,H);ctx.globalCompositeOperation='source-over';}
  ctx.restore();}
 {const _rb=roomBg;roomBg=function(R,cx){if(R&&R.cabin)return cabinBg(R,cx);return _rb(R,cx);};}
-{const _hf=hfx;hfx=function(o,x,base){if(o[0]!=='fireplace')return _hf(o,x,base);const cx=o[1],t=G.t;ctx.save();
+{const _hf=hfx;hfx=function(o,x,base){if(o[0]==='bigbed')return bigBed(o[1],base);if(o[0]!=='fireplace')return _hf(o,x,base);const cx=o[1],t=G.t;ctx.save();
   ctx.fillStyle='#6a6a70';ctx.fillRect(cx-110,base-190,220,190);stroke('#16110c',4);ctx.strokeRect(cx-110,base-190,220,190);
   ctx.fillStyle='rgba(0,0,0,0.18)';for(let y=base-190;y<base;y+=26)for(let x=cx-110+((y/26|0)%2)*22;x<cx+110;x+=44)ctx.fillRect(x,y,2,26);for(let y=base-190;y<base;y+=26)ctx.fillRect(cx-110,y,220,2);
   ctx.fillStyle='#4a2e18';ctx.fillRect(cx-130,base-200,260,18);ctx.strokeRect(cx-130,base-200,260,18);
@@ -217,6 +217,19 @@ function cabinBg(R,cx){const base=HUB_FLOOR,t=G.t;ctx.fillStyle=R.wall;ctx.fillR
    if(ph<0.5){ctx.fillStyle=`rgba(255,200,90,${1-ph*2})`;ctx.fillRect(fx,base-60-ph*120,2,2);}}
   ctx.restore();};}
 
+// Yellow & Violet's one big shared bed
+function bigBed(cx,base){ctx.save();const ol='#16110c';
+ ctx.fillStyle='#5a3a22';ctx.fillRect(cx-200,base-150,26,150);ctx.fillRect(cx+174,base-100,26,100);stroke(ol,4);ctx.strokeRect(cx-200,base-150,26,150);ctx.strokeRect(cx+174,base-100,26,100);
+ ctx.fillStyle='#6a4a2a';ctx.beginPath();ctx.moveTo(cx-200,base-150);ctx.quadraticCurveTo(cx-187,base-170,cx-174,base-150);ctx.fill();
+ ctx.fillStyle='#4a2e18';ctx.fillRect(cx-174,base-40,348,22);ctx.strokeRect(cx-174,base-40,348,22);
+ ctx.fillStyle='#f4f0e4';ctx.fillRect(cx-172,base-62,346,24);ctx.strokeRect(cx-172,base-62,346,24);
+ // two pillows: yellow and violet
+ ctx.fillStyle='#c9a8ff';ctx.beginPath();ctx.ellipse(cx-118,base-78,32,13,0.05,0,TAU);ctx.fill();stroke(ol,3);ctx.stroke();
+ ctx.fillStyle='#ffe38a';ctx.beginPath();ctx.ellipse(cx-146,base-72,32,13,-0.06,0,TAU);ctx.fill();ctx.stroke();
+ // patchwork quilt, yellow and violet squares
+ const qx=cx-100,qw=272,qy=base-72,qh=36;for(let i=0;i<8;i++)for(let j=0;j<2;j++){ctx.fillStyle=(i+j)%2?'#e8b20a':'#8a5ad8';ctx.fillRect(qx+i*qw/8,qy+j*qh/2,qw/8,qh/2);}
+ stroke(ol,3);ctx.strokeRect(qx,qy,qw,qh);stroke('rgba(255,255,255,0.35)',1);for(let i=1;i<8;i++)line(qx+i*qw/8,qy,qx+i*qw/8,qy+qh);
+ ctx.restore();}
 // ---------- workshop: the Index computer and the style bench ----------
 // Parts I–III: the computer on the workshop desk opens the Index too.
 {const _hr=hubRoom;hubRoom=function(){const R=_hr();const h=G.hub;if(!R||!h||R.cabin||R.__idxDone)return R;
