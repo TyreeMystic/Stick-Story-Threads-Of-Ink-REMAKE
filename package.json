@@ -1,0 +1,24 @@
+{
+  "name": "stick-story",
+  "productName": "Stick Story",
+  "version": "1.0.0",
+  "description": "Stick Story: Threads of Ink",
+  "main": "app/main.js",
+  "author": "TyreeMystic",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.tyreemystic.stickstory",
+    "productName": "Stick Story",
+    "files": ["app/**", "game/index.html"],
+    "win": { "target": "portable" },
+    "portable": { "artifactName": "StickStory.exe" },
+    "directories": { "output": "dist" }
+  }
+}

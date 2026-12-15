@@ -1,0 +1,49 @@
+name: Build Stick Story
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Stamp build number
+        shell: bash
+        run: |
+          echo "{\"build\": ${{ github.run_number }}}" > app/build.json
+          python tools/build_game.py
+          mkdir -p out
+          cp game/index.html out/index.html
+          echo "{\"build\": ${{ github.run_number }}}" > out/version.json
+      - name: Build the .exe
+        shell: bash
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win portable --x64 --publish never
+          cp dist/StickStory.exe out/StickStory.exe
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Stick Story (build ${{ github.run_number }})
+          body: |
+            Download **StickStory.exe** and run it. No install needed.
+            The game updates itself: when a newer build is out, a small green "Update now" shows next to the version number on the title screen (also in Settings > Updates).
+          prerelease: false
+          make_latest: true
+          files: |
+            out/StickStory.exe
+            out/index.html
+            out/version.json

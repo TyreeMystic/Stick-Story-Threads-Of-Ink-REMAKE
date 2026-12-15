@@ -1,0 +1,70 @@
+// Stick Story desktop app: runs the HTML game exactly as it is, in its own window (no browser).
+// Updates: each push builds a new game; the app downloads just the new index.html (a few MB) and restarts the game.
+const { app, BrowserWindow, ipcMain, protocol, net, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { pathToFileURL } = require('url');
+
+const BUILD = require('./build.json').build;
+const FEED = 'https://github.com/TyreeMystic/Stick-Story-Threads-Of-Ink-REMAKE/releases/download/latest/';
+const BUNDLED = path.join(__dirname, '..', 'game', 'index.html');
+
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// one fixed address for the game, so saves (localStorage) stay put after updates
+protocol.registerSchemesAsPrivileged([{ scheme: 'stick', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+
+const dlDir = () => path.join(app.getPath('userData'), 'game');
+function installed() {
+  try {
+    const v = JSON.parse(fs.readFileSync(path.join(dlDir(), 'version.json'), 'utf8'));
+    if (v.build > BUILD && fs.existsSync(path.join(dlDir(), 'index.html'))) return { file: path.join(dlDir(), 'index.html'), build: v.build };
+  } catch (e) {}
+  return { file: BUNDLED, build: BUILD };
+}
+
+let win;
+function open() {
+  win = new BrowserWindow({
+    width: 1280, height: 720, useContentSize: true, backgroundColor: '#000000', title: 'Stick Story: Threads of Ink',
+    autoHideMenuBar: true, show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false }
+  });
+  win.removeMenu();
+  win.once('ready-to-show', () => win.show());
+  win.webContents.on('before-input-event', (e, i) => {
+    if (i.type === 'keyDown' && (i.key === 'F11' || (i.alt && i.key === 'Enter'))) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
+  });
+  win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  win.loadURL('stick://game/index.html');
+}
+
+async function getText(url) {
+  const r = await net.fetch(url + '?t=' + Date.now(), { cache: 'no-store' });
+  if (!r.ok) throw new Error('http ' + r.status);
+  return r.text();
+}
+
+ipcMain.handle('upd:check', async () => {
+  const j = JSON.parse(await getText(FEED + 'version.json'));
+  return { build: j.build | 0, current: installed().build };
+});
+ipcMain.handle('upd:apply', async () => {
+  try {
+    const j = JSON.parse(await getText(FEED + 'version.json'));
+    if ((j.build | 0) <= installed().build) return true;
+    const html = await getText(FEED + 'index.html');
+    if (html.length < 100000 || !html.includes('</html>')) return false;
+    fs.mkdirSync(dlDir(), { recursive: true });
+    fs.writeFileSync(path.join(dlDir(), 'index.tmp'), html);
+    fs.renameSync(path.join(dlDir(), 'index.tmp'), path.join(dlDir(), 'index.html'));
+    fs.writeFileSync(path.join(dlDir(), 'version.json'), JSON.stringify({ build: j.build | 0 }));
+    setTimeout(() => win && win.loadURL('stick://game/index.html'), 400);
+    return true;
+  } catch (e) { return false; }
+});
+
+app.whenReady().then(() => {
+  protocol.handle('stick', () => net.fetch(pathToFileURL(installed().file).toString()));
+  open();
+});
+app.on('window-all-closed', () => app.quit());
