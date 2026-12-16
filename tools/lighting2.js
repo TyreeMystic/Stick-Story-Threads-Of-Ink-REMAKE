@@ -14,7 +14,7 @@ function sceneLights(){if(LIGHTS_T===G.t)return LIGHTS;LIGHTS_T=G.t;const L=[];c
  for(const o of (G.projs||[]))if(!o.dead)L.push({x:o.x,y:o.y,col:o.color||'#ffffff',r:170,s:0.8});
  if(typeof extraLights==='function')extraLights(L);
  LIGHTS=L;return L;}
-function keyLight(){const key=typeof themeKey==='function'?themeKey():'';const amb=AMB[key]!=null?AMB[key]:0.15;const day=amb<0.05;
+function keyLight(){const key=typeof themeKey==='function'?themeKey():'';const amb=AMB[key]!=null?AMB[key]:0.15;const day=amb<0.15;
  return day?{ux:-0.55,uy:-0.83,col:'rgba(255,240,205,0.85)',k:0.55,day}:{ux:-0.6,uy:-0.8,col:'rgba(170,195,255,0.75)',k:0.45,day};}
 function litParams(self){const cx=self.cx,cy=self.cy;let best=null,bk=0;
  for(const l of sceneLights()){if(l.src===self)continue;const d=Math.hypot(l.x-cx,l.y-cy);if(d>=l.r)continue;const k=l.s*(1-d/l.r);if(k>bk){bk=k;best=l;}}
