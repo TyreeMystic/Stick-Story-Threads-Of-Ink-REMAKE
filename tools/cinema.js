@@ -38,7 +38,8 @@ THEMES.street=Object.assign({},THEMES.rainy,{props:[],bg:(cx,t)=>{ctx.fillStyle=
 AMB.street=AMB.rainy;if(AMBC.rainy)AMBC.street=AMBC.rainy;
 
 // ---------- fights that start right after their cutscene (no run up) ----------
-const INSTA_BOSS={40:true,49:true};
+const INSTA_BOSS={38:true,40:true,45:true,49:true};
+CONTINUES.add(44);// "Come. Let's finish the conversation." — round 2 with Sombra starts right there
 CHAPTERS[40].arenaTheme='street';
 S.f11pre[0]=['bg','street'];
 // the final fight follows straight on from the chapter before — no trip home first
