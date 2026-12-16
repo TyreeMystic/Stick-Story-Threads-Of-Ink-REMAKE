@@ -69,3 +69,39 @@ function drawImpact(){if(IMPACT.t<=0||!animNew())return;const [sx,sy]=w2s(IMPACT
   out.splice(at,0,{name:'Attack animation',label:'Attack animation: '+AN[s.anim||'new'],value:AN[s.anim||'new'],adj:cycA,act:()=>cycA(1),group:'GAMEPLAY',tip:'New: wind-up, snap, smears and impact frames. Old: the original animation.'},
    {name:'Impact frames',label:'Impact frames: '+IN[s.impact||'heavy'],value:IN[s.impact||'heavy'],adj:cycI,act:()=>cycI(1),group:'GAMEPLAY',tip:'The flipped flash frame when you land a heavy hit or KO an enemy or boss. Turn off if flashing bothers you.'});
   return out;};}
+
+// ---------- 5. real fighting poses (New only): two-handed boxing, guard up, hips into it ----------
+const NEWPOSE={
+ s1a:{hip:[-3,-29],neck:[0,-53],head:[1,-66],hF:[8,-50],hB:[11,-45],fF:[12,0],fB:[-12,0]},        // tuck: both fists up at the chin
+ s1b:{hip:[3,-29],neck:[9,-53],head:[13,-65],hF:[36,-51],hB:[12,-47],fF:[14,0],fB:[-12,0]},       // jab: front fist snaps out, back hand guards the face
+ s2a:{hip:[-2,-29],neck:[2,-53],head:[3,-66],hF:[13,-50],hB:[-6,-44],fF:[13,0],fB:[-12,0]},       // load the back hand
+ s2b:{hip:[5,-28],neck:[13,-52],head:[18,-63],hF:[9,-47],hB:[38,-52],fF:[15,0],fB:[-7,-2]},       // cross: back fist through, front returns to guard, back heel turns
+ fstrong:{hip:[8,-27],neck:[24,-45],head:[32,-55],hF:[58,-45],hB:[-4,-36],fF:[28,0],fB:[-22,0]},  // finisher: full lunge, other fist chambered at the hip
+ sua:{hip:[0,-26],neck:[5,-49],head:[7,-61],hF:[15,-22],hB:[11,-46],fF:[11,0],fB:[-11,0]},       // uppercut wind-up: low, fist dropped, guard up
+ sub:{hip:[2,-34],neck:[6,-59],head:[9,-72],hF:[15,-92],hB:[9,-50],fF:[8,-2],fB:[-9,-5]},        // uppercut: fist straight up, up on the toes
+ fairp:{hip:[0,-34],neck:[5,-57],head:[8,-70],hF:[34,-46],hB:[10,-52],fF:[14,-12],fB:[-6,-8]}};   // air punch with guard
+{const _pd2=Player.prototype.draw;Player.prototype.draw=function(...a){if(!animNew()||!this.atk)return _pd2.apply(this,a);
+  const saved={};for(const k in NEWPOSE){saved[k]=POSE[k];POSE[k]=NEWPOSE[k];}
+  try{return _pd2.apply(this,a);}finally{for(const k in saved)POSE[k]=saved[k];}};}
+// the snap/smear wrapper looks poses up again inside, so it sees the new ones: keep it outermost
+{const _pd3=Player.prototype.draw;Player.prototype.draw=_pd3;}
+
+// ---------- 6. the slash: a gust of wind — thin flowing streaks that ripple round and curl off ----------
+function windStreak(x,y,r,aT,aH,w,col,alpha,curl){const N=22;const da=aH-aT;if(Math.abs(da)<0.02)return;const dir=Math.sign(da);
+ const out=[],inn=[];for(let i=0;i<=N;i++){const u=i/N,a=aT+da*u,ww=w*Math.sin(Math.PI*Math.min(1,u*1.15))*(0.35+0.65*u);const rr=r+Math.sin(u*Math.PI*2+r*0.1)*w*0.6;
+  out.push([x+Math.cos(a)*(rr+ww/2),y+Math.sin(a)*(rr+ww/2)]);inn.push([x+Math.cos(a)*(rr-ww/2),y+Math.sin(a)*(rr-ww/2)]);}
+ ctx.save();ctx.globalAlpha=alpha;ctx.fillStyle=col;ctx.beginPath();out.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));for(let i=inn.length-1;i>=0;i--)ctx.lineTo(inn[i][0],inn[i][1]);ctx.closePath();ctx.fill();
+ if(curl){// the tip curls off like a gust
+  const a=aH,hx=x+Math.cos(a)*r,hy=y+Math.sin(a)*r;const tx=-Math.sin(a)*dir,ty=Math.cos(a)*dir;ctx.strokeStyle=col;ctx.lineWidth=Math.max(1,w*0.45);ctx.lineCap='round';ctx.beginPath();ctx.moveTo(hx,hy);
+  for(let k=1;k<=10;k++){const t=k/10,ang=Math.atan2(ty,tx)+dir*t*4.2,rad=curl*(1-t*0.75);ctx.lineTo(hx+tx*curl*t*0.8+Math.cos(ang)*rad*0.6-tx*rad*0.2,hy+ty*curl*t*0.8+Math.sin(ang)*rad*0.6-ty*rad*0.2);}ctx.stroke();}
+ ctx.restore();}
+{const _ds=drawSlashes;drawSlashes=function(){if(!animNew())return _ds();
+  for(const s of G.slashes){const k=s.life/s.max,age=1-k;const x=s.follow?s.follow.cx+s.ox:s.x,y=s.follow?s.follow.y+s.oy:s.y;
+   const tint=s.color||'#ffffff';const n=7;
+   for(let j=0;j<n;j++){const st=j*0.045,lagT=0.2+j*0.03;// each streak starts a beat later: the gust ripples
+    const a=Math.max(0,age-st);const head=1-Math.pow(1-Math.min(1,a*2.8),3),tail=Math.max(0,Math.min(1,(a-lagT)*2.1));if(head<=0)continue;
+    const len=0.65+hash(j*13+s.max)*0.35;const aH=lerp(s.a0,s.a1,head*len+(1-len)*0.5*(j%2)),aT=lerp(s.a0,s.a1,Math.min(tail*len,head*len-0.03)+(1-len)*0.5*(j%2));
+    const rr=s.r*(0.78+j*0.055)+(j%2?2:-2),w=(j===3?3.6:1.4+hash(j*7)*1.8)*(s.th/12)*(1.1-age*0.5);
+    const col=j%3===0?tint:'#ffffff',al=Math.min(1,k*2.4)*(j===3?0.95:0.55+hash(j*3)*0.35);
+    try{windStreak(x,y,rr,aT,aH,w,col,al,(j===1||j===5)&&head>0.6?6+j:0);}catch(e){}}
+   if(s.elec){ctx.globalAlpha=Math.min(1,k*1.6);for(let i=0;i<3;i++){const a=lerp(s.a0,s.a1,hash(i*7+s.life*3+boilFrame));bolt(x+Math.cos(a)*s.r*0.35,y+Math.sin(a)*s.r*0.35,x+Math.cos(a)*s.r*1.25,y+Math.sin(a)*s.r*1.25,'#5fc8ff',3,i+s.life);}ctx.globalAlpha=1;}}};}
