@@ -35,7 +35,7 @@ function litDraw(self,orig,args,isBoss){const g=GFX();
  let r;withCtx(ofl,()=>{r=orig.apply(self,args);});
  const L=litParams(self);const z=sc;
  const rx=(L.ux*2.2*z).toFixed(1),ry=(L.uy*2.2*z).toFixed(1);
- const sx=(-L.ux*(L.day?12:9)*z).toFixed(1),sy=((-L.uy*4+3)*z).toFixed(1),sa=(L.day?0.32:0.42)*Math.max(0.5,L.k);
+ const sx=(-L.ux*(L.day?12:9)*z).toFixed(1),sy=((-L.uy*4+3)*z).toFixed(1),sa=L.noShadow?0:(L.day?0.32:0.42)*Math.max(0.5,L.k);
  ctx.save();rawIdentity(ctx);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.shadowBlur=0;ctx.shadowColor='rgba(0,0,0,0)';
  // contact shadow on the floor
  if(self.ground!==false&&!isBoss){const F=M.transformPoint(new DOMPoint(self.cx,self.y+(self.h||60)));ctx.fillStyle=`rgba(0,0,0,${0.22})`;ctx.beginPath();ctx.ellipse(F.x,F.y-1*z,(self.w||24)*0.9*z,4*z,0,0,TAU);ctx.fill();}
