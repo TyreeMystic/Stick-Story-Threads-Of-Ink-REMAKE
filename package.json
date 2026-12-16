@@ -18,7 +18,8 @@
     "productName": "Stick Story",
     "files": [
       "app/**",
-      "game/index.html"
+      "game/index.html",
+      "music/**"
     ],
     "win": {
       "target": [

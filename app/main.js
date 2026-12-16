@@ -88,7 +88,18 @@ ipcMain.handle('app:shortcut', () => makeShortcut(true));
 app.whenReady().then(() => {
   if (process.platform === 'win32') app.setAppUserModelId('com.tyreemystic.stickstory');
   makeShortcut(false);
-  protocol.handle('stick', () => net.fetch(pathToFileURL(installed().file).toString()));
+  protocol.handle('stick', (req) => {
+    // the new world music ships next to the game: stick://game/music/<file>
+    try {
+      const u = new URL(req.url);
+      if (u.pathname.startsWith('/music/')) {
+        const f = path.join(__dirname, '..', 'music', path.basename(decodeURIComponent(u.pathname)));
+        if (fs.existsSync(f)) return new Response(fs.readFileSync(f), { headers: { 'content-type': 'audio/ogg' } });
+        return new Response('', { status: 404 });
+      }
+    } catch (e) {}
+    return net.fetch(pathToFileURL(installed().file).toString());
+  });
   open();
 });
 app.on('window-all-closed', () => app.quit());

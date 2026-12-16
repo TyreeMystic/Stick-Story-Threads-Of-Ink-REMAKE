@@ -10,9 +10,17 @@ _sp = importlib.util.spec_from_file_location("src_edits", root / "tools" / "src_
 for a, b in _m.EDITS:
     assert src.count(a) == 1, "source edit must match once: " + a[:60]
     src = src.replace(a, b)
-PATCHES = ["remaster.js", "fixes.js", "lighting2.js", "chapters.js", "pathlight.js", "safety.js", "settings_ui.js", "updates_patch.js","cinema.js","logofonts.js","logo.js","menus.js","animation.js","clouds.js","wind.js","gameplay2.js"]
+PATCHES = ["remaster.js", "fixes.js", "lighting2.js", "chapters.js", "pathlight.js", "safety.js", "settings_ui.js", "updates_patch.js","cinema.js","logofonts.js","logo.js","menus.js","animation.js","clouds.js","wind.js","gameplay2.js","music2.js"]
 PATCHES = [f for f in PATCHES if (root / "tools" / f).exists()]
-patch = "\n".join((root / "tools" / f).read_text(encoding="utf-8") for f in PATCHES)
+import json, os, subprocess
+_mt = root / "music" / "tracks.json"
+_tracks = json.loads(_mt.read_text()) if _mt.exists() else {}
+_sha = os.environ.get("GITHUB_SHA") or ""
+if not _sha:
+    try: _sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, text=True).strip()
+    except Exception: _sha = "main"
+MUSIC_HEAD = "const MUSIC_TRACKS=" + json.dumps(_tracks, separators=(",", ":")) + ";const MUSIC_BASE='https://raw.githubusercontent.com/TyreeMystic/Stick-Story-Threads-Of-Ink-REMAKE/" + _sha + "/music/';"
+patch = MUSIC_HEAD + "\n" + "\n".join((root / "tools" / f).read_text(encoding="utf-8") for f in PATCHES)
 i = src.rfind("</script>")
 assert i > 0
 (root / "game" / "index.html").write_text(src[:i] + "\n" + patch + "\n" + src[i:], encoding="utf-8")

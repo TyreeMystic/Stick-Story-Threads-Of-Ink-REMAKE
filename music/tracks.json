@@ -1,0 +1,266 @@
+{
+ "ash": {
+  "b": {
+   "file": "ash_b.9d4b8e5f.opus",
+   "ls": 7.5,
+   "le": 67.5
+  },
+  "x": {
+   "file": "ash_x.f8f2939a.opus",
+   "ls": 15.483855,
+   "le": 154.838685
+  }
+ },
+ "blood": {
+  "b": {
+   "file": "blood_b.cb29e5a9.opus",
+   "ls": 4.285714,
+   "le": 38.571429
+  },
+  "x": {
+   "file": "blood_x.1dea4041.opus",
+   "ls": 7.5,
+   "le": 75.0
+  }
+ },
+ "bone": {
+  "b": {
+   "file": "bone_b.fa83c05c.opus",
+   "ls": 7.741927,
+   "le": 69.677392
+  },
+  "x": {
+   "file": "bone_x.0693eb93.opus",
+   "ls": 16.551723,
+   "le": 165.517234
+  }
+ },
+ "clock": {
+  "b": {
+   "file": "clock_b.fa73fff0.opus",
+   "ls": 6.153832,
+   "le": 55.38458
+  },
+  "x": {
+   "file": "clock_x.de7dfdf7.opus",
+   "ls": 8.888889,
+   "le": 88.888889
+  }
+ },
+ "desert": {
+  "b": {
+   "file": "desert_b.03b54fcd.opus",
+   "ls": 6.486485,
+   "le": 58.378367
+  },
+  "x": {
+   "file": "desert_x.106238f3.opus",
+   "ls": 10.434762,
+   "le": 104.3478
+  }
+ },
+ "erase": {
+  "b": {
+   "file": "erase_b.c5c7a7d2.opus",
+   "ls": 6.760544,
+   "le": 60.845034
+  },
+  "x": {
+   "file": "erase_x.7030d044.opus",
+   "ls": 13.714286,
+   "le": 137.142834
+  }
+ },
+ "escort": {
+  "b": {
+   "file": "escort_b.ccde01bd.opus",
+   "ls": 6.4,
+   "le": 57.6
+  },
+  "x": {
+   "file": "escort_x.1a967675.opus",
+   "ls": 8.888889,
+   "le": 88.888889
+  }
+ },
+ "gold": {
+  "b": {
+   "file": "gold_b.a66c0c0d.opus",
+   "ls": 7.272721,
+   "le": 65.454535
+  },
+  "x": {
+   "file": "gold_x.84ec21ad.opus",
+   "ls": 12.972971,
+   "le": 129.729705
+  }
+ },
+ "grave": {
+  "b": {
+   "file": "grave_b.bd949572.opus",
+   "ls": 4.5,
+   "le": 40.5
+  },
+  "x": {
+   "file": "grave_x.3b1e9efc.opus",
+   "ls": 8.181814,
+   "le": 81.818163
+  }
+ },
+ "hall": {
+  "b": {
+   "file": "hall_b.d01f2c1a.opus",
+   "ls": 6.4,
+   "le": 57.6
+  },
+  "x": {
+   "file": "hall_x.311e9eee.opus",
+   "ls": 12.307687,
+   "le": 123.076916
+  }
+ },
+ "lava": {
+  "b": {
+   "file": "lava_b.6b5648b3.opus",
+   "ls": 6.575329,
+   "le": 59.17805
+  },
+  "x": {
+   "file": "lava_x.506b27b7.opus",
+   "ls": 10.0,
+   "le": 100.0
+  }
+ },
+ "margin": {
+  "b": {
+   "file": "margin_b.098abb9a.opus",
+   "ls": 4.8,
+   "le": 43.2
+  },
+  "x": {
+   "file": "margin_x.8c504b9e.opus",
+   "ls": 10.0,
+   "le": 100.0
+  }
+ },
+ "neon": {
+  "b": {
+   "file": "neon_b.f2bce35c.opus",
+   "ls": 6.857143,
+   "le": 61.714286
+  },
+  "x": {
+   "file": "neon_x.8c62bead.opus",
+   "ls": 8.135578,
+   "le": 81.355896
+  }
+ },
+ "night": {
+  "b": {
+   "file": "night_b.f1a990a7.opus",
+   "ls": 5.21737,
+   "le": 46.956485
+  },
+  "x": {
+   "file": "night_x.d1e7843b.opus",
+   "ls": 8.571429,
+   "le": 85.714286
+  }
+ },
+ "rainy": {
+  "b": {
+   "file": "rainy_b.0980955d.opus",
+   "ls": 7.058821,
+   "le": 63.529388
+  },
+  "x": {
+   "file": "rainy_x.2929ac0d.opus",
+   "ls": 15.483855,
+   "le": 154.838685
+  }
+ },
+ "ruin": {
+  "b": {
+   "file": "ruin_b.2913ae74.opus",
+   "ls": 6.575329,
+   "le": 59.17805
+  },
+  "x": {
+   "file": "ruin_x.58e7df3e.opus",
+   "ls": 12.0,
+   "le": 120.0
+  }
+ },
+ "shadow": {
+  "b": {
+   "file": "shadow_b.25ec3ad6.opus",
+   "ls": 6.857143,
+   "le": 61.714286
+  },
+  "x": {
+   "file": "shadow_x.b77a1f78.opus",
+   "ls": 14.545442,
+   "le": 145.454512
+  }
+ },
+ "sketch": {
+  "b": {
+   "file": "sketch_b.245e0c17.opus",
+   "ls": 4.285714,
+   "le": 38.571429
+  },
+  "x": {
+   "file": "sketch_x.f874f5fe.opus",
+   "ls": 7.199977,
+   "le": 71.999977
+  }
+ },
+ "sky": {
+  "b": {
+   "file": "sky_b.7d6d8d8b.opus",
+   "ls": 6.666667,
+   "le": 60.0
+  },
+  "x": {
+   "file": "sky_x.62b7a59c.opus",
+   "ls": 10.90907,
+   "le": 109.090884
+  }
+ },
+ "storm": {
+  "b": {
+   "file": "storm_b.46364a35.opus",
+   "ls": 6.4,
+   "le": 57.6
+  },
+  "x": {
+   "file": "storm_x.48da3c67.opus",
+   "ls": 10.0,
+   "le": 100.0
+  }
+ },
+ "thunder": {
+  "b": {
+   "file": "thunder_b.7c9651d1.opus",
+   "ls": 6.315782,
+   "le": 56.842086
+  },
+  "x": {
+   "file": "thunder_x.fec30459.opus",
+   "ls": 9.6,
+   "le": 95.999977
+  }
+ },
+ "void": {
+  "b": {
+   "file": "void_b.083a6095.opus",
+   "ls": 7.272721,
+   "le": 65.454535
+  },
+  "x": {
+   "file": "void_x.fdd46629.opus",
+   "ls": 16.0,
+   "le": 160.0
+  }
+ }
+}
