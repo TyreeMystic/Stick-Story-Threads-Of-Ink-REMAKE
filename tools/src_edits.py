@@ -9,4 +9,19 @@ EDITS = [
  ("accHeadband(LOGOP.y||(LOGOP.y={}),ry,1,'#1c2d8f',-2,0.8);", "accHeadband(LOGOP.y||(LOGOP.y={}),ry,-1,'#1c2d8f',4,1.25);"),
  ("c.beginPath();c.rect(x0-20,yb-60,x1-x0+20,120);c.clip();", "c.beginPath();c.rect(x0-90,yb-90,x1-x0+90,150);c.clip();"),
  ("if(d>0){const dx=W+320-d*660;", "if(d>0){const dx=138*TILE+940-cx;"),
+ ("function drawLogoNew(cx,cy,sc,t,alpha){const a=alpha==null?1:alpha;if(a<=0)return;", "function drawLogoNew(cx,cy,sc,t,alpha){const a=alpha==null?1:alpha;if(a<=0)return;if(typeof newLogo==='function'&&G.save.set.logo!=='old')return newLogo(cx,cy,sc,t,a);"),
+]
+
+# No one is called "Gold" in this game: it's Yellow, and Future Yellow (the house room is Yellow's bedroom in Blue's house)
+EDITS += [
+ ("Gold's Guardian", "Future Yellow's Guardian"),
+ ("A Memory From Gold", "A Memory From Future Yellow"),
+ ("Navy · Gold", "Navy · Future Yellow"),
+ ("the one they called Gold", "Future Yellow"),
+ ("Gold went quiet", "Future Yellow went quiet"),
+ ("'Gold, eat something", "'Yellow, eat something"),
+ ("Gold's room", "Yellow's room"),
+ ("['gold','Gold']", "['gold','Yellow']"),
+ ("Gold Rising", "Future Rising"),
+ ("'Future Blue':'Navy',gd=(k===2&&done>=GOLD_REVEAL)?'Future Yellow':'Gold'", "'Future Blue':'Navy',gd='Future Yellow'"),
 ]
