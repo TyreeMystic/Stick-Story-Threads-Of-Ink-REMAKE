@@ -6,7 +6,7 @@
 
 // ---------- settings ----------
 GFX=function(){const s=G.save.set;if(!s.gfx||typeof s.gfx!=='object')s.gfx={};for(const k in GFX_DEF)if(!(k in s.gfx))s.gfx[k]=GFX_DEF[k];return s.gfx;};
-Object.assign(GFX_DEF,{cshad:'short',preset:'high',lmres:'third',rayq:'med',soft:'soft',maxl:12,inten:5,amb:5,range:'normal',gi:'low',bloom:3,halo:3,occ:'on',sun:'on',grade:'subtle',vig:3});
+Object.assign(GFX_DEF,{glare:'subtle',cshad:'short',preset:'high',lmres:'third',rayq:'med',soft:'soft',maxl:12,inten:5,amb:5,range:'normal',gi:'low',bloom:3,halo:3,occ:'on',sun:'on',grade:'subtle',vig:3});
 const PRESETS={
  low:{light:'ray',shadows:'low',glow:'off',charlight:'off',depth:'off',rain:'classic',gi:'off',bloom:0,lmres:'quarter',rayq:'low'},
  medium:{light:'path',lmres:'quarter',rayq:'low',soft:'soft',maxl:8,gi:'off',bloom:2,halo:2,charlight:'on',depth:'subtle',rain:'better',glow:'subtle'},
@@ -25,7 +25,8 @@ GFX_ROWS.push(
  ['soft','Shadow softness',[['sharp','Sharp'],['soft','Soft'],['very','Very soft']]],
  ['occ','Characters cast shadows',[['off','Off'],['on','On']]],
  ['cshad','Character shadow length',[['short','Short'],['medium','Medium'],['long','Long']]],
- ['sun','Sun & moon shadows',[['off','Off'],['on','On']]],
+ ['sun','Sun & moon light',[['off','Off'],['on','On']]],
+ ['glare','Moon & sun glare',[['off','Off'],['subtle','Subtle'],['strong','Strong']]],
  ['maxl','Max lights',[[8,'8'],[12,'12'],[16,'16']]],
  ['inten','Light brightness',{min:0,max:10}],
  ['range','Light range',[['short','Short'],['normal','Normal'],['long','Long']]],
@@ -48,7 +49,7 @@ GFX_ROWS.push(
 const GFX_TIPS={preset:'Sets everything below at once. Change anything and it becomes Custom.',res:'How sharp the game is drawn. Lower = faster on old PCs.',
  light:'Path-traced: light is traced on your graphics card — soft shadows from walls, floors, characters and enemies.',rayq:'More rays per pixel = smoother, less grainy shadows. Costs the most.',
  lmres:'Resolution the light is worked out at. Higher = crisper shadow edges, slower.',soft:'How big lights are. Bigger lights give softer shadow edges.',occ:'You, enemies and bosses block light.',cshad:'How far shadows from characters stretch.',
- sun:'Sun (day) or moon (night) light from the sky, with long soft shadows.',maxl:'How many lights can shine at once.',inten:'How bright every light is.',range:'How far light reaches.',
+ sun:'The moon (or sun) in the sky lights the level from where it really is.',glare:'Light shafts streaming from the moon or sun, broken up by buildings in the way.',maxl:'How many lights can shine at once.',inten:'How bright every light is.',range:'How far light reaches.',
  amb:'Light that is everywhere. Lower = darker shadows and moodier levels.',gi:'Colour bounces off nearby surfaces onto everything around them.',halo:'Light glowing in the air around lamps, fire and powers.',
  shadows:'For the 2D ray-traced mode.',bloom:'Bright things bleed light around them.',glow:'Coloured glow for the 2D lighting mode.',grade:'Warm/cool colour tint per level.',vig:'Darkens the edges of the screen.',
  depth:'Soft haze and drifting dust between the background layers.',charlight:'A rim of light on the side of each character facing the light.',accphys:'Scarves, headbands and bows swing with the wind and your moves.',
@@ -113,11 +114,13 @@ void main(){vec3 b=vec3(0.),g=vec3(0.);for(int i=-3;i<=3;i++)for(int j=-3;j<=3;j
  gl_FragColor=vec4(b/9.6,1.);}`;
 const PL_GI=`precision highp float;uniform sampler2D u;uniform vec2 S;varying vec2 v;
 void main(){vec3 g=vec3(0.);float ws=0.;for(int i=-3;i<=3;i++)for(int j=-3;j<=3;j++){vec2 o=vec2(float(i),float(j));float w=exp(-dot(o,o)/8.);g+=texture2D(u,v+o*16./S).rgb*w;ws+=w;}gl_FragColor=vec4(g/ws,1.);}`;
-const PL_CO=`precision highp float;uniform sampler2D u;uniform sampler2D lm;uniform sampler2D bt;uniform sampler2D gt;uniform vec2 LS;uniform vec2 S;uniform vec3 amb;uniform float inten;uniform float gi;uniform float bl;uniform float hl;uniform vec3 gr;uniform float gra;uniform float vg;varying vec2 v;
+const PL_CO=`precision highp float;uniform sampler2D u;uniform sampler2D lm;uniform sampler2D bt;uniform sampler2D gt;uniform vec2 LS;uniform vec2 S;uniform vec3 amb;uniform float inten;uniform float gi;uniform float bl;uniform float hl;uniform vec3 gr;uniform float gra;uniform float vg;uniform vec2 mp;uniform float ms;uniform vec3 mc;varying vec2 v;
 void main(){vec3 sc=texture2D(u,v).rgb;vec2 lv=vec2(v.x,1.-v.y);
  vec3 L=vec3(0.);float ws=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){float w=(i==0&&j==0)?4.:(i==0||j==0)?2.:1.;L+=texture2D(lm,lv+vec2(float(i),float(j))*1.2/LS).rgb*w;ws+=w;}L=L/ws*4.*inten;
  vec3 lit=amb+L;vec3 b=texture2D(bt,lv).rgb;vec3 g=texture2D(gt,lv).rgb;
  vec3 col=sc*lit+sc*g*L*gi*.6+b*bl*1.3+L*hl*.06;
+ if(ms>0.){vec2 d=(mp-v)/28.;vec2 q=v;float w=1.,ra=0.;for(int i=0;i<28;i++){q+=d;vec3 c=texture2D(u,q).rgb;ra+=max(dot(c,vec3(.3,.59,.11))-.5,0.)*w;w*=.93;}
+  float fall=1.-smoothstep(0.,.9,length((v-mp)*vec2(1.78,1.)));col+=mc*ra*ms*(.35+.65*fall)*.22;}
  col=mix(col,col*gr*1.25,gra);
  vec2 q=v*2.-1.;col*=1.-vg*dot(q,q)*.35;
  gl_FragColor=vec4(clamp(col,0.,1.),1.);}`;
@@ -133,7 +136,7 @@ function plInit(){PL.tried=true;try{
  const U=(p,ns)=>{const o={};for(const n of ns)o[n]=gl.getUniformLocation(p,n);return o;};
  Object.assign(PL,{c,gl,pLM,pCO,pBL,pGI,tS,tO,tL,tB,tG,fb,fbB,fbG,lmW:0,lmH:0,uB:U(pBL,['u','S','th']),uG:U(pGI,['u','S']),
   uL:Object.assign(U(pLM,['o','S','n','q','st','cl']),{LP:gl.getUniformLocation(pLM,'LP[0]'),LC:gl.getUniformLocation(pLM,'LC[0]')}),
-  uC:U(pCO,['u','lm','bt','gt','LS','S','amb','inten','gi','bl','hl','gr','gra','vg']),LP:new Float32Array(64),LC:new Float32Array(64),ok:true});
+  uC:U(pCO,['mp','ms','mc','u','lm','bt','gt','LS','S','amb','inten','gi','bl','hl','gr','gra','vg']),LP:new Float32Array(64),LC:new Float32Array(64),ok:true});
 }catch(e){PL.ok=false;PL.err=String(e);console.warn('path lighting off:',e);}}
 function hex3(c,k){if(!c||c[0]!=='#'){return [k,k,k];}let h=c.slice(1);if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h.slice(0,6),16);return [(n>>16&255)/255*k,(n>>8&255)/255*k,(n&255)/255*k];}
 function plRun(){const g=GFX(),gl=PL.gl,c=PL.c;const key=themeKey();const ambK=AMB[key]!=null?AMB[key]:0.15;const day=ambK<0.05;const z=G.cam.z||1;
@@ -151,7 +154,8 @@ function plRun(){const g=GFX(),gl=PL.gl,c=PL.c;const key=themeKey();const ambK=A
  const ls=[];for(const l of sceneLights()){const [sx,sy]=w2s(l.x,l.y);const R=l.r*rng*z*1.15;if(sx<-R||sx>W+R||sy<-R||sy>H+R)continue;const k=(l.s||0.7)*1.7;ls.push([sx,sy,R,soft,...hex3(l.col,k)]);}
  ls.sort((a,b)=>Math.hypot(a[0]-W/2,a[1]-H/2)-Math.hypot(b[0]-W/2,b[1]-H/2));
  for(const b of [G.boss].concat(G.enemies||[]))if(b&&!b.dead&&b.cfg&&b.cfg.sombra&&(b!==G.boss||G.bossStarted)){const [sx,sy]=w2s(b.cx,b.cy);ls.unshift([sx,sy,300*z,40,-0.75,-0.72,-0.68]);}
- if(g.sun==='on'){const s=day?[W*0.12,-H*0.9,3600,150,0.8,0.76,0.66]:[W*0.82,-H*1.0,3600,110,0.36,0.42,0.62];ls.unshift(s);}
+ if(g.sun==='on'){let s;if(CEL){const c=CEL.col,k=day?0.5:1.05,m=Math.max(c[0],c[1],c[2])||1;s=[CEL.x,CEL.y,day?3400:2600,Math.max(30,CEL.size*1.6),c[0]/m*k,c[1]/m*k,(c[2]/m*0.9+0.1)*k];}
+  else s=day?[W*0.12,-H*0.9,3600,150,0.8,0.76,0.66]:[W*0.82,-H*1.0,3600,110,0.36,0.42,0.62];ls.unshift(s);}
  ls.length=Math.min(ls.length,maxl);PL.LP.fill(0);PL.LC.fill(0);ls.forEach((l,i)=>{PL.LP.set([l[0],l[1],l[2],l[3]],i*4);PL.LC.set([l[4],l[5],l[6],0],i*4);});
  // upload scene + mask
  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,PL.tS);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,cv);
@@ -168,10 +172,11 @@ function plRun(){const g=GFX(),gl=PL.gl,c=PL.c;const key=themeKey();const ambK=A
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,c.width,c.height);gl.useProgram(PL.pCO);const uC=PL.uC;
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,PL.tL);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,PL.tB);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,PL.tG);
  gl.uniform1i(uC.u,0);gl.uniform1i(uC.lm,2);gl.uniform1i(uC.bt,3);gl.uniform1i(uC.gt,4);gl.uniform2f(uC.LS,lw,lh);gl.uniform2f(uC.S,W,H);
- const a0=(day?0.56:Math.max(0.28,0.8-ambK))*(+g.amb/5),ac=hex3('#'+(AMBC[key]?AMBC[key].split(',').map(x=>(+x|0).toString(16).padStart(2,'0')).join(''):'8090c0'),1);
+ const a0=(day?0.56:Math.max(0.28,0.8-ambK)+(CEL&&g.sun==='on'?0.07:0))*(+g.amb/5),ac=hex3('#'+(AMBC[key]?AMBC[key].split(',').map(x=>(+x|0).toString(16).padStart(2,'0')).join(''):'8090c0'),1);
  const tint=day?[1,0.98,0.94]:[0.8+ac[0]*0.6,0.82+ac[1]*0.6,0.95+ac[2]*0.3];gl.uniform3f(uC.amb,a0*tint[0],a0*tint[1],a0*tint[2]);
  gl.uniform1f(uC.inten,(+g.inten)/5);gl.uniform1f(uC.gi,{off:0,low:0.5,med:1,high:1.6}[g.gi]||0);gl.uniform1f(uC.bl,(+g.bloom)/10);gl.uniform1f(uC.hl,(+g.halo)/5);
  const gr=day?[1.06,1.0,0.9]:[0.9,0.95,1.1];gl.uniform3f(uC.gr,gr[0],gr[1],gr[2]);gl.uniform1f(uC.gra,{off:0,subtle:0.25,strong:0.55}[g.grade]||0);gl.uniform1f(uC.vg,(+g.vig)/10);
+ const gs=({off:0,subtle:1,strong:2.2}[g.glare]||0)*(day?0.35:1);if(CEL&&gs){gl.uniform2f(uC.mp,CEL.x/W,CEL.y/H);gl.uniform1f(uC.ms,gs);const c=CEL.col,m=Math.max(c[0],c[1],c[2])||1;gl.uniform3f(uC.mc,c[0]/m,c[1]/m,c[2]/m);}else gl.uniform1f(uC.ms,0);
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
  // back onto the game canvas, under the HUD
  ctx.save();rawIdentity(ctx);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.filter='none';ctx.drawImage(c,0,0,cv.width,cv.height);ctx.restore();}
@@ -185,3 +190,13 @@ function plRun(){const g=GFX(),gl=PL.gl,c=PL.c;const key=themeKey();const ambK=A
 // Sombra: with the new lighting there's no fake black pool under him — the light around him just dies.
 function fakeShadowsOn(){const g=GFX();return g.preset==='low'||g.light==='classic'||g.light==='off';}
 {const _sp=shadowPool;shadowPool=function(...a){if(fakeShadowsOn())return _sp(...a);};}
+
+// ---------- find the moon (or sun) in the sky every half second ----------
+const SKC=document.createElement('canvas');SKC.width=160;SKC.height=90;const skx=SKC.getContext('2d',{willReadFrequently:true});
+let CEL=null,CEL_T=-99,CEL_K='';
+function celScan(){try{skx.drawImage(cv,0,0,cv.width,cv.height,0,0,160,90);const RW=36,d=skx.getImageData(0,0,160,RW).data;let best=0,bs=-1e9,bi=-1;
+  for(let i=0;i<160*RW;i++){const l=d[i*4]*0.3+d[i*4+1]*0.59+d[i*4+2]*0.11;const sc=l-((i/160)|0)*1.2;if(l>185&&sc>bs){bs=sc;best=l;bi=i;}}
+  if(bi<0){CEL=null;return;}const bx=bi%160,by=(bi/160)|0;let sx=0,sy=0,n=0,r=0,g=0,b=0;
+  for(let y=Math.max(0,by-12);y<Math.min(RW,by+12);y++)for(let x=Math.max(0,bx-12);x<Math.min(160,bx+12);x++){const i=(y*160+x)*4,l=d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11;if(l>best-45){sx+=x;sy+=y;n++;r+=d[i];g+=d[i+1];b+=d[i+2];}}
+  if(n<4||n>260){CEL=null;return;}CEL={x:sx/n*W/160,y:sy/n*H/90,size:Math.sqrt(n)*W/160,col:[r/n/255,g/n/255,b/n/255]};}catch(e){CEL=null;}}
+{const _dp=depthPass;depthPass=function(th,cx,t){_dp(th,cx,t);const k=typeof themeKey==='function'?themeKey():'';if(GFX().light==='path'&&(G.t-CEL_T>30||k!==CEL_K)){CEL_T=G.t;CEL_K=k;celScan();}};}
