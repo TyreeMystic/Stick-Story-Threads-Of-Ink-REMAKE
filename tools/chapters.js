@@ -277,8 +277,8 @@ CHAPTERS[CARRY_I].spec=[['start',6],['c',4],['g',0,24,14],['g',26,44,14],['e','i
 const CR_EXIT=140*TILE;
 function crCarrying(){return CR.mode!=='down';}
 function crModes(){const m=['full','fire'];if(CR.pink>=0.75)m.push('drag');return m;}
-const CR_NAME={full:'In his arms',fire:'Over the shoulder',drag:'Dragging her',down:'Set down'};
-const CR_ARMS={full:{hF:[17,-40],hB:[11,-44]},fire:{hF:[3,-63]},drag:{hB:[-28,-30],neck:[9,-52],head:[13,-64]}};
+const CR_NAME={full:'In his arms',fire:'On his back',drag:'Dragging her',down:'Set down'};
+const CR_ARMS={full:{hF:[17,-40],hB:[11,-44]},fire:{hF:[-7,-29],hB:[-13,-31],neck:[4,-54],head:[7,-67]},drag:{hB:[-28,-30],neck:[9,-52],head:[13,-64]}};
 function crFail(msg){if(CR.fT)return;CR.fT=1;CR.fail=msg;const p=G.player;if(p&&!p.dead){p.iframes=0;p.hurtT=0;p.hp=1;p.hurt(99,p.cx,false,{ang:40,kb:2,dir:-p.facing});}}
 CHX[CARRY_I]={
  prespawn(){CHAPTERS[CARRY_I].party=[{ch:'blue',tools:['carryact']}];},
@@ -324,8 +324,8 @@ CHX[CARRY_I]={
    if(CR.mode==='drag'&&!CR.said.drag){CR.said.drag=true;say2('blue',"Sorry. Sorry, sorry. I can't lift you any more. Just— hold on to my hand.");}}
   // story beats
   const col=p.cx/TILE;
-  if(col>8&&!CR.said.t1){CR.said.t1=true;say2('narr',keyName('cycle').replace(/ \/.*/,'')+': carry her in your arms (slow, she\'s safe, Blue tires) or over your shoulder (faster, short hops, the ink climbs her faster).');say2('narr',keyName('tool').replace(/ \/.*/,'')+': set her down to fight or climb — and come back for her.');}
-  if(col>22&&col<26&&!CR.said.gap&&CR.mode==='full'){CR.said.gap=true;say2('blue',"Can't jump holding her like this. ...Over the shoulder, then. Sorry, Pink.");}
+  if(col>8&&!CR.said.t1){CR.said.t1=true;say2('narr',keyName('cycle').replace(/ \/.*/,'')+': carry her in your arms (slow, she\'s safe, Blue tires) or on your back like Yellow carries Violet (faster, short hops, the ink climbs her faster).');say2('narr',keyName('tool').replace(/ \/.*/,'')+': set her down to fight or climb — and come back for her.');}
+  if(col>22&&col<26&&!CR.said.gap&&CR.mode==='full'){CR.said.gap=true;say2('blue',"Can't jump holding her like this. ...On my back, then. Hold on tight, Pink.");}
   if(col>56&&col<60&&!CR.said.wall){CR.said.wall=true;say2('blue',"Too high. I'll have to put you down... climb up... then pull you up after me.");}
   if(col>100&&!CR.flood){CR.flood=true;CR.pink=Math.max(CR.pink,0.8);shake(10);flash('#000',0.8);SFX.boom&&SFX.boom();say2Now('narr','The void floods. The ink is at her chest now.',140);say2('pink','Blue... I can\'t see your face anymore.');say2('blue',"Then listen to my voice. Hold on, Pink. HOLD ON.");}
   if(col>128&&!CR.said.light){CR.said.light=true;say2('blue','...Light. Pink. Pink, look. LIGHT.');}
@@ -355,15 +355,17 @@ function drawPink(x,y,pose,f,rot,alone){const k=CR.pink,col=mixHex('#ff6ad0','#2
  // her bow
  if(r&&r.head){ctx.fillStyle=mixHex('#ff3ab0','#2a1e26',k*0.7);const hx=r.head[0],hy=r.head[1]-9;ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx-9,hy-6);ctx.lineTo(hx-9,hy+5);ctx.fill();ctx.beginPath();ctx.moveTo(hx,hy);ctx.lineTo(hx+9,hy-6);ctx.lineTo(hx+9,hy+5);ctx.fill();}
  return r;}
+const POSE_PIGGY={hip:[0,-18],neck:[8,-42],head:[14,-54],hF:[27,-40],hB:[22,-36],fF:[19,-8],fB:[14,-4]};
 function mixHex(a,b,k){const pa=parseInt(a.slice(1),16),pb=parseInt(b.slice(1),16);const m=(s)=>Math.round(((pa>>s)&255)*(1-k)+((pb>>s)&255)*k);return '#'+((1<<24)+(m(16)<<16)+(m(8)<<8)+m(0)).toString(16).slice(1);}
 // Blue's arms hold her; Pink is drawn on him
 {const _pd=Player.prototype.draw;Player.prototype.draw=function(...a){if(G.chIdx!==CARRY_I||this!==G.player||G.state==='cut'||!crCarrying()||this.dead){return _pd.apply(this,a);}
   const m=CR.mode,f=this.facing;ARMMOD={col:this.color,pose:CR_ARMS[m]||{},r:null};
   // Blue's colour drains as the void wears on him
+  const feet0=this.y+this.h,b0=(CR.bounce>0?Math.sin(CR.bounce*0.9)*4:0)+(m==='fire'&&Math.abs(this.vx)>3.6?Math.abs(Math.sin(G.t*0.4))*3:0);
+  if(m==='fire')drawPink(this.cx-f*19,feet0-24-b0,POSE_PIGGY,f,0,false);
   const c0=this.color;this.color=mixHex(CHARS.blue.color,'#3a4a5a',CR.blue*0.7);ARMMOD.col=this.color;let r;try{r=_pd.apply(this,a);}finally{this.color=c0;}
   const R=ARMMOD.r;ARMMOD=null;const feet=this.y+this.h,b=(CR.bounce>0?Math.sin(CR.bounce*0.9)*4:0)+(m==='fire'&&Math.abs(this.vx)>3.6?Math.abs(Math.sin(G.t*0.4))*3:0);
   if(m==='full')drawPink(this.cx+f*14,feet-34-b,POSE.dead,-f,0,false);
-  else if(m==='fire')drawPink(this.cx-f*2,feet-60-b,POSE.dead,f,f*0.35,false);
   else if(m==='drag'){const px=this.cx-f*62;drawPink(px,feet,POSE.dead,-f,0,false);if(R&&R.hr){stroke(mixHex('#ff6ad0','#2a1e26',CR.pink*0.7),5);line(R.hr[0],R.hr[1],px+f*20,feet-4);}}
   return r;};}
 // ---------- the cutscenes ----------
