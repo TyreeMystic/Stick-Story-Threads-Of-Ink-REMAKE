@@ -1,0 +1,62 @@
+// ===================== v29: MAX graphics, lit cutscenes, fights that start straight after their cutscene =====================
+
+// ---------- MAX preset (above Ultra) ----------
+PRESETS.max={light:'path',res:2,lmres:'full',rayq:'max',soft:'very',maxl:16,gi:'high',bloom:5,halo:4,ao:'high',charlight:'on',depth:'strong',rain:'better',glow:'strong',glare:'strong',grade:'subtle',cine:'on',sun:'on'};
+PRESETS.ultra.ao='low';PRESETS.ultra.cine='on';PRESETS.high.ao='low';PRESETS.high.cine='on';PRESETS.medium.ao='off';PRESETS.medium.cine='on';PRESETS.low.ao='off';PRESETS.low.cine='off';
+GFX_DEF.ao='low';GFX_DEF.cine='on';
+{const r=gfxRow('preset');r[2].splice(r[2].findIndex(o=>o[0]==='custom'),0,['max','Max']);}
+gfxRow('rayq')[2].push(['max','Max']);
+{const i=GFX_ROWS.findIndex(r=>r[0]==='gi');GFX_ROWS.splice(i+1,0,['ao','Ambient occlusion',[['off','Off'],['low','Low'],['high','High']]]);
+ const j=GFX_ROWS.findIndex(r=>r[0]==='sun');GFX_ROWS.splice(j,0,['cine','Cutscene lighting',[['off','Off'],['on','On']]]);}
+Object.assign(GFX_TIPS,{preset:'Sets everything below at once. Max is the best the game can look — needs a strong graphics card.',
+ ao:'Soft shading where walls meet floors and in corners, so the world looks solid.',cine:'Cutscenes get the same GPU lighting, bloom, moon glare and colour as gameplay.',
+ rayq:'More rays per pixel = smoother, less grainy shadows. Max is the cleanest and costs the most.'});
+{const _st=gfxStep;gfxStep=function(key,d){const g=GFX(),was=g.preset;_st(key,d);
+  if(key==='preset'){if(g.preset==='max'){if(was!=='max')g.__resB=g.res!=null&&g.res!==2?g.res:1;}
+   else if(was==='max'&&g.res===2)g.res=g.__resB||1;
+   G.save.set.hires=(g.res||1)>1;try{applyRes();}catch(e){}saveGame();}};}
+
+// ---------- cutscenes get the real lighting ----------
+let CUTDRAW=null,CUTLIT=false;
+function cutLightOn(){const g=GFX();return g.light==='path'&&g.cine!=='off'&&g.preset!=='low';}
+{const _cd=Cut.prototype.draw;Cut.prototype.draw=function(){CUTDRAW=(this.mode==='anim')?null:this;CUTLIT=false;try{_cd.call(this);}finally{CUTDRAW=null;}};}
+{const _dp=drawParts;drawParts=function(...a){_dp(...a);if(CUTDRAW&&!CUTLIT){CUTLIT=true;const C=CUTDRAW;try{cutLight(C);}catch(e){console.warn('cut light',e);}}};}
+function cutLight(C){if(!cutLightOn())return;if(!PL.tried)plInit();if(!PL.ok)return;
+ const cam=C.cam||{x:640,z:1},z=cam.z||1;const sx=x=>W/2+(x-cam.x)*z,sy=y=>470+(y-(GY-70))*z;
+ const key=themeKey(C.theme)||'night';
+ if(G.t-CEL_T>30||key!==CEL_K){CEL_T=G.t;CEL_K=key;celScan();}
+ const lights=[],dark=[];
+ for(const id of C.order){const a=C.actors[id];if(!a||a.alpha<0.05)continue;const sc=a.scale||1;
+  const col=a.aura||(typeof a.glow==='string'?a.glow:null);
+  if(col&&col[0]==='#')lights.push({x:sx(a.x),y:sy(a.y-55*sc),r:320*sc,s:0.85,col});
+  if(id==='sombra'||id==='sombraF'||(typeof BOSSES!=='undefined'&&BOSSES[id]&&BOSSES[id].sombra))dark.push([sx(a.x),sy(a.y-55*sc)]);}
+ const occ=o=>{const fy=sy(GY);o.fillRect(0,fy/2,o.canvas.width,o.canvas.height);};
+ PLCUT={key,z,occ,lights,dark};try{plRun();}finally{PLCUT=null;}}
+
+// ---------- outside the houses (the street, at night in the rain) ----------
+THEMES.street=Object.assign({},THEMES.rainy,{props:[],bg:(cx,t)=>{ctx.fillStyle='#0a0c1c';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(0,40);drawStreetBg(null,420);ctx.restore();}});
+AMB.street=AMB.rainy;if(AMBC.rainy)AMBC.street=AMBC.rainy;
+
+// ---------- fights that start right after their cutscene (no run up) ----------
+const INSTA_BOSS={40:true,49:true};
+CHAPTERS[40].arenaTheme='street';
+S.f11pre[0]=['bg','street'];
+// the final fight follows straight on from the chapter before — no trip home first
+CONTINUES.add(48);
+S.f20now=[['bg','shadow'],['music','f_final'],['a','yellowF',{x:380}],['a','violet',{x:150}],['a','cyan',{x:260}],['fade',0,40],
+ ['cap','Part IV · Chapter 20','The Final Heroes'],['say','narr','Everything Sombra made is between Yellow and him. Everything.'],
+ ['say','violet','Then I\'m coming with you.'],['say','yellowF','Violet—'],['say','violet','Someone has to patch you up after. That\'s the deal.'],
+ ['say','cyan','Three of us. Against everything he made.'],['say','yellowF','The final heroes.'],['say','cyan','That\'s a terrible name.'],['say','yellowF','...Blue would\'ve liked it.']];
+CH_CUTS[49][0]='f20now';
+S.f20pre=S.f20pre.filter(st=>!(st[0]==='fade'&&st[1]===0)&&st[0]!=='bg'&&!(st[0]==='a'&&['yellowF','violet','cyan'].includes(st[1])));
+S.f20pre.unshift(['bg','shadow'],['a','yellowF',{x:380}],['a','cyan',{x:260}],['a','violet',{x:150}]);
+{const _sc=startChapter;startChapter=function(i){const L0=G.L;_sc(i);
+  if(!INSTA_BOSS[i]||G.L===L0||G.chIdx!==i)return;// went home first, or something else took over
+  const L=G.L,ax=L.arenaX+6;let r=1;while(r<ROWS&&L.grid[r][ax]!==1)r++;
+  G.checkpoint={x:ax*TILE,y:r*TILE};// spawning inside the arena trips the boss straight away
+  G.instaBoss=i;};}
+{const _sa=spawnAll;spawnAll=function(){_sa();if(G.instaBoss===G.chIdx){G.banner=null;G.enemies=[];const A=G.L.arenaX*TILE;G.cam.x=A;}};}
+// indoors there's no sky: a moon painted in a window must not light the whole room
+const INDOOR=new Set(['homeT','homeF','home','hall','hideout']);
+{const _pr=plRun;plRun=function(){const key=PLCUT?PLCUT.key:themeKey();if(!INDOOR.has(key))return _pr();const g=GFX(),s=g.sun,gl=g.glare,cel=CEL;g.sun='off';g.glare='off';CEL=null;try{_pr();}finally{g.sun=s;g.glare=gl;CEL=cel;}};}
+{const _bi=bossIntro;bossIntro=function(){if(G.instaBoss===G.chIdx)G.banner=null;return _bi();};}
