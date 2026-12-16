@@ -19,11 +19,14 @@ Object.assign(GFX_TIPS,{preset:'Sets everything below at once. Max is the best t
 // ---------- cutscenes get the real lighting ----------
 let CUTDRAW=null,CUTLIT=false;
 function cutLightOn(){const g=GFX();return g.light==='path'&&g.cine!=='off'&&g.preset!=='low';}
-{const _cd=Cut.prototype.draw;Cut.prototype.draw=function(){CUTDRAW=(this.mode==='anim')?null:this;CUTLIT=false;try{_cd.call(this);}finally{CUTDRAW=null;}};}
+// backgrounds in cutscenes are a real place: they don't slide by on their own, they only move when the camera moves
+{const _cd=Cut.prototype.draw;Cut.prototype.draw=function(){CUTDRAW=(this.mode==='anim')?null:this;CUTLIT=false;const th=this.theme;
+  if(th&&th.bg){const cam=this.cam||{x:640},ob=th.bg;this.__th0=th;this.theme=Object.assign(Object.create(th),{bg:(cx,t)=>ob.call(th,cam.x-640,t)});}
+  try{_cd.call(this);}finally{if(this.__th0){this.theme=this.__th0;this.__th0=null;}CUTDRAW=null;}};}
 {const _dp=drawParts;drawParts=function(...a){_dp(...a);if(CUTDRAW&&!CUTLIT){CUTLIT=true;const C=CUTDRAW;try{cutLight(C);}catch(e){console.warn('cut light',e);}}};}
 function cutLight(C){if(!cutLightOn())return;if(!PL.tried)plInit();if(!PL.ok)return;
  const cam=C.cam||{x:640,z:1},z=cam.z||1;const sx=x=>W/2+(x-cam.x)*z,sy=y=>470+(y-(GY-70))*z;
- const key=themeKey(C.theme)||'night';
+ const key=themeKey(C.__th0||C.theme)||'night';
  if(G.t-CEL_T>30||key!==CEL_K){CEL_T=G.t;CEL_K=key;celScan();}
  const lights=[],dark=[];
  for(const id of C.order){const a=C.actors[id];if(!a||a.alpha<0.05)continue;const sc=a.scale||1;
@@ -34,7 +37,7 @@ function cutLight(C){if(!cutLightOn())return;if(!PL.tried)plInit();if(!PL.ok)ret
  PLCUT={key,z,occ,lights,dark};try{plRun();}finally{PLCUT=null;}}
 
 // ---------- outside the houses (the street, at night in the rain) ----------
-THEMES.street=Object.assign({},THEMES.rainy,{props:[],bg:(cx,t)=>{ctx.fillStyle='#0a0c1c';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(0,40);drawStreetBg(null,420);ctx.restore();}});
+THEMES.street=Object.assign({},THEMES.rainy,{props:[],bg:(cx,t)=>{ctx.fillStyle='#0a0c1c';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(0,40);drawStreetBg(null,860+(G.state==='cut'?cx:0));ctx.restore();}});
 AMB.street=AMB.rainy;if(AMBC.rainy)AMBC.street=AMBC.rainy;
 
 // ---------- fights that start right after their cutscene (no run up) ----------
