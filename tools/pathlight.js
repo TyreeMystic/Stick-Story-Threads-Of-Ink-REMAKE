@@ -5,7 +5,8 @@
 // colour bleed (global illumination), bloom and glowing air around lights. Every value is a setting.
 
 // ---------- settings ----------
-Object.assign(GFX_DEF,{preset:'high',lmres:'third',rayq:'med',soft:'soft',maxl:12,inten:5,amb:5,range:'normal',gi:'low',bloom:3,halo:3,occ:'on',sun:'on',grade:'subtle',vig:3});
+GFX=function(){const s=G.save.set;if(!s.gfx||typeof s.gfx!=='object')s.gfx={};for(const k in GFX_DEF)if(!(k in s.gfx))s.gfx[k]=GFX_DEF[k];return s.gfx;};
+Object.assign(GFX_DEF,{cshad:'short',preset:'high',lmres:'third',rayq:'med',soft:'soft',maxl:12,inten:5,amb:5,range:'normal',gi:'low',bloom:3,halo:3,occ:'on',sun:'on',grade:'subtle',vig:3});
 const PRESETS={
  low:{light:'ray',shadows:'low',glow:'off',charlight:'off',depth:'off',rain:'classic',gi:'off',bloom:0,lmres:'quarter',rayq:'low'},
  medium:{light:'path',lmres:'quarter',rayq:'low',soft:'soft',maxl:8,gi:'off',bloom:2,halo:2,charlight:'on',depth:'subtle',rain:'better',glow:'subtle'},
@@ -23,6 +24,7 @@ GFX_ROWS.push(
  ['lmres','Lighting resolution',[['quarter','Quarter'],['third','Third'],['half','Half'],['full','Full']]],
  ['soft','Shadow softness',[['sharp','Sharp'],['soft','Soft'],['very','Very soft']]],
  ['occ','Characters cast shadows',[['off','Off'],['on','On']]],
+ ['cshad','Character shadow length',[['short','Short'],['medium','Medium'],['long','Long']]],
  ['sun','Sun & moon shadows',[['off','Off'],['on','On']]],
  ['maxl','Max lights',[[8,'8'],[12,'12'],[16,'16']]],
  ['inten','Light brightness',{min:0,max:10}],
@@ -45,7 +47,7 @@ GFX_ROWS.push(
  ['rainAmt','Rain amount',[['light','Light'],['normal','Normal'],['heavy','Heavy']]]);
 const GFX_TIPS={preset:'Sets everything below at once. Change anything and it becomes Custom.',res:'How sharp the game is drawn. Lower = faster on old PCs.',
  light:'Path-traced: light is traced on your graphics card — soft shadows from walls, floors, characters and enemies.',rayq:'More rays per pixel = smoother, less grainy shadows. Costs the most.',
- lmres:'Resolution the light is worked out at. Higher = crisper shadow edges, slower.',soft:'How big lights are. Bigger lights give softer shadow edges.',occ:'You, enemies and bosses block light.',
+ lmres:'Resolution the light is worked out at. Higher = crisper shadow edges, slower.',soft:'How big lights are. Bigger lights give softer shadow edges.',occ:'You, enemies and bosses block light.',cshad:'How far shadows from characters stretch.',
  sun:'Sun (day) or moon (night) light from the sky, with long soft shadows.',maxl:'How many lights can shine at once.',inten:'How bright every light is.',range:'How far light reaches.',
  amb:'Light that is everywhere. Lower = darker shadows and moodier levels.',gi:'Colour bounces off nearby surfaces onto everything around them.',halo:'Light glowing in the air around lamps, fire and powers.',
  shadows:'For the 2D ray-traced mode.',bloom:'Bright things bleed light around them.',glow:'Coloured glow for the 2D lighting mode.',grade:'Warm/cool colour tint per level.',vig:'Darkens the edges of the screen.',
@@ -97,13 +99,13 @@ drawGraphics=function(){if(GFXUI.from==='pause'&&G.L&&G.player)drawPlay();else d
 // ---------- WebGL ----------
 const PL={ok:false,tried:false};
 const PL_VS='attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}';
-const PL_LM=`precision highp float;uniform sampler2D o;uniform vec2 S;uniform float n;uniform float q;uniform float st;uniform vec4 LP[16];uniform vec4 LC[16];varying vec2 v;
+const PL_LM=`precision highp float;uniform sampler2D o;uniform vec2 S;uniform float n;uniform float q;uniform float st;uniform float cl;uniform vec4 LP[16];uniform vec4 LC[16];varying vec2 v;
 float hs(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-float oc(vec2 p){return texture2D(o,p/S).r;}
-void main(){vec2 p=v*S;bool in0=oc(p)>.5;vec3 L=vec3(0.);
+vec2 oc2(vec2 p){return texture2D(o,p/S).rg;}
+void main(){vec2 p=v*S;vec2 o0=oc2(p);bool in0=o0.r>.5||o0.g>.5;vec3 L=vec3(0.);
  for(int i=0;i<16;i++){if(float(i)>=n)break;vec2 lp=LP[i].xy;float R=LP[i].z;float d=length(lp-p);if(d>=R)continue;float a=1.-d/R;a*=a;if(a<.002)continue;
   float sh=0.;for(int k=0;k<8;k++){if(float(k)>=q)break;float an=(float(k)+hs(p+float(i)*3.1))*6.2832/q;vec2 tg=lp+vec2(cos(an),sin(an))*LP[i].w*(.3+.7*hs(p*1.37+float(k)));
-   vec2 dr=tg-p;float vis=1.;bool ins=in0;for(int s=1;s<=48;s++){if(float(s)>st)break;float ov=oc(p+dr*(float(s)/st*.97));if(ins){if(ov<.5)ins=false;}else if(ov>.5){vis=0.;break;}}sh+=vis;}
+   vec2 dr=tg-p;float dl=length(dr);float vis=1.;bool ins=in0;for(int s=1;s<=48;s++){if(float(s)>st)break;float f=float(s)/st*.97;vec2 ov=oc2(p+dr*f);bool hit=ov.r>.5||(ov.g>.5&&f*dl<cl);if(ins){if(!hit)ins=false;}else if(hit){vis=0.;break;}}sh+=vis;}
   L+=LC[i].rgb*a*(sh/q);}
  gl_FragColor=vec4(L*.25,1.);}`;
 const PL_BL=`precision highp float;uniform sampler2D u;uniform vec2 S;uniform float th;varying vec2 v;
@@ -130,7 +132,7 @@ function plInit(){PL.tried=true;try{
  const tS=tex(),tO=tex(),tL=tex(),tB=tex(),tG=tex();const fb=gl.createFramebuffer(),fbB=gl.createFramebuffer(),fbG=gl.createFramebuffer();
  const U=(p,ns)=>{const o={};for(const n of ns)o[n]=gl.getUniformLocation(p,n);return o;};
  Object.assign(PL,{c,gl,pLM,pCO,pBL,pGI,tS,tO,tL,tB,tG,fb,fbB,fbG,lmW:0,lmH:0,uB:U(pBL,['u','S','th']),uG:U(pGI,['u','S']),
-  uL:Object.assign(U(pLM,['o','S','n','q','st']),{LP:gl.getUniformLocation(pLM,'LP[0]'),LC:gl.getUniformLocation(pLM,'LC[0]')}),
+  uL:Object.assign(U(pLM,['o','S','n','q','st','cl']),{LP:gl.getUniformLocation(pLM,'LP[0]'),LC:gl.getUniformLocation(pLM,'LC[0]')}),
   uC:U(pCO,['u','lm','bt','gt','LS','S','amb','inten','gi','bl','hl','gr','gra','vg']),LP:new Float32Array(64),LC:new Float32Array(64),ok:true});
 }catch(e){PL.ok=false;PL.err=String(e);console.warn('path lighting off:',e);}}
 function hex3(c,k){if(!c||c[0]!=='#'){return [k,k,k];}let h=c.slice(1);if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h.slice(0,6),16);return [(n>>16&255)/255*k,(n>>8&255)/255*k,(n&255)/255*k];}
@@ -142,12 +144,13 @@ function plRun(){const g=GFX(),gl=PL.gl,c=PL.c;const key=themeKey();const ambK=A
  // what blocks light: solid tiles, and (optionally) everyone
  ocx.setTransform(1,0,0,1,0,0);ocx.fillStyle='#000';ocx.fillRect(0,0,OCV.width,OCV.height);ocx.fillStyle='#f00';const L=G.L;
  const c0=Math.floor(G.cam.x/TILE)-1,c1=c0+Math.ceil(W/(TILE*z))+3;for(let r=0;r<ROWS;r++)for(let col=c0;col<=c1;col++){if(tileAt(col,r)!==1)continue;const [x0,y0]=w2s(col*TILE,r*TILE),[x1,y1]=w2s((col+1)*TILE,(r+1)*TILE);ocx.fillRect(x0/2,y0/2,(x1-x0)/2+0.5,(y1-y0)/2+0.5);}
- if(g.occ==='on'){const who=[G.player].concat(G.enemies||[]).concat(G.boss&&G.bossStarted&&!G.boss.dead?[G.boss]:[]);for(const e of who){if(!e||e.dead)continue;const w=(e.w||24)*(e.scale||1)*0.55,[sx,sy]=w2s(e.cx,e.y+(e.h||60)*0.08),[fx,fy]=w2s(e.cx,e.y+(e.h||60));
+ ocx.fillStyle='#0f0';if(g.occ==='on'){const who=[G.player].concat(G.enemies||[]).concat(G.boss&&G.bossStarted&&!G.boss.dead?[G.boss]:[]);for(const e of who){if(!e||e.dead)continue;const w=(e.w||24)*(e.scale||1)*0.55,[sx,sy]=w2s(e.cx,e.y+(e.h||60)*0.08),[fx,fy]=w2s(e.cx,e.y+(e.h||60));
    ocx.beginPath();ocx.ellipse(sx/2,(sy+fy)/4,w*z/2,(fy-sy)/4,0,0,TAU);ocx.fill();}}
  // lights
  const rng={short:0.75,normal:1,long:1.45}[g.range]||1,soft={sharp:4,soft:14,very:30}[g.soft]||14,maxl=+g.maxl||12;
  const ls=[];for(const l of sceneLights()){const [sx,sy]=w2s(l.x,l.y);const R=l.r*rng*z*1.15;if(sx<-R||sx>W+R||sy<-R||sy>H+R)continue;const k=(l.s||0.7)*1.7;ls.push([sx,sy,R,soft,...hex3(l.col,k)]);}
  ls.sort((a,b)=>Math.hypot(a[0]-W/2,a[1]-H/2)-Math.hypot(b[0]-W/2,b[1]-H/2));
+ for(const b of [G.boss].concat(G.enemies||[]))if(b&&!b.dead&&b.cfg&&b.cfg.sombra&&(b!==G.boss||G.bossStarted)){const [sx,sy]=w2s(b.cx,b.cy);ls.unshift([sx,sy,300*z,40,-0.75,-0.72,-0.68]);}
  if(g.sun==='on'){const s=day?[W*0.12,-H*0.9,3600,150,0.8,0.76,0.66]:[W*0.82,-H*1.0,3600,110,0.36,0.42,0.62];ls.unshift(s);}
  ls.length=Math.min(ls.length,maxl);PL.LP.fill(0);PL.LC.fill(0);ls.forEach((l,i)=>{PL.LP.set([l[0],l[1],l[2],l[3]],i*4);PL.LC.set([l[4],l[5],l[6],0],i*4);});
  // upload scene + mask
@@ -156,7 +159,7 @@ function plRun(){const g=GFX(),gl=PL.gl,c=PL.c;const key=themeKey();const ambK=A
  // pass 1: lightmap
  const Q={low:[1,16],med:[3,24],high:[5,32],ultra:[8,44]}[g.rayq]||[3,24];
  gl.bindFramebuffer(gl.FRAMEBUFFER,PL.fb);gl.viewport(0,0,lw,lh);gl.useProgram(PL.pLM);const uL=PL.uL;
- gl.uniform1i(uL.o,1);gl.uniform2f(uL.S,W,H);gl.uniform1f(uL.n,ls.length);gl.uniform1f(uL.q,Q[0]);gl.uniform1f(uL.st,Q[1]);gl.uniform4fv(uL.LP,PL.LP);gl.uniform4fv(uL.LC,PL.LC);
+ gl.uniform1i(uL.o,1);gl.uniform2f(uL.S,W,H);gl.uniform1f(uL.n,ls.length);gl.uniform1f(uL.q,Q[0]);gl.uniform1f(uL.st,Q[1]);gl.uniform1f(uL.cl,({short:46,medium:95,long:190}[g.cshad]||46)*z);gl.uniform4fv(uL.LP,PL.LP);gl.uniform4fv(uL.LC,PL.LC);
  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
  // bloom (quarter res) and colour-bounce (eighth res) passes
  gl.bindFramebuffer(gl.FRAMEBUFFER,PL.fbB);gl.viewport(0,0,Math.round(W/4),Math.round(H/4));gl.useProgram(PL.pBL);gl.uniform1i(PL.uB.u,0);gl.uniform2f(PL.uB.S,W,H);gl.uniform1f(PL.uB.th,0.68);gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
@@ -178,3 +181,7 @@ function plRun(){const g=GFX(),gl=PL.gl,c=PL.c;const key=themeKey();const ambK=A
   _dl();};}
 // in GPU mode the real shadows replace the fake drop shadows on characters (the rim light stays)
 {const _lp=litParams;litParams=function(self){const r=_lp(self);if(GFX().light==='path'&&PL.ok)r.noShadow=true;return r;};}
+
+// Sombra: with the new lighting there's no fake black pool under him — the light around him just dies.
+function fakeShadowsOn(){const g=GFX();return g.preset==='low'||g.light==='classic'||g.light==='off';}
+{const _sp=shadowPool;shadowPool=function(...a){if(fakeShadowsOn())return _sp(...a);};}
