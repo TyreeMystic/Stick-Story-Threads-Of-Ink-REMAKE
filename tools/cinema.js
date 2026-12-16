@@ -64,3 +64,9 @@ S.f20pre.unshift(['bg','shadow'],['a','yellowF',{x:380}],['a','cyan',{x:260}],['
 const INDOOR=new Set(['homeT','homeF','home','hall','hideout']);
 {const _pr=plRun;plRun=function(){const key=PLCUT?PLCUT.key:themeKey();if(!INDOOR.has(key))return _pr();const g=GFX(),s=g.sun,gl=g.glare,cel=CEL;g.sun='off';g.glare='off';CEL=null;try{_pr();}finally{g.sun=s;g.glare=gl;CEL=cel;}};}
 {const _bi=bossIntro;bossIntro=function(){if(G.instaBoss===G.chIdx)G.banner=null;return _bi();};}
+
+// rain belongs to the world: it slides past when the camera pans instead of sticking to the screen
+function rainCamX(){try{if(CUTDRAW){const c=CUTDRAW.cam||{x:640,z:1};return (c.x-640)*(c.z||1);}if(G.state==='play'&&G.cam)return G.cam.x*(G.cam.z||1);}catch(e){}return 0;}
+// Pink: the whole thing happens in front of Blue's house, and Blue doesn't fight her in the cutscene — the player does
+S.f11pre=S.f11pre.filter(st=>st[0]!=='fight');
+S.f11post=S.f11post.map(st=>st[0]==='bg'&&st[1]==='rainy'?['bg','street']:st);
