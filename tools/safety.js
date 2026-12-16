@@ -39,3 +39,12 @@ window.addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&G&&(G.state
      else if(this.atk&&!this.atk.m.air){accPole(h[0]-f*50,h[1]+30,h[0]+f*80,h[1]-40,1);}
      else accPole(R.neck[0]-f*22,R.neck[1]-30,R.hip[0]+f*16,R.hip[1]+26,1);}}catch(e){}}
   return r;};}
+// one enemy hitting a bug must never freeze the whole world: each enemy updates on its own
+const ENEMY_ERR={};
+function guardEnemy(e){const P=Object.getPrototypeOf(e);if(!P||P.__guarded)return;
+ let pr=P;while(pr&&pr!==Object.prototype){if(Object.prototype.hasOwnProperty.call(pr,'update')&&!pr.__guardedOwn){const _up=pr.update;pr.update=function(...a){try{return _up.apply(this,a);}catch(err){const k=(this.type||this.kind||this.constructor.name)+': '+err.message;if(!ENEMY_ERR[k]){ENEMY_ERR[k]=String(err.stack).split('\n').slice(0,4).join(' | ');console.warn('[Stick Story] enemy',k,err.stack);}
+   try{if(this.vy!=null&&!this.ground)this.vy=Math.min((this.vy||0)+0.6,14);if(this.y>ROWS*TILE+200)this.dead=true;}catch(e2){}}};pr.__guardedOwn=true;}pr=Object.getPrototypeOf(pr);}
+ P.__guarded=true;}
+{const _up=updPlay;updPlay=function(...a){if(G.enemies)for(const e of G.enemies)if(e)guardEnemy(e);if(G.boss)guardEnemy(G.boss);return _up.apply(this,a);};}
+// a fighter can never be "mid-move" with no move
+{const _um=Fighter.prototype.updMove;Fighter.prototype.updMove=function(){if(!this.move||!this.move.m){this.move=null;this.state='neutral';return;}return _um.call(this);};}

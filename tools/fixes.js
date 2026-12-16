@@ -19,7 +19,7 @@ function pitAhead(x,feetY){const c=Math.floor(x/TILE);const r0=Math.floor((feetY
 for(const C of [Fighter]){const _u=C.prototype.update;C.prototype.update=function(){const x0=this.x;const r=_u.apply(this,arguments);
   if(!this.dead&&!this.ko&&this.ground&&this.state!=='hit'&&this.state!=='stun'&&!this.giant&&G.L&&G.L.grid){const dx=this.x-x0;
    if(Math.abs(dx)>0.05){const ahead=this.x+this.w/2+Math.sign(dx)*(this.w/2+6);if(pitAhead(ahead,this.y+this.h)){this.x=x0;this.vx=0;this.edgeT=(this.edgeT||0)+1;
-     if(this.move&&this.move.m&&this.move.m.vx)this.move=null;}else this.edgeT=0;}}
+     if(this.move&&this.move.m&&this.move.m.vx){this.move=null;this.state='neutral';}}else this.edgeT=0;}}
   return r;};}
 
 // ---------- setting: the little forward step on attacks ----------

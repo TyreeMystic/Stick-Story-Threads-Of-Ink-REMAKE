@@ -41,19 +41,14 @@ THEMES.street=Object.assign({},THEMES.rainy,{props:[],bg:(cx,t)=>{ctx.fillStyle=
 AMB.street=AMB.rainy;if(AMBC.rainy)AMBC.street=AMBC.rainy;
 
 // ---------- fights that start right after their cutscene (no run up) ----------
-const INSTA_BOSS={38:true,40:true,45:true,49:true};
+const INSTA_BOSS={38:true,40:true,45:true};
 CONTINUES.add(44);// "Come. Let's finish the conversation." — round 2 with Sombra starts right there
 CHAPTERS[40].arenaTheme='street';
 S.f11pre[0]=['bg','street'];
-// the final fight follows straight on from the chapter before — no trip home first
-CONTINUES.add(48);
-S.f20now=[['bg','shadow'],['music','f_final'],['a','yellowF',{x:380}],['a','violet',{x:150}],['a','cyan',{x:260}],['fade',0,40],
- ['cap','Part IV · Chapter 20','The Final Heroes'],['say','narr','Everything Sombra made is between Yellow and him. Everything.'],
- ['say','violet','Then I\'m coming with you.'],['say','yellowF','Violet—'],['say','violet','Someone has to patch you up after. That\'s the deal.'],
- ['say','cyan','Three of us. Against everything he made.'],['say','yellowF','The final heroes.'],['say','cyan','That\'s a terrible name.'],['say','yellowF','...Blue would\'ve liked it.']];
-CH_CUTS[49][0]='f20now';
-S.f20pre=S.f20pre.filter(st=>!(st[0]==='fade'&&st[1]===0)&&st[0]!=='bg'&&!(st[0]==='a'&&['yellowF','violet','cyan'].includes(st[1])));
-S.f20pre.unshift(['bg','shadow'],['a','yellowF',{x:380}],['a','cyan',{x:260}],['a','violet',{x:150}]);
+// The Final Heroes keeps its run to the tower — the cutscene now says why you have to fight your way there
+{const k=S.f20intro.findIndex(st=>st[0]==='say'&&st[2]==='...Blue would\'ve liked it.');
+ S.f20intro.splice(k+1,0,['say','cyan','The old tower\'s on the far side of the city. He\'s flooded every street between here and there.'],['say','violet','Every shadow he\'s ever made... standing in our way.'],['say','yellowF','Then we don\'t go around them.'],['say','yellowF','We go through.']);}
+S.f20pre.splice(S.f20pre.findIndex(st=>st[0]==='cam'),0,['say','cyan','That was the last of them. Every one he made.'],['say','violet','Then where is he?']);
 {const _sc=startChapter;startChapter=function(i){const L0=G.L;_sc(i);
   if(!INSTA_BOSS[i]||G.L===L0||G.chIdx!==i)return;// went home first, or something else took over
   const L=G.L,ax=L.arenaX+6;let r=1;while(r<ROWS&&L.grid[r][ax]!==1)r++;
