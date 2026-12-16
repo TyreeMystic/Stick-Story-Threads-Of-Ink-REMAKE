@@ -63,7 +63,31 @@ ipcMain.handle('upd:apply', async () => {
   } catch (e) { return false; }
 });
 
+
+// Desktop shortcut with the Stick Story icon (Windows). Made once on first launch; the game can make it again from Settings.
+function makeShortcut(force) {
+  if (process.platform !== 'win32') return false;
+  try {
+    const flag = path.join(app.getPath('userData'), 'shortcut.done');
+    if (!force && fs.existsSync(flag)) return false;
+    // the icon has to be a real file on disk for Windows to show it
+    const ico = path.join(app.getPath('userData'), 'StickStory.ico');
+    fs.writeFileSync(ico, fs.readFileSync(path.join(__dirname, 'icon.ico')));
+    // the portable .exe unpacks itself to a temp folder each run, so point the shortcut at the real file the player clicked
+    const target = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
+    const lnk = path.join(app.getPath('desktop'), 'Stick Story.lnk');
+    const ok = shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'replace' : 'create', {
+      target, cwd: path.dirname(target), icon: ico, iconIndex: 0, description: 'Stick Story: Threads of Ink', appUserModelId: 'com.tyreemystic.stickstory'
+    });
+    fs.writeFileSync(flag, '1');
+    return ok;
+  } catch (e) { return false; }
+}
+ipcMain.handle('app:shortcut', () => makeShortcut(true));
+
 app.whenReady().then(() => {
+  if (process.platform === 'win32') app.setAppUserModelId('com.tyreemystic.stickstory');
+  makeShortcut(false);
   protocol.handle('stick', () => net.fetch(pathToFileURL(installed().file).toString()));
   open();
 });

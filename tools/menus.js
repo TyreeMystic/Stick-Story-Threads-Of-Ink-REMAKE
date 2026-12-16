@@ -41,6 +41,20 @@ function fsMakeRange(seed,n,rough,peaks){let a=[0,0];let amp=1;let r=seed;const 
 const FS_R=[{base:470,amp:420,col:'#262b44',snow:'#a8b4d8',ar:fsMakeRange(7,257,0.56,[[0.8,1,0.12],[0.34,0.66,0.11],[0.04,0.5,0.1]]),par:0.15,snowAt:0.62},
  {base:520,amp:260,col:'#171a2a',snow:'#6c7798',ar:fsMakeRange(91,257,0.58,[[0.3,0.9,0.12],[0.72,0.85,0.14]]),par:0.3,snowAt:0.72},
  {base:575,amp:150,col:'#0e1019',snow:null,ar:fsMakeRange(313,257,0.6,[[0.1,0.9,0.12],[0.6,0.7,0.2]]),par:0.5}];
+// the city keeps going: lights on, cranes rebuilding what broke. He can't be part of it yet.
+const FS_CITY=(()=>{const b=[];let x=150;let r=4242;const rnd=()=>{r=(r*16807)%2147483647;return r/2147483647;};while(x<1300){const w=14+rnd()*30,h=24+Math.pow(rnd(),1.6)*120*(1-Math.abs(x-760)/900);b.push({x,w,h,broken:rnd()<0.12,seed:rnd()*999});x+=w+rnd()*4;}return b;})();
+function fsCity(t,f){const base=572;ctx.save();
+ const g=ctx.createLinearGradient(0,base-170,0,base);g.addColorStop(0,'rgba(255,170,90,0)');g.addColorStop(1,'rgba(255,170,90,0.22)');ctx.fillStyle=g;ctx.fillRect(120,base-170,1180,170);// the glow the city puts in the rain
+ for(const B of FS_CITY){const top=base-B.h;ctx.fillStyle=f>0.05?'#24273a':'#191b29';ctx.beginPath();ctx.moveTo(B.x,base);
+   if(B.broken){ctx.lineTo(B.x,top+8);ctx.lineTo(B.x+B.w*0.35,top);ctx.lineTo(B.x+B.w*0.55,top+14);ctx.lineTo(B.x+B.w,top+6);}else{ctx.lineTo(B.x,top);ctx.lineTo(B.x+B.w,top);}ctx.lineTo(B.x+B.w,base);ctx.closePath();ctx.fill();
+   for(let wy=top+6;wy<base-4;wy+=7)for(let wx=B.x+3;wx<B.x+B.w-3;wx+=6){const h=hash(B.seed+wx*3.1+wy*7.7);if(h<0.5)continue;const on=B.broken&&wy<top+30?0:(h>0.97?(Math.sin(t*0.05+h*90)>0?1:0.2):1);if(!on)continue;
+     ctx.fillStyle=`rgba(255,${200+h*40|0},${110+h*60|0},${(0.35+0.45*h)*on})`;ctx.fillRect(wx,wy,2.2,2.6);}
+   if(B.h>100&&!B.broken&&Math.sin(t*0.06+B.seed)>0.4){ctx.fillStyle='rgba(255,60,60,0.9)';ctx.fillRect(B.x+B.w/2-1,top-3,2.5,2.5);}}
+ // cranes over the broken blocks — they're rebuilding
+ for(const [cx,ch] of [[520,150],[1010,170]]){stroke('#2a2d40',2);line(cx,base,cx,base-ch);line(cx-40,base-ch+6,cx+70,base-ch+6);line(cx,base-ch-10,cx-40,base-ch+6);line(cx,base-ch-10,cx+70,base-ch+6);
+  stroke('rgba(60,64,90,0.9)',1);const hk=cx+30+Math.sin(t*0.01+cx)*20;line(hk,base-ch+6,hk,base-ch+50);
+  if((t+cx)%60<30){ctx.fillStyle='rgba(255,70,70,0.95)';ctx.fillRect(cx+68,base-ch+4,3,3);}}
+ ctx.restore();}
 function fsMountains(t,f){FS_R.forEach((R,li)=>{const n=R.ar.length,sx=(W+160)/(n-1),ox=-80+Math.sin(t*0.0015)*14*R.par;const Y=i=>R.base-R.amp*R.ar[i];
   ctx.beginPath();ctx.moveTo(ox,H);for(let i=0;i<n;i++)ctx.lineTo(ox+i*sx,Y(i));ctx.lineTo(ox+(n-1)*sx,H);ctx.closePath();
   const g=ctx.createLinearGradient(0,R.base-R.amp,0,R.base+40);g.addColorStop(0,shade(R.col,0.18+f*0.25));g.addColorStop(1,R.col);ctx.fillStyle=g;ctx.fill();
@@ -51,7 +65,8 @@ function fsMountains(t,f){FS_R.forEach((R,li)=>{const n=R.ar.length,sx=(W+160)/(
   // the edge facing the storm catches the lightning
   ctx.beginPath();for(let i=0;i<n;i++){const x=ox+i*sx;i?ctx.lineTo(x,Y(i)):ctx.moveTo(x,Y(i));}ctx.strokeStyle=`rgba(190,205,255,${0.12+f*(0.85-li*0.2)})`;ctx.lineWidth=li===0?1.5:2;ctx.stroke();
   const mg=ctx.createLinearGradient(0,R.base-50,0,R.base+50);mg.addColorStop(0,'rgba(110,120,160,0)');mg.addColorStop(0.5,`rgba(110,120,160,${0.14+f*0.15})`);mg.addColorStop(1,'rgba(110,120,160,0)');ctx.fillStyle=mg;
-  for(let k=0;k<2;k++){const dx=((t*(0.15+k*0.1)+k*400)%(W*2))-W*0.5;ctx.save();ctx.translate(dx*0.2,0);ctx.fillRect(-200,R.base-50,W+400,100);ctx.restore();}});}
+  for(let k=0;k<2;k++){const dx=((t*(0.15+k*0.1)+k*400)%(W*2))-W*0.5;ctx.save();ctx.translate(dx*0.2,0);ctx.fillRect(-200,R.base-50,W+400,100);ctx.restore();}
+  if(li===1)fsCity(t,f);});}
 function fsCliff(t,f){// the rock Yellow stands on, and boulders in front
  const top=548;ctx.fillStyle='#0a0b12';ctx.beginPath();ctx.moveTo(700,H);ctx.lineTo(712,top+60);ctx.lineTo(744,top+18);ctx.lineTo(790,top+6);ctx.lineTo(860,top);ctx.lineTo(950,top+2);ctx.lineTo(1010,top+12);ctx.lineTo(1050,top+40);ctx.lineTo(1100,top+34);ctx.lineTo(1170,top+70);ctx.lineTo(1240,top+60);ctx.lineTo(W+10,top+90);ctx.lineTo(W+10,H);ctx.closePath();ctx.fill();
  stroke(`rgba(${120+f*120|0},${130+f*110|0},${180+f*60|0},${0.35+f*0.6})`,2.5);ctx.beginPath();ctx.moveTo(712,top+60);ctx.lineTo(744,top+18);ctx.lineTo(790,top+6);ctx.lineTo(860,top);ctx.lineTo(950,top+2);ctx.lineTo(1010,top+12);ctx.lineTo(1050,top+40);ctx.stroke();
@@ -111,3 +126,9 @@ function drawFinalScene(t,introK){const camY=(1-introK)*1600;fsLightning();const
 drawTitleScene=function(){drawMenuScene(G.t,1);};
 // the logo sat on top of the menu buttons in the ending menu — put it where it lives everywhere else
 {const _dl=drawLogoNew;drawLogoNew=function(cx,cy,sc,t,a){if(cx===420&&cy===175&&sceneKind()===4){cx=W/2+230;cy=190;sc=0.66;}return _dl(cx,cy,sc,t,a);};}
+
+// System → "Desktop shortcut": puts Stick Story (with its icon) on the desktop again
+const SHORTCUT={msg:'Make one'};
+{const _si=settingsItems;settingsItems=function(){const out=_si();if(!(window.stickApp&&stickApp.shortcut))return out;
+  const go=()=>{SHORTCUT.msg='Making…';stickApp.shortcut().then(ok=>{SHORTCUT.msg=ok?'Done ✓ — check your desktop':'Couldn\'t make it';}).catch(()=>{SHORTCUT.msg='Couldn\'t make it';});};
+  out.splice(out.length-1,0,{name:'Desktop shortcut',label:'Desktop shortcut: '+SHORTCUT.msg,value:SHORTCUT.msg,act:go,adj:()=>{},tip:'Puts a Stick Story shortcut, with its icon, on your desktop.'});return out;};}

@@ -2,5 +2,6 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('stickApp', {
   isApp: true,
   check: () => ipcRenderer.invoke('upd:check'),
-  apply: () => ipcRenderer.invoke('upd:apply')
+  apply: () => ipcRenderer.invoke('upd:apply'),
+  shortcut: () => ipcRenderer.invoke('app:shortcut')
 });
