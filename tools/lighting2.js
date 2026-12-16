@@ -39,7 +39,9 @@ function litDraw(self,orig,args,isBoss){const g=GFX();
  ctx.save();rawIdentity(ctx);ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';ctx.shadowBlur=0;ctx.shadowColor='rgba(0,0,0,0)';
  // contact shadow on the floor
  if(self.ground!==false&&!isBoss){const F=M.transformPoint(new DOMPoint(self.cx,self.y+(self.h||60)));ctx.fillStyle=`rgba(0,0,0,${0.22})`;ctx.beginPath();ctx.ellipse(F.x,F.y-1*z,(self.w||24)*0.9*z,4*z,0,0,TAU);ctx.fill();}
- ctx.filter=`drop-shadow(${rx}px ${ry}px 0px ${L.col}) drop-shadow(${sx}px ${sy}px ${(3*z).toFixed(1)}px rgba(0,0,0,${sa.toFixed(2)}))`;
+ // the character's own shadow: their exact stickman pose, stretched away from the light, standing on their feet
+ if(!isBoss&&self.ground!==false&&typeof stickShadow==='function')stickShadow(self,M,ox,oy,Wd,Hd,z);
+ ctx.filter=`drop-shadow(${rx}px ${ry}px 0px ${L.col})`;
  ctx.drawImage(OFFL,0,0,Wd,Hd,ox,oy,Wd,Hd);ctx.filter='none';ctx.restore();
  return r;}
 {const _pd=Player.prototype.draw;Player.prototype.draw=function(...a){if(this.isAlly||this!==G.player)return litDraw(this,_pd,a,false);return litDraw(this,_pd,a,false);};}

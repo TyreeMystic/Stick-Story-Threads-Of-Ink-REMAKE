@@ -200,3 +200,23 @@ function celScan(){try{skx.drawImage(cv,0,0,cv.width,cv.height,0,0,160,90);const
   for(let y=Math.max(0,by-12);y<Math.min(RW,by+12);y++)for(let x=Math.max(0,bx-12);x<Math.min(160,bx+12);x++){const i=(y*160+x)*4,l=d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11;if(l>best-45){sx+=x;sy+=y;n++;r+=d[i];g+=d[i+1];b+=d[i+2];}}
   if(n<4||n>260){CEL=null;return;}CEL={x:sx/n*W/160,y:sy/n*H/90,size:Math.sqrt(n)*W/160,col:[r/n/255,g/n/255,b/n/255]};}catch(e){CEL=null;}}
 {const _dp=depthPass;depthPass=function(th,cx,t){_dp(th,cx,t);const k=typeof themeKey==='function'?themeKey():'';if(GFX().light==='path'&&(G.t-CEL_T>30||k!==CEL_K)){CEL_T=G.t;CEL_K=k;celScan();}};}
+
+// ---------- stickman shadows: each character's real silhouette, cast away from the light ----------
+// The blob shadows from the GPU mask are gone (they looked like big dark lumps); characters now throw their own shape.
+GFX_DEF.occ='off';{const s=G.save.set;if(s.gfx&&!s.gfx.__v3){s.gfx.occ='off';s.gfx.__v3=true;}}
+const GFX_OCC=GFX_ROWS.findIndex(r=>r[0]==='occ');if(GFX_OCC>=0)GFX_ROWS.splice(GFX_OCC,1);
+GFX_TIPS.cshad='How long the stickman shadows are.';
+function shadowLight(self){// direction toward the light that matters most for this character (screen space)
+ const [px,py]=w2s(self.cx,self.cy);let best=null,bk=0;
+ for(const l of sceneLights()){if(l.src===self)continue;const [lx,ly]=w2s(l.x,l.y);const d=Math.hypot(lx-px,ly-py),R=l.r*(G.cam.z||1);if(d>=R)continue;const k=(l.s||0.7)*(1-d/R);if(k>bk){bk=k;best=[lx,ly];}}
+ if(best&&bk>0.15)return {x:best[0]-px,y:best[1]-py,k:Math.min(1,bk*1.3)};
+ if(CEL&&GFX().sun==='on')return {x:CEL.x-px,y:CEL.y-py,k:0.7};
+ const K=keyLight();return {x:K.ux,y:K.uy,k:0.5};}
+function stickShadow(self,M,ox,oy,Wd,Hd,z){const g=GFX();if(g.light==='off')return;const L=shadowLight(self);const d=Math.hypot(L.x,L.y)||1,ux=L.x/d,uy=L.y/d;
+ const maxK={short:0.55,medium:1.0,long:1.6}[g.cshad]||0.55;
+ // light from the left -> shadow leans right; a high light gives a short lean, a low light a long one
+ const kx=clamp(-ux/Math.max(0.3,Math.abs(uy)),-maxK,maxK),sy=clamp(0.55+Math.abs(uy)*0.4,0.55,0.95);
+ if(Math.abs(kx)<0.04)return;
+ const F=M.transformPoint(new DOMPoint(self.cx,self.y+(self.h||60)));
+ ctx.save();rawIdentity(ctx);ctx.globalAlpha=0.42*L.k;ctx.filter=`brightness(0) blur(${(1.5*z).toFixed(1)}px)`;
+ ctx.transform(1,0,-kx,sy,kx*F.y,F.y*(1-sy));ctx.drawImage(OFFL,0,0,Wd,Hd,ox,oy,Wd,Hd);ctx.filter='none';ctx.restore();}
