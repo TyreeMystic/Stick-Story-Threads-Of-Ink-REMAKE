@@ -16,9 +16,19 @@
   "build": {
     "appId": "com.tyreemystic.stickstory",
     "productName": "Stick Story",
-    "files": ["app/**", "game/index.html"],
-    "win": { "target": "portable" },
-    "portable": { "artifactName": "StickStory.exe" },
-    "directories": { "output": "dist" }
+    "files": [
+      "app/**",
+      "game/index.html"
+    ],
+    "win": {
+      "target": "portable",
+      "icon": "build/icon.ico"
+    },
+    "portable": {
+      "artifactName": "StickStory.exe"
+    },
+    "directories": {
+      "output": "dist"
+    }
   }
 }

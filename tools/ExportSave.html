@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Stick Story — export your browser save</title>
+<style>body{background:#0c0c18;color:#eee;font:16px/1.5 system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 20px}
+h1{color:#f7d21a}button{background:#f7d21a;border:0;padding:12px 20px;font-weight:800;font-size:16px;border-radius:8px;cursor:pointer;margin-right:8px}
+textarea{width:100%;height:120px;background:#1a1a2a;color:#cfe;border:1px solid #333;border-radius:8px;padding:10px;font:12px monospace}.bad{color:#ff8a5a}</style></head>
+<body><h1>Export your Stick Story save</h1>
+<p>Open this file in the <b>same browser</b> you played the HTML game in, then press the button. Then in the Stick Story app: <b>Settings → Import save</b>.</p>
+<p><button id="dl">Download save file</button><button id="cp">Copy save code</button></p>
+<p id="msg"></p><textarea id="code" readonly></textarea>
+<script>
+const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('stickstory'))o[k]=localStorage.getItem(k);}
+const n=Object.keys(o).length,code='SS1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const msg=document.getElementById('msg');document.getElementById('code').value=n?code:'';
+msg.innerHTML=n?('Found '+n+' save slot'+(n>1?'s':'')+'.'):'<span class="bad">No Stick Story save found in this browser. Open this file in the browser where you played (and from the same place — a downloaded file, not a website).</span>';
+document.getElementById('dl').onclick=()=>{if(!n)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([code],{type:'text/plain'}));a.download='StickStory-save.txt';a.click();};
+document.getElementById('cp').onclick=()=>{if(!n)return;navigator.clipboard.writeText(code).then(()=>msg.textContent='Copied! Now open the app: Settings → Import save.');};
+</script></body></html>

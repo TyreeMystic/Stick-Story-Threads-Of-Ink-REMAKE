@@ -26,7 +26,7 @@ let win;
 function open() {
   win = new BrowserWindow({
     width: 1280, height: 720, useContentSize: true, backgroundColor: '#000000', title: 'Stick Story: Threads of Ink',
-    autoHideMenuBar: true, show: false,
+    autoHideMenuBar: true, show: false, icon: path.join(__dirname, 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false }
   });
   win.removeMenu();
