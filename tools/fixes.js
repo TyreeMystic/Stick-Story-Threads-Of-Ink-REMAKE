@@ -76,3 +76,16 @@ function saveImport(){const pick=()=>{const inp=document.createElement('input');
 {const _si=settingsItems;settingsItems=function(){const it=_si();const k=it.findIndex(x=>x.name==='Controls…'||x.label==='Controls…');const g=k>=0?it[k].group:undefined;
   it.splice(k<0?it.length-1:k,0,{name:'Export save',label:'Export save',value:'copy + file',group:g,act:saveExport},
    {name:'Import save',label:'Import save',value:'from file or clipboard',group:g,act:saveImport});return it;};}
+
+// ---------- setting: the running attack slide ----------
+// Running + attack normally does a dash attack that launches you forward and slides a long way.
+G.save.set.runSlide=G.save.set.runSlide||'on';
+{const _sa=Player.prototype.startAtk;Player.prototype.startAtk=function(id,charge){const st=G.save.set.runSlide||'on';
+  if(id==='dashatk'&&this===G.player&&st==='off'){const r=_sa.call(this,'jab1',charge);if(this.ground)this.vx=0;if(this.atk&&this.atk.m&&this.atk.m.vx)this.atk.m=Object.assign({},this.atk.m,{vx:null});return r;}
+  const r=_sa.call(this,id,charge);
+  if(id==='dashatk'&&this===G.player&&st==='short'&&this.atk&&this.atk.m){this.atk.m=Object.assign({},this.atk.m,{vx:[1,5],slide:false});this.atk.slide=false;if(this.ground)this.vx=this.facing*5;}
+  return r;};}
+{const _si=settingsItems;settingsItems=function(){const s=G.save.set,ORD=['on','short','off'],NM={on:'On',short:'Short',off:'Off'};
+  const cyc=d=>{s.runSlide=ORD[(ORD.indexOf(s.runSlide||'on')+(d||1)+3)%3];saveGame();};
+  const it={name:'Running attack slide',label:'Running attack slide: '+NM[s.runSlide||'on'],value:NM[s.runSlide||'on'],adj:cyc,act:()=>cyc(1),group:'GAMEPLAY'};
+  const out=_si();const k=out.findIndex(x=>x.name==='Attack step forward');out.splice(k<0?out.length-1:k+1,0,it);return out;};}
