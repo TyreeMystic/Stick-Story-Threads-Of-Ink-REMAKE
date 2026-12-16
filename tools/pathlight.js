@@ -114,7 +114,7 @@ void main(){vec3 b=vec3(0.),g=vec3(0.);for(int i=-3;i<=3;i++)for(int j=-3;j<=3;j
  gl_FragColor=vec4(b/9.6,1.);}`;
 const PL_GI=`precision highp float;uniform sampler2D u;uniform vec2 S;varying vec2 v;
 void main(){vec3 g=vec3(0.);float ws=0.;for(int i=-3;i<=3;i++)for(int j=-3;j<=3;j++){vec2 o=vec2(float(i),float(j));float w=exp(-dot(o,o)/8.);g+=texture2D(u,v+o*16./S).rgb*w;ws+=w;}gl_FragColor=vec4(g/ws,1.);}`;
-const PL_CO=`precision highp float;uniform sampler2D u;uniform sampler2D lm;uniform sampler2D bt;uniform sampler2D gt;uniform vec2 LS;uniform vec2 S;uniform vec3 amb;uniform float inten;uniform float gi;uniform float bl;uniform float hl;uniform vec3 gr;uniform float gra;uniform float vg;uniform vec2 mp;uniform float ms;uniform vec3 mc;uniform sampler2D oc;uniform float ao;varying vec2 v;
+const PL_CO=`precision highp float;uniform sampler2D u;uniform sampler2D lm;uniform sampler2D bt;uniform sampler2D gt;uniform vec2 LS;uniform vec2 S;uniform vec3 amb;uniform float inten;uniform float gi;uniform float bl;uniform float hl;uniform vec3 gr;uniform float gra;uniform float vg;uniform vec2 mp;uniform float ms;uniform vec3 mc;uniform sampler2D oc;uniform float ao;uniform float dc;varying vec2 v;
 void main(){vec3 sc=texture2D(u,v).rgb;vec2 lv=vec2(v.x,1.-v.y);
  vec3 L=vec3(0.);float ws=0.;for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){float w=(i==0&&j==0)?4.:(i==0||j==0)?2.:1.;L+=texture2D(lm,lv+vec2(float(i),float(j))*1.2/LS).rgb*w;ws+=w;}L=L/ws*4.*inten;
  vec3 lit=amb+L;vec3 b=texture2D(bt,lv).rgb;vec3 g=texture2D(gt,lv).rgb;
@@ -123,6 +123,7 @@ void main(){vec3 sc=texture2D(u,v).rgb;vec2 lv=vec2(v.x,1.-v.y);
   float fall=1.-smoothstep(0.,.9,length((v-mp)*vec2(1.78,1.)));col+=mc*ra*ms*(.35+.65*fall)*.22;}
  if(ao>0.&&texture2D(oc,v).r<.5){float o=0.;for(int i=0;i<12;i++){float an=float(i)*.5236;float r=(i<6?10.:22.);o+=texture2D(oc,v+vec2(cos(an),sin(an))*r/S).r*(i<6?1.:.6);}col*=1.-ao*clamp(o/7.,0.,1.)*.55;}
  col=mix(col,col*gr,gra);
+ if(dc>0.)col=min(col,sc*1.08+.03);
  col=mix(col,.78+.22*(1.-exp(-(col-.78)*3.2)),step(.78,col));
  vec2 q=v*2.-1.;col*=1.-vg*dot(q,q)*.35;
  gl_FragColor=vec4(clamp(col,0.,1.),1.);}`;
@@ -138,7 +139,7 @@ function plInit(){PL.tried=true;try{
  const U=(p,ns)=>{const o={};for(const n of ns)o[n]=gl.getUniformLocation(p,n);return o;};
  Object.assign(PL,{c,gl,pLM,pCO,pBL,pGI,tS,tO,tL,tB,tG,fb,fbB,fbG,lmW:0,lmH:0,uB:U(pBL,['u','S','th']),uG:U(pGI,['u','S']),
   uL:Object.assign(U(pLM,['o','S','n','q','st','cl']),{LP:gl.getUniformLocation(pLM,'LP[0]'),LC:gl.getUniformLocation(pLM,'LC[0]')}),
-  uC:U(pCO,['oc','ao','mp','ms','mc','u','lm','bt','gt','LS','S','amb','inten','gi','bl','hl','gr','gra','vg']),LP:new Float32Array(64),LC:new Float32Array(64),ok:true});
+  uC:U(pCO,['dc','oc','ao','mp','ms','mc','u','lm','bt','gt','LS','S','amb','inten','gi','bl','hl','gr','gra','vg']),LP:new Float32Array(64),LC:new Float32Array(64),ok:true});
 }catch(e){PL.ok=false;PL.err=String(e);console.warn('path lighting off:',e);}}
 function hex3(c,k){if(!c||c[0]!=='#'){return [k,k,k];}let h=c.slice(1);if(h.length===3)h=h.split('').map(x=>x+x).join('');const n=parseInt(h.slice(0,6),16);return [(n>>16&255)/255*k,(n>>8&255)/255*k,(n&255)/255*k];}
 let PLCUT=null;
@@ -176,7 +177,7 @@ function plRun(){const g=GFX(),gl=PL.gl,c=PL.c;const key=PLCUT?PLCUT.key:themeKe
  // pass 2: composite
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,c.width,c.height);gl.useProgram(PL.pCO);const uC=PL.uC;
  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,PL.tL);gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,PL.tB);gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,PL.tG);
- gl.uniform1i(uC.oc,1);gl.uniform1f(uC.ao,{off:0,low:0.5,high:1}[g.ao]||0);gl.uniform1i(uC.u,0);gl.uniform1i(uC.lm,2);gl.uniform1i(uC.bt,3);gl.uniform1i(uC.gt,4);gl.uniform2f(uC.LS,lw,lh);gl.uniform2f(uC.S,W,H);
+ gl.uniform1f(uC.dc,day?1:0);gl.uniform1i(uC.oc,1);gl.uniform1f(uC.ao,{off:0,low:0.5,high:1}[g.ao]||0);gl.uniform1i(uC.u,0);gl.uniform1i(uC.lm,2);gl.uniform1i(uC.bt,3);gl.uniform1i(uC.gt,4);gl.uniform2f(uC.LS,lw,lh);gl.uniform2f(uC.S,W,H);
  const a0=(day?0.93:Math.max(0.28,0.8-ambK)+(CEL&&g.sun==='on'?0.07:0)+(typeof INDOOR!=='undefined'&&INDOOR.has(key)?0.12:0))*(+g.amb/5),ac=hex3('#'+(AMBC[key]?AMBC[key].split(',').map(x=>(+x|0).toString(16).padStart(2,'0')).join(''):'8090c0'),1);
  const tint=day?[1,0.98,0.94]:[0.8+ac[0]*0.6,0.82+ac[1]*0.6,0.95+ac[2]*0.3];gl.uniform3f(uC.amb,a0*tint[0],a0*tint[1],a0*tint[2]);
  gl.uniform1f(uC.inten,(+g.inten)/5);gl.uniform1f(uC.gi,({off:0,low:0.5,med:1,high:1.6}[g.gi]||0)*(day?0.4:1));gl.uniform1f(uC.bl,(+g.bloom)/10);gl.uniform1f(uC.hl,(+g.halo)/5*(day?0.3:1));
