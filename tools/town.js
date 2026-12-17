@@ -86,7 +86,8 @@ function townDraw(R,camx){const base=HUB_FLOOR,sky=R.sky,paper=sky==='paper',C=t
  const P4=townPart()===3,o={paper};
  // missions stop
  {const x=TOWN_X.missions;ctx.fillStyle=paper?'#fff':'#3a6a9a';ctx.fillRect(x-90,base-190,180,14);stroke('#16110c',3);ctx.strokeRect(x-90,base-190,180,14);line(x-80,base-176,x-80,base);line(x+80,base-176,x+80,base);
-  ctx.fillStyle=paper?'#fff':'rgba(160,200,255,0.25)';ctx.fillRect(x-76,base-170,152,110);ctx.strokeRect(x-76,base-170,152,110);}
+  ctx.fillStyle=paper?'#fff':'rgba(160,200,255,0.25)';ctx.fillRect(x-76,base-170,152,110);ctx.strokeRect(x-76,base-170,152,110);
+  stroke('#2a2a30',7);line(x+130,base,x+130,base-230);ctx.fillStyle='#1c6a3a';ctx.beginPath();ctx.moveTo(x+60,base-250);ctx.lineTo(x+190,base-250);ctx.lineTo(x+214,base-228);ctx.lineTo(x+190,base-206);ctx.lineTo(x+60,base-206);ctx.closePath();ctx.fill();stroke('#fff',3);ctx.stroke();text('MISSIONS',x+134,base-228,17,'#fff','center',FONT,'900');}
  if(P4)townBuilding(TOWN_X.blue,500,260,'#3e4658','tri',base,Object.assign({roofCol:'#22283a',rh:100,win:[[-160,50],[160,50]],sign:"BLUE'S HIDEOUT",signBg:'#22283a',signCol:'#7fc8ff'},o));
  else townBuilding(TOWN_X.blue,520,300,'#9fb8e0','tri',base,Object.assign({roofCol:'#2a4a8a',rh:120,win:[[-170,60],[170,60],[-170,170],[170,170]],sign:"BLUE'S HOUSE"},o));
  if(P4){townBuilding(TOWN_X.plot,460,300,'#6a5878','tri',base,Object.assign({roofCol:'#3a2a4a',rh:110,win:[[-150,60],[150,60],[-150,170],[150,170]],sign:'YELLOW & VIOLET',signBg:'#3a2a4a',signCol:'#ffd21a'},o));for(let i=0;i<5;i++){ctx.fillStyle=['#c070ff','#ff6ad0','#fff'][i%3];circ(TOWN_X.plot-200+i*14,base-14-(i%2)*4,5,true);}}
