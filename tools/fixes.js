@@ -56,7 +56,7 @@ FEEL.heavy={g:1.38,jump:1.2,djump:1.12,cap:17,fric:1,hit:1,shake:1.1};
   if(r&&G.save.set.feel==='heavy'&&this===G.player&&!this.dead){G.hitstop=Math.max(G.hitstop||0,14);flash('#ffffff',0.35);shake(7);}return r;};}
 
 // ---------- save export / import (moves your browser save into the app) ----------
-function saveExportCode(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('stickstory'))o[k]=localStorage.getItem(k);}
+function saveExportCode(){const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith('stickstory')&&k!=='stickstory_backups'&&k!=='stickstory_coopbak')o[k]=localStorage.getItem(k);}
  return 'SS1:'+btoa(unescape(encodeURIComponent(JSON.stringify(o))));}
 function saveImportCode(code){code=String(code||'').trim();const i=code.indexOf('SS1:');if(i<0)return false;
  let o;try{o=JSON.parse(decodeURIComponent(escape(atob(code.slice(i+4).split(/\s/)[0]))));}catch(e){return false;}

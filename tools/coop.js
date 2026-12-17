@@ -70,12 +70,12 @@ function coopDrop(cp){const i=COOP.players.indexOf(cp);if(i<0)return;COOP.player
 
 // ---------- guest ----------
 function coopJoin(code){coopLeave(true);COOP.lastSeq=null;COOP.kf=null;COOP.mySeq=0;code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4){COOP.err='Type the room code first.';return;}
- COOP.role='guest';COOP.code=code;COOP.status='Connecting...';COOP.err='';
+ COOP.role='guest';COOP.code=code;COOP.status='Connecting...';COOP.err='';coopBackupSave();COOP.saveBak=true;COOP.relOpen=false;
  coopLoadPeer(()=>{if(COOP.role!=='guest')return;const pr=new Peer();COOP.peer=pr;
   pr.on('error',e=>{coopGuestEnd((e&&e.type==='peer-unavailable')?'No room with that code.':'Co-op error: '+(e&&e.type||e));});
   pr.on('open',()=>{const conn=pr.connect(COOP_PFX+code,{reliable:true,serialization:'json',label:'rel'});COOP.conn=conn;
    const fast=pr.connect(COOP_PFX+code,{reliable:false,serialization:'json',label:'fast'});COOP.fast=fast;fast.on('data',d=>{if(d)coopOnMsg(-1,d);});
-   conn.on('open',()=>{COOP.status='Joined!';coopBackupSave();COOP.saveBak=true;COOP.cosSent='';});
+   conn.on('open',()=>{COOP.status='Joined!';COOP.relOpen=true;COOP.cosSent='';});
    conn.on('data',d=>{if(d)coopOnMsg(-1,d);});
    conn.on('close',()=>coopGuestEnd('Lost the host.'));});});}
 function coopGuestEnd(msg){if(COOP.role!=='guest')return;coopLeave(true);if(msg){COOP.err=msg;toast(msg,'#ff8a8a');}}
@@ -84,9 +84,10 @@ function coopLeave(quiet){const wasGuest=COOP.role==='guest'&&COOP.saveBak;
  COOP.players=[];try{COOP.conn&&COOP.conn.close();}catch(e){}try{COOP.fast&&COOP.fast.close();}catch(e){}COOP.fast=null;COOP.cos={};COOP.kf=null;
  const pr=COOP.peer;if(pr)setTimeout(()=>{try{pr.destroy();}catch(e){}},300);
  Object.assign(COOP,{role:null,peer:null,conn:null,status:'',ghosts:{},lastSnap:null,lvlSeen:-1,saveBak:null});
- if(wasGuest)coopReloadOwnSave();}
+ if(wasGuest)coopReloadOwnSave(COOP.relOpen);COOP.relOpen=false;}
 // the friend who joined gets their own save back, straight from disk, and goes to the title screen
-function coopReloadOwnSave(){coopRestoreIfNeeded();try{G.__noSave=true;loadMode(CUR_MODE);}catch(e){}finally{G.__noSave=false;}
+function coopReloadOwnSave(joined){coopRestoreIfNeeded();try{G.__noSave=true;loadMode(CUR_MODE);}catch(e){}finally{G.__noSave=false;}
+ if(joined===false&&G.state==='hub'){try{enterHub(G.save.hubNext!=null?G.save.hubNext:Math.max(0,(G.save.unlocked|0)-1),false);G.state='hub';}catch(e){}return;}
  G.cut=null;G.hub=null;G.fade=null;G.gameOver=null;G.state='title';G.menuSel=0;try{AU.play('title');}catch(e){}}
 const COOP_BAK='stickstory_coopbak';
 function coopBackupSave(){try{const k=saveKey(CUR_MODE);const cur=localStorage.getItem(k)||JSON.stringify(G.save);localStorage.setItem(COOP_BAK,JSON.stringify({mode:CUR_MODE,save:cur,at:Date.now()}));}catch(e){}}
@@ -107,8 +108,8 @@ function coopOnMsg(from,d){const me=G.player;
   case 'bye':coopGuestEnd('The host ended co-op.');break;
   case 'gone':delete COOP.ghosts[d.slot];break;
   case 'st':{const cp=COOP.players.find(p=>p.slot===from);if(cp)cp.st=d.s;coopGhostState(from,d.s);break;}
-  case 'snap':if(d.seq!=null){if(COOP.lastSeq!=null&&d.seq<=COOP.lastSeq&&d.seq>COOP.lastSeq-5000)break;COOP.lastSeq=d.seq;}coopOnSnap(d);break;
-  case 'kf':if(COOP.role==='guest')COOP.kf=d;break;
+  case 'snap':if(COOP.role==='guest'&&!COOP.relOpen)break;if(d.seq!=null){if(COOP.lastSeq!=null&&d.seq<=COOP.lastSeq&&d.seq>COOP.lastSeq-5000)break;COOP.lastSeq=d.seq;}coopOnSnap(d);break;
+  case 'kf':if(COOP.role==='guest'&&COOP.relOpen)COOP.kf=d;break;
   case 'cos':{const sl=d.from!=null?d.from:from;if(sl===COOP.slot&&COOP.role==='guest')break;COOP.cos[sl]=d.w||{};if(COOP.role==='host'&&from>0)coopBroadcast({t:'cos',from:from,w:d.w},from);break;}
   case 'hit':if(COOP.role==='host')coopNetHit(from,d);break;
   case 'hurt':if(me&&!me.down&&!me.dead&&G.state==='play')me.hurt(d.d,d.x,d.hz,d.kb||null);break;
