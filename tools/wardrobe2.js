@@ -165,3 +165,6 @@ function mvStyleCur(){const p=G.player;if(!p||!wdOn())return null;const w=(G.sav
   return p;};}
 // ---------- the old settings rows move into the wardrobe ----------
 {const _si=settingsItems;settingsItems=function(){const out=_si.apply(this,arguments);if(!wdOn())return out;return out.filter(x=>{const n=x.name||String(x.label||'').split(':')[0];return n!=='Art style'&&n!=='Movement animation';});};}
+// fix (v35.1): in levels the lit-character pass draws through rawIdentity(); inside the pixel/8-bit styles that hit the off-screen
+// canvas whose setTransform multiplies by the resolution scale, so the character landed off-screen (invisible)
+{const _ri=rawIdentity;rawIdentity=function(c){if(c&&c.canvas===WD2_FULL){WD2_NST.call(c,1,0,0,1,0,0);return;}return _ri.apply(this,arguments);};}
