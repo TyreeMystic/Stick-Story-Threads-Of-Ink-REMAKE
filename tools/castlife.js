@@ -81,19 +81,34 @@ function clLine(c,k){const a=c.ai||{},act=a.walking?'wander':(a.doing||'wander')
   if(!h||!clOn()||!h.cast)return _uh.apply(this,arguments);
   const free=!h.say&&!h.menu&&!h.wd&&!h.jb&&!h.cafe&&!(h.fade>0);
   for(const c of h.cast){if(!c.ai)clInit();if(free)clStep(c);
-   if(!c._story)c._story=(c.lines||[]).slice();const k=c.talk|0;c.lines=c._story.concat([clLine(c,Math.max(0,k-c._story.length))]);}
+   if(!c._story){const old=new Set([].concat(...Object.values(typeof ACT_LINES!=='undefined'?ACT_LINES:{})));c._story=(c.lines||[]).filter(l=>!old.has(l));}const k=c.talk|0;c.lines=c._story.concat([clLine(c,Math.max(0,k-c._story.length))]);}
   const before=h.cast.map(c=>c.talk|0);const r=_uh.apply(this,arguments);
   h.cast.forEach((c,i)=>{if((c.talk|0)!==before[i]&&c.ai){c.ai.talk=240;if(c.ai.walking)c.pose=null;}});return r;};}
 // ---- drawing: walking, fading through doors, and little props ----
-const CL_WALK={};
-{const _dn=drawNPC;drawNPC=function(c,O){if(!clOn()||!c.ai)return _dn.apply(this,arguments);const a=c.ai;
+// ---- proper sitting: hips on the seat, thighs forward, shins down, a little breathing and shifting ----
+function clSeatPose(px,t,lean){const S=px/1.15,b=Math.sin(t*0.035)*0.8,L=lean||0;const fl=S>30;   // feet reach the floor on low seats, dangle on the big couch
+ return {hip:[0,-S-1],neck:[-3-L*6,-S-24+b],head:[-4-L*8,-S-37+b],hF:[12-L*10,-S-1+(L?-18:0)],hB:[8,-S],
+  fF:fl?[16,-(S-21)+Math.sin(t*0.05)*1.5]:[17,0],fB:fl?[12,-(S-22)-Math.sin(t*0.05+1)*1.5]:[12,0]};}
+function clSeat(c){const a=c.ai;if(!a||a.walking||a.talk>0&&!a.doing)return null;const d=a.doing;
+ if((d==='sit'||d==='watch')&&c.room!=='town'){const R=clRoom(c.room);const co=(R&&R.props||[]).find(p=>p[0]==='couch'&&Math.abs(p[1]-c.x)<120);if(co)return {h:68,lean:d==='watch'?0.6:0};}
+ if(d==='bench')return {h:44};
+ if(d==='cafe')return {h:48,stool:true};
+ return null;}
+function clBed(c){const a=c.ai;if(!a||a.walking||a.doing!=='sleep')return null;const R=clRoom(c.room);const b=(R&&R.props||[]).find(p=>/bed/.test(p[0])&&Math.abs(p[1]-c.x)<160);return b?{bx:b[1]}:null;}
+function clStool(x,t){ctx.save();stroke('#111',4);ctx.fillStyle='#7a4a2a';line(x-12,HUB_FLOOR,x-8,HUB_FLOOR-44);line(x+12,HUB_FLOOR,x+8,HUB_FLOOR-44);line(x-10,HUB_FLOOR-18,x+10,HUB_FLOOR-18);
+ ctx.beginPath();ctx.ellipse(x,HUB_FLOOR-47,20,6,0,0,TAU);ctx.fill();ctx.stroke();ctx.restore();}
+{const _dn=drawNPC;drawNPC=function(c,O){if(!clOn()||!c.ai)return _dn.apply(this,arguments);const a=c.ai,t=G.t+c.x*3;
+  const seat=clSeat(c),bed=clBed(c);let lx=c.x;
+  if(bed){c.x=bed.bx-18;c.facing=1;}
   if(a.walking&&!a.talk){const amp=clMood()==='sad'?0.55:0.8;POSE.__clw=runPose(a.ph||0,amp);c.pose='__clw';}
+  else if(seat){POSE.__cls=clSeatPose(seat.h,t,seat.lean);c.pose='__cls';if(seat.stool)clStool(c.x,t);}
   const oA=ctx.globalAlpha;if(a.fade>0)ctx.globalAlpha=oA*(1-a.fade/14);
-  let cap=null;const oDs=drawStick;drawStick=function(o){const r=oDs.apply(this,arguments);if(o&&Math.abs(o.x-c.x)<0.5&&!cap)cap=r;return r;};
-  try{_dn.apply(this,arguments);}finally{drawStick=oDs;}
-  if(a.walking&&!a.talk&&c.pose==='__clw')c.pose=null;
-  if(cap&&!a.walking)clProp(c,cap);ctx.globalAlpha=oA;};}
-function clProp(c,r){const a=c.ai,f=c.facing||1,hx=r.hand[0],hy=r.hand[1],hd=r.head,t=G.t+c.x;ctx.save();
+  let cap=null;const oDs=drawStick;drawStick=function(o){if(o&&Math.abs(o.x-c.x)<0.5&&!cap){if(bed&&o.y===HUB_FLOOR)o=Object.assign({},o,{y:HUB_FLOOR-62});const r=oDs.call(this,o);cap=r;return r;}return oDs.apply(this,arguments);};
+  const oy=c.yOff,oac=c.act;c.yOff=0;c.act=null;const oPole=accBackPole;if(bed)accBackPole=function(){};   // the older 'life in the house' poses are replaced by this
+  try{_dn.apply(this,arguments);}finally{drawStick=oDs;c.yOff=oy;c.act=oac;accBackPole=oPole;}
+  if(c.pose==='__clw'||c.pose==='__cls')c.pose=a.walking?null:(CL_POSE[a.doing]==='idle'?null:CL_POSE[a.doing]);
+  if(cap&&!a.walking)clProp(c,cap,bed);ctx.globalAlpha=oA;c.x=lx;};}
+function clProp(c,r,bed){const a=c.ai,f=c.facing||1,hx=r.hand[0],hy=r.hand[1],hd=r.head,t=G.t+c.x*3;ctx.save();
  const steam=(x,y)=>{for(let i=0;i<3;i++){const k=((t*0.6+i*20)%60)/60;ctx.globalAlpha=0.45*(1-k);stroke('#fff',2);ctx.beginPath();ctx.moveTo(x+i*5-5,y);ctx.quadraticCurveTo(x+i*5-5+Math.sin(t*0.08+i)*6,y-14*k-6,x+i*5-5,y-30*k-6);ctx.stroke();}ctx.globalAlpha=1;};
  const float=(ch,col,sz,per)=>{for(let i=0;i<2;i++){const k=((t+i*per/2)%per)/per;ctx.globalAlpha=Math.min(1,(1-k)*1.5);text(ch,hd[0]+f*12+k*16*f+Math.sin(k*6)*4,hd[1]-24-k*50,sz,col,'center',FONT,'900');}ctx.globalAlpha=1;};
  switch(a.doing){
@@ -101,7 +116,7 @@ function clProp(c,r){const a=c.ai,f=c.facing||1,hx=r.hand[0],hy=r.hand[1],hd=r.h
   case 'read':case 'study':ctx.translate(hx+f*4,hy-6);ctx.rotate(f*0.25);ctx.fillStyle='#c8141c';ctx.fillRect(-12,-9,24,17);ctx.fillStyle='#f4f0e4';ctx.fillRect(-10,-7,20,13);stroke('#111',1.5);line(0,-7,0,6);break;
   case 'play':stroke('#3a2410',4);line(hx-f*30,hy+10,hx+f*16,hy-16);ctx.fillStyle='#c8794a';ctx.beginPath();ctx.ellipse(hx-f*20,hy+8,14,11,0.4*f,0,TAU);ctx.fill();stroke('#111',2);ctx.stroke();float('♪',(CHARS[c.id]||{}).color||'#fff',20,90);break;
   case 'cook':stroke('#333',4);line(hx,hy,hx+f*26,hy+2);ctx.fillStyle='#333';ctx.beginPath();ctx.ellipse(hx+f*36,hy+2,13,4,0,0,TAU);ctx.fill();steam(hx+f*36,hy-4);break;
-  case 'sleep':float('z','#9fc0ff',18,120);break;
+  case 'sleep':if(bed){const col=(CHARS[c.id]||{}).color||'#9fc0ff';ctx.fillStyle=col;ctx.globalAlpha=0.9;const bx=bed.bx;ctx.beginPath();ctx.moveTo(bx-40,HUB_FLOOR-62);ctx.quadraticCurveTo(bx-30,HUB_FLOOR-90-Math.sin(t*0.03)*2,bx,HUB_FLOOR-86);ctx.quadraticCurveTo(bx+60,HUB_FLOOR-84,bx+108,HUB_FLOOR-70);ctx.lineTo(bx+108,HUB_FLOOR-40);ctx.lineTo(bx-40,HUB_FLOOR-40);ctx.closePath();ctx.fill();ctx.globalAlpha=1;stroke('#111',3);ctx.stroke();stroke('rgba(255,255,255,0.35)',3);line(bx-36,HUB_FLOOR-66,bx-36,HUB_FLOOR-42);}float('z','#9fc0ff',18,120);break;
   case 'plan':if(clMood()==='tense')float('!','#ff8a5a',18,140);break;
   case 'meditate':ctx.globalAlpha=0.18+0.1*Math.sin(t*0.05);ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(r.hip[0],HUB_FLOOR-4,46,10,0,0,TAU);ctx.fill();break;}
  ctx.restore();}
@@ -112,3 +127,7 @@ function clProp(c,r){const a=c.ai,f=c.facing||1,hx=r.hand[0],hy=r.hand[1],hd=r.h
   out.splice(at,0,{name:'Characters at home',label:'Characters at home: '+N[s.castLife||'on'],value:N[s.castLife||'on'],adj:cyc,act:cyc,group:'GAMEPLAY'});
   if(typeof SET_TIPS!=='undefined')SET_TIPS['Characters at home']='Living: everyone walks around, uses the rooms and goes out to town, acting on how the last chapter ended. Still: they stay where the story puts them.';
   return out;};}
+
+{const _dh=drawHub;drawHub=function(){const h=G.hub;if(!h||!h.sit||!clOn())return _dh.apply(this,arguments);const oDs=drawStick;
+  drawStick=function(o){if(o&&Math.abs(o.x-h.x)<0.5&&o.pose===POSE.sit)o=Object.assign({},o,{y:HUB_FLOOR,pose:clSeatPose(44,G.t)});return oDs.call(this,o);};
+  try{return _dh.apply(this,arguments);}finally{drawStick=oDs;}};}
