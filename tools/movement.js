@@ -1,8 +1,9 @@
 // ===================== v31.1: MOVEMENT ANIMATION (Alan Becker style) =====================
-// Visual only — speed, jump height, hitboxes and timing are untouched. Follows Settings → Gameplay → "Attack animation: New / Old".
+// Visual only — speed, jump height, hitboxes and timing are untouched. Settings → Gameplay → "Movement animation: New / Old".
 // Run: real stride (hips dip on contact, knees lift, arms pump, lean grows with speed). Jump: stretch on take-off, tuck at the top,
 // arms balance on the way down, legs reach for the ground. Land: squash + a crouch that scales with the fall. Skid when turning at speed.
 // Idle: breathing, slow weight shift, the odd glance. Dash: long stretched lean. Wall slide: hand braced on the wall.
+function mvNew(){return (G.save.set.moveAnim||'new')!=='old';}
 const MV_POSE={
  land:{hip:[0,-21],neck:[6,-44],head:[9,-57],hF:[20,-30],hB:[-12,-30],fF:[13,0],fB:[-12,0]},
  landHard:{hip:[0,-15],neck:[9,-37],head:[13,-49],hF:[24,-12],hB:[-16,-22],fF:[16,0],fB:[-14,0]},
@@ -50,13 +51,13 @@ function mvIdle(t,seed){const b=Math.sin(t*0.05)*1.5,w=Math.sin(t*0.011+seed)*1.
   if(this.ground&&Math.abs(this.vx)>0.5){const a=Math.min(1,Math.abs(this.vx)/6);m.ph=(m.ph||0)+Math.abs(this.vx)*Math.PI/Math.max(12,61*a);}
   if(m.landT>0)m.landT--;if(m.skidT>0)m.skidT--;if(m.riseT>0)m.riseT--;
   if(this.ground&&!wasG){m.landK=clamp((vy0-4)/12,0,1);m.landT=6+Math.round(8*m.landK);}
-  if(!this.ground&&wasG&&this.vy<-6){m.riseT=8;if(animNew()&&!this.atk)this.sq=1.16;}   // stretch on take-off
+  if(!this.ground&&wasG&&this.vy<-6){m.riseT=8;if(mvNew()&&!this.atk)this.sq=1.16;}   // stretch on take-off
   if(this.ground&&this.facing!==f0&&Math.abs(vx0)>3.5&&!this.atk){m.skidT=9;if(typeof dust==='function')dust(this.cx,this.y+this.h,3,f0);}
-  if(animNew()&&this.dashT>0)this.sq=0.78;
+  if(mvNew()&&this.dashT>0)this.sq=0.78;
   return r;};}
 // swap in the new movement poses while the player draws (attacks, powers, hurt etc. keep their own poses)
 {const _d=Player.prototype.draw;Player.prototype.draw=function(){
-  if(!animNew()||this.atk||this.power||this.hurtT>0||this.healT||this.parryT>0||this.chargeT>0||this.dead)return _d.apply(this,arguments);
+  if(!mvNew()||this.atk||this.power||this.hurtT>0||this.healT||this.parryT>0||this.chargeT>0||this.dead)return _d.apply(this,arguments);
   const m=this._mv||{landT:0,landK:0,skidT:0,riseT:0},self=this;
   const oRun=runPose,oIdle=idlePose,oJ=POSE.jump,oF=POSE.fall,oD=POSE.dash,oW=POSE.wall,oT=POSE.tuck;
   const landBlend=p=>{if(m.landT<=0)return p;const lp=lerpPose(MV_POSE.land,MV_POSE.landHard,m.landK);const k=Math.min(1,m.landT/(6+8*m.landK))**0.8;return lerpPose(p,lp,k);};
@@ -76,3 +77,11 @@ function mvIdle(t,seed){const b=Math.sin(t*0.05)*1.5,w=Math.sin(t*0.011+seed)*1.
    LIMB.leg=oLeg+(MV_LEGLEN-oLeg)*a;}
   try{return _d.apply(this,arguments);}
   finally{LIMB.leg=oLeg;this.sq=oSq;runPose=oRun;idlePose=oIdle;POSE.jump=oJ;POSE.fall=oF;POSE.dash=oD;POSE.wall=oW;POSE.tuck=oT;}};}
+
+// Settings → Gameplay: its own switch, next to the attack animation one
+{const _si=settingsItems;settingsItems=function(){const s=G.save.set,out=_si();
+  const N={new:'New (Alan Becker run)',old:'Old'};const cyc=()=>{s.moveAnim=(s.moveAnim||'new')==='new'?'old':'new';saveGame();};
+  const k=out.findIndex(x=>x.name==='Attack animation');const at=k<0?out.length-1:k+1;
+  out.splice(at,0,{name:'Movement animation',label:'Movement animation: '+N[s.moveAnim||'new'],value:N[s.moveAnim||'new'],adj:cyc,act:cyc,group:'GAMEPLAY'});
+  return out;};}
+SET_TIPS['Movement animation']='New: Alan Becker-style run, skids, jump stretch, landing crouch and idle breathing. Old: the original movement.';
