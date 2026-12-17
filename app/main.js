@@ -12,7 +12,7 @@ const BUNDLED = path.join(__dirname, '..', 'game', 'index.html');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 // one fixed address for the game, so saves (localStorage) stay put after updates
-protocol.registerSchemesAsPrivileged([{ scheme: 'stick', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: 'stick', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
 const dlDir = () => path.join(app.getPath('userData'), 'game');
 function installed() {
@@ -124,7 +124,15 @@ app.whenReady().then(() => {
       const u = new URL(req.url);
       if (u.pathname.startsWith('/music/')) {
         const f = path.join(__dirname, '..', 'music', path.basename(decodeURIComponent(u.pathname)));
-        if (fs.existsSync(f)) return new Response(fs.readFileSync(f), { headers: { 'content-type': /\.mp4$/i.test(f) ? 'video/mp4' : 'audio/ogg' } });
+        if (fs.existsSync(f)) {
+          const buf = fs.readFileSync(f), type = /\.mp4$/i.test(f) ? 'video/mp4' : 'audio/ogg';
+          const r = /bytes=(\d*)-(\d*)/.exec(req.headers.get('range') || '');
+          if (r) { // video players ask for pieces of the file
+            const a = r[1] ? +r[1] : 0, b = r[2] ? Math.min(+r[2], buf.length - 1) : buf.length - 1;
+            return new Response(buf.subarray(a, b + 1), { status: 206, headers: { 'content-type': type, 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${b}/${buf.length}`, 'content-length': String(b - a + 1) } });
+          }
+          return new Response(buf, { headers: { 'content-type': type, 'accept-ranges': 'bytes', 'content-length': String(buf.length) } });
+        }
         return new Response('', { status: 404 });
       }
     } catch (e) {}

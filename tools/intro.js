@@ -16,11 +16,17 @@ function introStart(){if(!introWanted())return;const f=MUSIC_TRACKS._intro.file;
  Object.assign(h.style,{position:'fixed',right:'3vw',bottom:'3vh',zIndex:'100000',color:'rgba(255,255,255,0.6)',font:'600 15px sans-serif',opacity:'0',transition:'opacity .6s',pointerEvents:'none'});
  document.body.appendChild(v);document.body.appendChild(h);INTRO.el=v;INTRO.hint=h;setTimeout(()=>{if(INTRO.on)h.style.opacity='1';},1200);
  const srcs=['music/'+f,MUSIC_BASE+f];let i=0;
- const tryNext=()=>{if(!INTRO.on)return;if(i>=srcs.length){introEnd();return;}v.muted=false;v.src=srcs[i++];const p=v.play();
-  if(p&&p.catch)p.catch(err=>{if(err&&err.name==='NotAllowedError'){v.muted=true;INTRO.needSound=true;h.textContent='Press any key for sound';h.style.opacity='1';v.play().catch(()=>tryNext());}else tryNext();});};
- v.addEventListener('error',tryNext);v.addEventListener('ended',introEnd);
- setTimeout(()=>{if(INTRO.on&&v.readyState<2)tryNext();},4000);                          // nothing after 4 s: try the other source / give up
- setTimeout(()=>{if(INTRO.on)introEnd();},((MUSIC_TRACKS._intro.dur||33)+8)*1000);        // never get stuck
+ let att=0;                                                                                // each source gets one attempt; stale errors are ignored
+ const tryNext=(from)=>{if(!INTRO.on)return;if(from!=null&&from!==att)return;if(i>=srcs.length){introEnd();return;}const me=++att;
+  v.muted=false;v.src=srcs[i++];const p=v.play();
+  if(p&&p.catch)p.catch(err=>{if(me!==att||!INTRO.on)return;
+   if(err&&err.name==='NotAllowedError'){v.muted=true;INTRO.needSound=true;h.textContent='Press any key for sound';h.style.opacity='1';v.play().catch(()=>{});}
+   else if(err&&err.name==='AbortError'){}                                                     // play() interrupted by a src change: not a failure
+   else tryNext(me);});};
+ v.addEventListener('error',()=>tryNext(att));v.addEventListener('ended',introEnd);
+ let last=-1;const watch=setInterval(()=>{if(!INTRO.on){clearInterval(watch);return;}            // stalled source (nothing playing for 6 s): try the next one
+  if(v.currentTime!==last){last=v.currentTime;watch.n=0;}else if(++watch.n>=12){watch.n=0;tryNext(att);}},500);watch.n=0;
+ setTimeout(()=>{if(INTRO.on)introEnd();},((MUSIC_TRACKS._intro.dur||33)+25)*1000);        // never get stuck
  tryNext();}
 // skip on any input (captured before the game sees it)
 for(const ev of ['keydown','pointerdown']){addEventListener(ev,e=>{if(!INTRO.on)return;if(performance.now()-INTRO.t0<350)return;
