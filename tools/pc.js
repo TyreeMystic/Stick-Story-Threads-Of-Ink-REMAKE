@@ -215,7 +215,7 @@ function pcDraw(){const h=G.hub,st=h.pc;PC.btns=[];PC_APPS=pcApps();ctx.save();
   const xh=pcBtn(X+Wd-46,Y,46,34,()=>{pcSaveNote();PC.app=null;});pcRect(X+Wd-46,Y,46,34,xh?'#e81123':'#fff');stroke(xh?'#fff':'#111',1.5);line(X+Wd-28,Y+12,X+Wd-18,Y+22);line(X+Wd-18,Y+12,X+Wd-28,Y+22);
   pcRect(X+Wd-92,Y,46,34,'#fff');stroke('#111',1.5);ctx.strokeRect(X+Wd-74,Y+12,10,10);pcRect(X+Wd-138,Y,46,34,'#fff');line(X+Wd-120,Y+17,X+Wd-110,Y+17);
   const cX=X+1,cY=Y+34,cW=Wd-2,cH=Hd-35;
-  if(PC.app==='ach'&&typeof pcDrawAch==='function')pcDrawAch(cX,cY,cW,cH);else if(PC.app==='theater'&&typeof pcDrawTheater==='function')pcDrawTheater(cX,cY,cW,cH);else if(PC.app==='news')pcDrawNews(cX,cY,cW,cH);else if(PC.app==='patch')pcDrawPatch(cX,cY,cW,cH);else if(PC.app==='messages')pcDrawMsgs(cX,cY,cW,cH);else if(PC.app==='dash')pcDrawDash(cX,cY,cW,cH);else if(PC.app==='lore')pcDrawLore(cX,cY,cW,cH);else if(PC.app==='notepad')pcDrawNotepad(cX,cY,cW,cH);else if(PC.app==='paint')pcDrawPaint(cX,cY,cW,cH);else if(PC.app==='gallery')pcDrawGallery(cX,cY,cW,cH);}
+  if(PC.app==='coop'&&typeof pcDrawCoop==='function')pcDrawCoop(cX,cY,cW,cH);else if(PC.app==='ach'&&typeof pcDrawAch==='function')pcDrawAch(cX,cY,cW,cH);else if(PC.app==='theater'&&typeof pcDrawTheater==='function')pcDrawTheater(cX,cY,cW,cH);else if(PC.app==='news')pcDrawNews(cX,cY,cW,cH);else if(PC.app==='patch')pcDrawPatch(cX,cY,cW,cH);else if(PC.app==='messages')pcDrawMsgs(cX,cY,cW,cH);else if(PC.app==='dash')pcDrawDash(cX,cY,cW,cH);else if(PC.app==='lore')pcDrawLore(cX,cY,cW,cH);else if(PC.app==='notepad')pcDrawNotepad(cX,cY,cW,cH);else if(PC.app==='paint')pcDrawPaint(cX,cY,cW,cH);else if(PC.app==='gallery')pcDrawGallery(cX,cY,cW,cH);}
  // taskbar
  const ty=H-44;pcRect(0,ty,W,44,'rgba(20,24,40,0.92)');const sh=pcBtn(0,ty,52,44,()=>{PC.start=!PC.start;});if(sh||PC.start)pcRect(0,ty,52,44,'rgba(255,255,255,0.15)');pcIcon('start',12,ty+8,28);
  PC_APPS.forEach(([k,nm],i)=>{const x=64+i*52;const hv=pcBtn(x,ty,48,44,()=>pcLaunch(k));if(hv||PC.app===k)pcRect(x,ty,48,44,'rgba(255,255,255,'+(PC.app===k?0.2:0.1)+')');if(PC.app===k)pcRect(x+10,ty+40,28,3,'#7ac0ff');pcIcon(k,x+10,ty+8,28);});
@@ -232,7 +232,7 @@ function pcDraw(){const h=G.hub,st=h.pc;PC.btns=[];PC_APPS=pcApps();ctx.save();
 function pcUpdate(){const h=G.hub,st=h.pc;st.t++;if(PC.gal.msgT>0)PC.gal.msgT--;
  if(st.boot>0){st.boot--;PC.keys=[];PC.mouseClick=false;return;}
  const typing=pcTyping();
- if(PC.app==='notepad')pcNoteKeys();else if(PC.app==='dash')pcDashKeys();
+ if(PC.app==='notepad')pcNoteKeys();else if(PC.app==='dash')pcDashKeys();else if(PC.app==='coop'&&typeof pcCoopKeys==='function')pcCoopKeys();
  else for(const k of PC.keys){if(PC.app==='paint'&&k.ctrl&&(k.code==='KeyZ'||k.code==='KeyY')){const P=PC.paint;if(k.code==='KeyZ'&&!k.shift){if(P.undo&&P.undo.length){P.redo=P.redo||[];P.redo.push(P.cx.getImageData(0,0,PC_PW,PC_PH));P.cx.putImageData(P.undo.pop(),0,0);P.dirty=true;}}else if(P.redo&&P.redo.length){P.undo.push(P.cx.getImageData(0,0,PC_PW,PC_PH));P.cx.putImageData(P.redo.pop(),0,0);P.dirty=true;}continue;}if(k.key==='Escape'){if(PC.start)PC.start=false;else if(PC.app){PC.app=null;}else{pcClose();PC.keys=[];return;}}}
  PC.keys=[];
  // keyboard / gamepad cursor
