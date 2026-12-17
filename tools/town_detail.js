@@ -37,8 +37,8 @@ townDraw=function(R,camx){const base=HUB_FLOOR,sky=R.sky,paper=sky==='paper',C=t
  // far skyline + mid skyline, both with lit windows
  const layer=(par,step,col,winA,hMin,hMax,seed)=>{const span=W+step*2;for(let i=0;i<40;i++){const bx=((i*step-camx*par)%span+span)%span-step,bw=step*0.75+hash(i*3+seed)*step*0.4,bh=hMin+hash(i*5+seed)*(hMax-hMin);
    ctx.fillStyle=paper?'rgba(0,0,0,0.06)':col;ctx.fillRect(bx,base-40-bh,bw,bh+40);if(hash(i*9+seed)>0.7){ctx.fillRect(bx+bw*0.45,base-40-bh-30,3,30);}
-   if(!paper)for(let q=0;q<14;q++){const wx=bx+8+(q%4)*(bw-16)/4,wy=base-30-bh+16+Math.floor(q/4)*28;if(wy>base-50||hash(i*31+q+seed)<0.55)continue;ctx.fillStyle=`rgba(255,210,120,${winA})`;ctx.fillRect(wx,wy,7,10);}}};
- layer(0.15,170,'rgba(8,12,28,0.85)',0.25,140,300,1);layer(0.35,230,'rgba(14,20,40,0.92)',0.45,90,220,7);
+   if(!paper)for(let q=0;q<14;q++){const wx=bx+8+(q%4)*(bw-16)/4,wy=base-30-bh+16+Math.floor(q/4)*28;if(wy>base-50||hash(i*31+q+seed)<0.86)continue;ctx.fillStyle=`rgba(255,210,120,${winA})`;ctx.fillRect(wx,wy,7,10);}}};
+ layer(0.15,170,'rgba(8,12,28,0.85)',0.18,140,300,1);layer(0.35,230,'rgba(14,20,40,0.92)',0.32,90,220,7);
  ctx.save();ctx.translate(-camx,0);
  // power lines between poles
  const poles=[120,1300,2060,2800,3480,4220,5160];stroke(TD_OL,6);for(const px of poles){line(px,base,px,base-330);line(px-30,base-310,px+30,base-310);}
@@ -55,7 +55,6 @@ townDraw=function(R,camx){const base=HUB_FLOOR,sky=R.sky,paper=sky==='paper',C=t
  const house=(x,w,h,wall,roof,label,lab2,curtain,opts)=>{const L=x-w/2,T=base-h;tdRect(L,T,w,h,wall,4);tdSiding(L,T,w,h,wall);
   tdRect(x+w/2-110,T-130,40,90,'#7a3a2a',3);tdBrick(x+w/2-110,T-130,40,90,'#7a3a2a');tdSmoke(x+w/2-90,T-134,x);                   // chimney + smoke
   ctx.fillStyle=tdP(roof);ctx.beginPath();ctx.moveTo(L-24,T);ctx.lineTo(x,T-120);ctx.lineTo(L+w+24,T);ctx.closePath();ctx.fill();tdRoofTiles(L-24,T,x,T-120,L+w+24,roof);stroke(TD_OL,4);ctx.stroke();
-  tdWin(x-40,T-80,80,50,true,curtain);                                                                              // attic window
   for(const [wx,wy] of [[L+40,T+40],[L+w-120,T+40],[L+40,T+150],[L+w-120,T+150]])tdWin(wx,wy,80,64,hash(wx+wy)>0.25,curtain,wy>T+100);
   tdRect(x-70,base-12,140,12,'#9a9a9a',2);tdRect(x-56,base-22,112,10,'#b0b0b0',2);                                    // doorstep
   ctx.fillStyle=paper?'#fff':'#ffe9a0';circ(x+58,base-150,6,true);if(!paper){const gl=ctx.createRadialGradient(x+58,base-150,2,x+58,base-150,40);gl.addColorStop(0,'rgba(255,230,160,0.5)');gl.addColorStop(1,'rgba(255,230,160,0)');ctx.fillStyle=gl;ctx.fillRect(x+18,base-190,80,80);}
@@ -63,9 +62,23 @@ townDraw=function(R,camx){const base=HUB_FLOOR,sky=R.sky,paper=sky==='paper',C=t
   if(label){const sw=Math.max(150,label.length*15);tdRect(x-sw/2,T+8,sw,30,opts.signBg||'#f4f0e4',3);text(label,x,T+24,18,paper?'#111':opts.signCol||'#111','center',FONT,'900');}
   for(let k=0;k<6;k++){ctx.fillStyle=tdP('#2a6a3a');circ(L+20+k*22,base-8,14,true);}stroke(TD_OL,1.5);for(let k=0;k<6;k++)circ(L+20+k*22,base-8,14);  // hedge
  };
- if(P4)house(TOWN_X.blue,500,260,'#3e4658','#22283a',"BLUE'S HIDEOUT",0,'#1e3a6a',{signBg:'#22283a',signCol:'#7fc8ff',mail:'#1e9bff'});
+ if(P4){// Blue's hideout, as it was: two lit windows and the boarded-up garage
+  const hx=TOWN_X.blue,hw=460,hh=260;tdRect(hx-hw/2,base-hh,hw,hh,'#3e4658',4);ctx.fillStyle=tdP('#22283a');ctx.beginPath();ctx.moveTo(hx-hw/2-24,base-hh);ctx.lineTo(hx,base-hh-110);ctx.lineTo(hx+hw/2+24,base-hh);ctx.closePath();ctx.fill();stroke(TD_OL,4);ctx.stroke();
+  ctx.fillStyle=tdP('#1e9bff');ctx.fillRect(hx-hw/2,base-hh,hw,8);for(const wx of [hx-hw/2+70,hx+hw/2-70])tdWin(wx-36,base-hh+40,72,70,true,null);
+  tdRect(hx-200,base-130,120,130,'#22283a',4);stroke(TD_OL,3);for(let k=1;k<6;k++)line(hx-200,base-130+k*21,hx-80,base-130+k*21);
+  text("BLUE'S HIDEOUT",hx,base-hh-122,18,paper?'#111':'#7fc8ff','center',FONT,'900');}
  else house(TOWN_X.blue,520,300,'#9fb8e0','#2a4a8a',"BLUE'S HOUSE",0,'#1e5ab0',{});
- if(P4){house(TOWN_X.plot,460,300,'#6a5878','#3a2a4a','YELLOW & VIOLET',0,'#c070ff',{signBg:'#3a2a4a',signCol:'#ffd21a',mail:'#ffd21a'});for(let i=0;i<9;i++){ctx.fillStyle=tdP(['#c070ff','#ff6ad0','#fff'][i%3]);circ(TOWN_X.plot-210+i*14,base-14-(i%2)*4,5,true);}}
+ if(P4){// Yellow & Violet's little log cabin
+  const x=TOWN_X.plot,w=330,h=200,top=base-h;
+  for(let y=top,i=0;y<base;y+=25,i++){ctx.fillStyle=tdP(i%2?'#6e4a2a':'#63421f');ctx.fillRect(x-w/2,y,w,25);ctx.fillStyle='rgba(0,0,0,0.3)';ctx.fillRect(x-w/2,y+22,w,3);
+   for(const ex of [x-w/2,x+w/2]){ctx.fillStyle=tdP('#8a6038');ctx.beginPath();ctx.ellipse(ex,y+12,13,12,0,0,Math.PI*2);ctx.fill();stroke('#2a1808',2);ctx.stroke();}}
+  tdRect(x+70,top-120,40,90,'#5a5a62',3);tdSmoke(x+90,top-124,x);
+  ctx.fillStyle=tdP('#3a2416');ctx.beginPath();ctx.moveTo(x-w/2-34,top+6);ctx.lineTo(x,top-100);ctx.lineTo(x+w/2+34,top+6);ctx.closePath();ctx.fill();stroke(TD_OL,4);ctx.stroke();
+  stroke('rgba(0,0,0,0.35)',2);for(let k=1;k<5;k++){const yy=top+6-k*21,hw=(w/2+34)*(1-k*21/106);line(x-hw,yy,x+hw,yy);}
+  for(const wx of [x-100,x+100]){tdWin(wx-30,top+50,60,54,true,'#7a2a3a');}
+  tdRect(x-70,base-12,140,12,'#4a3020',3);ctx.fillStyle=paper?'#fff':'#ffe0a0';circ(x+56,top+70,6,true);
+  text('YELLOW & VIOLET',x,top-118,18,paper?'#111':'#ffd21a','center',FONT,'900');
+  for(let i=0;i<9;i++){ctx.fillStyle=tdP(['#c070ff','#ff6ad0','#fff'][i%3]);circ(x-210+i*14,base-14-(i%2)*4,5,true);}}
  else{const x=TOWN_X.plot;ctx.fillStyle=paper?'#f4f1ea':'#3a5a2a';ctx.fillRect(x-240,base-18,480,18);if(!paper)for(let i=0;i<60;i++){stroke(i%2?'#4a7a3a':'#2a4a1a',2);const gx=x-236+hash(i)*472;line(gx,base-16,gx+hash(i*3)*6-3,base-26-hash(i*5)*8);}
   stroke(TD_OL,2.5);for(let k=-240;k<=240;k+=30){line(x+k,base,x+k,base-46);ctx.fillStyle=tdP('#e8e0d0');ctx.beginPath();ctx.moveTo(x+k-4,base-46);ctx.lineTo(x+k,base-54);ctx.lineTo(x+k+4,base-46);ctx.fill();}line(x-240,base-36,x+240,base-36);line(x-240,base-18,x+240,base-18);
   stroke(TD_OL,4);line(x+60,base,x+60,base-150);ctx.save();ctx.translate(x+60,base-170);ctx.rotate(-0.04);tdRect(-90,-40,180,70,'#f4f0e4',3);text('FOR SALE',0,-16,26,'#c8141c','center',FONT,'900');text('Plot 2 · Inkwell St',0,14,13,'#333','center',FONT,'700');ctx.restore();

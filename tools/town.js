@@ -11,7 +11,7 @@ function townHome(){return townPart()===3?'plot':'blue';}
 function townRooms(){const p=townPart(),P4=p===3;
  const doors=[{x:TOWN_X.missions,to:'outside',kind:'stop',sign:'MISSIONS',label:'Missions'},
   P4?{x:TOWN_X.blue,to:'b_living',front:true,toX:140,house:'b',sign:'BLUE',label:'Go in'}:{x:TOWN_X.blue,to:'living',toX:330,sign:'HOME',label:'Go home'},
-  P4?{x:TOWN_X.plot,to:'living',front:true,toX:330,house:'y',sign:'YELLOW',label:'Go in'}:{x:TOWN_X.plot,to:'plot',kind:'plot',label:'Look'},
+  P4?{x:TOWN_X.plot,to:'living',front:true,toX:90,house:'y',sign:'YELLOW',label:'Go in'}:{x:TOWN_X.plot,to:'plot',kind:'plot',label:'Look'},
   {x:TOWN_X.cafe,to:'cafe',toX:200,sign:'CAFÉ',label:'Enter'},
   {x:TOWN_X.records,to:'records',toX:200,sign:'RECORDS',label:'Enter'},
   {x:TOWN_X.park,to:'bench',kind:'bench',label:'Sit'},
