@@ -219,9 +219,10 @@ function coopSetRep(e,f,now){const x=f.x,y=f.y;delete f.x;delete f.y;delete f.__
 // draw others ~0.1 s in the past, blending between updates (smooth even when packets come unevenly)
 let COOP_DELAY=70;const COOP_GAPS=[];
 function coopGap(now){if(COOP.__lastRx){const g=now-COOP.__lastRx;if(g>0&&g<1000){COOP_GAPS.push(g);if(COOP_GAPS.length>40)COOP_GAPS.shift();const sorted=COOP_GAPS.slice().sort((a,b)=>a-b);const p90=sorted[Math.floor(sorted.length*0.9)]||40;COOP_DELAY=clamp(p90*1.25,35,160);}}COOP.__lastRx=now;}
-function coopInterp(o){coopInterpRaw(o);if(o.__kx){o.x+=o.__kx*0.25;o.__kx*=0.75;if(Math.abs(o.__kx)<0.5)o.__kx=0;}}
+function coopInterp(o){try{coopInterpRaw(o);}catch(e){if(!COOP.__ie){COOP.__ie=1;console.error('coop smoothing',e);}const B=o.__buf;if(B&&B.length){o.x=B[B.length-1].x;o.y=B[B.length-1].y;}}if(o.__kx){o.x+=o.__kx*0.25;o.__kx*=0.75;if(Math.abs(o.__kx)<0.5)o.__kx=0;}}
 function coopInterpRaw(o){const B=o.__buf;if(!B||!B.length)return;
- if(COOP.role==='host'&&o.__ghost!=null){const L=B[B.length-1];o.x+=(L.x-o.x)*0.5;o.y+=(L.y-o.y)*0.5;return;}// the host plays against your newest positionconst rt=performance.now()-COOP_DELAY;let a=null,b=null;
+ if(COOP.role==='host'&&o.__ghost!=null){const L=B[B.length-1];o.x+=(L.x-o.x)*0.5;o.y+=(L.y-o.y)*0.5;return;}// the host plays against your newest position
+ const rt=performance.now()-COOP_DELAY;let a=null,b=null;
  for(let i=B.length-1;i>=0;i--){if(B[i].tm<=rt){a=B[i];b=B[i+1]||null;break;}}
  if(!a){const p=B[0];o.x+=(p.x-o.x)*0.3;o.y+=(p.y-o.y)*0.3;return;}
  if(!b){// late update: keep going the way it was moving, for a short while
