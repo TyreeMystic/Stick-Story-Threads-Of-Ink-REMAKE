@@ -75,19 +75,28 @@ function coopJoin(code){coopLeave(true);COOP.lastSeq=null;COOP.kf=null;COOP.mySe
   pr.on('error',e=>{coopGuestEnd((e&&e.type==='peer-unavailable')?'No room with that code.':'Co-op error: '+(e&&e.type||e));});
   pr.on('open',()=>{const conn=pr.connect(COOP_PFX+code,{reliable:true,serialization:'json',label:'rel'});COOP.conn=conn;
    const fast=pr.connect(COOP_PFX+code,{reliable:false,serialization:'json',label:'fast'});COOP.fast=fast;fast.on('data',d=>{if(d)coopOnMsg(-1,d);});
-   conn.on('open',()=>{COOP.status='Joined!';COOP.saveBak=JSON.stringify(G.save);COOP.cosSent='';});
+   conn.on('open',()=>{COOP.status='Joined!';coopBackupSave();COOP.saveBak=true;COOP.cosSent='';});
    conn.on('data',d=>{if(d)coopOnMsg(-1,d);});
    conn.on('close',()=>coopGuestEnd('Lost the host.'));});});}
 function coopGuestEnd(msg){if(COOP.role!=='guest')return;coopLeave(true);if(msg){COOP.err=msg;toast(msg,'#ff8a8a');}}
 function coopLeave(quiet){const wasGuest=COOP.role==='guest'&&COOP.saveBak;
  if(COOP.role==='host')for(const cp of COOP.players){coopSend(cp.conn,{t:'bye'});setTimeout(()=>{try{cp.conn.close();}catch(e){}},200);}
- COOP.players=[];try{COOP.conn&&COOP.conn.close();}catch(e){}try{COOP.fast&&COOP.fast.close();}catch(e){}COOP.fast=null;COOP.cos={};COOP.kf=null;const pr=COOP.peer;if(pr)setTimeout(()=>{try{pr.destroy();}catch(e){}},300);
- const bak=COOP.saveBak;Object.assign(COOP,{role:null,peer:null,conn:null,status:'',ghosts:{},lastSnap:null,lvlSeen:-1,saveBak:null});
- if(wasGuest){// put the guest's own save back (keep their settings)
-  try{const set=G.save.set;G.save=JSON.parse(bak);G.save.set=set;}catch(e){}saveGame();
-  if(G.state==='play'||G.state==='cut'||G.state==='pause'||G.state==='results'){G.cut=null;G.state='title';G.menuSel=0;}}}
+ COOP.players=[];try{COOP.conn&&COOP.conn.close();}catch(e){}try{COOP.fast&&COOP.fast.close();}catch(e){}COOP.fast=null;COOP.cos={};COOP.kf=null;
+ const pr=COOP.peer;if(pr)setTimeout(()=>{try{pr.destroy();}catch(e){}},300);
+ Object.assign(COOP,{role:null,peer:null,conn:null,status:'',ghosts:{},lastSnap:null,lvlSeen:-1,saveBak:null});
+ if(wasGuest)coopReloadOwnSave();}
+// the friend who joined gets their own save back, straight from disk, and goes to the title screen
+function coopReloadOwnSave(){coopRestoreIfNeeded();try{G.__noSave=true;loadMode(CUR_MODE);}catch(e){}finally{G.__noSave=false;}
+ G.cut=null;G.hub=null;G.fade=null;G.gameOver=null;G.state='title';G.menuSel=0;try{AU.play('title');}catch(e){}}
+const COOP_BAK='stickstory_coopbak';
+function coopBackupSave(){try{const k=saveKey(CUR_MODE);const cur=localStorage.getItem(k)||JSON.stringify(G.save);localStorage.setItem(COOP_BAK,JSON.stringify({mode:CUR_MODE,save:cur,at:Date.now()}));}catch(e){}}
+function coopRestoreIfNeeded(){try{const raw=localStorage.getItem(COOP_BAK);if(!raw)return;const b=JSON.parse(raw);const k=saveKey(b.mode);const disk=JSON.parse(localStorage.getItem(k)||'null');const bak=JSON.parse(b.save||'null');
+  if(bak&&bak.unlocked&&(!disk||!disk.unlocked||(disk.unlocked|0)<(bak.unlocked|0))){if(disk&&disk.set)bak.set=disk.set;localStorage.setItem(k,JSON.stringify(bak));}
+  localStorage.removeItem(COOP_BAK);}catch(e){}}
+// the game closed while you were a guest last time? make sure your save is whole
+try{if(localStorage.getItem(COOP_BAK)){coopRestoreIfNeeded();const s=JSON.parse(localStorage.getItem(saveKey(CUR_MODE))||'null');if(s&&s.unlocked){const set=G.save.set,binds=G.save.binds;G.save=s;if(set)G.save.set=set;if(binds)G.save.binds=binds;}}}catch(e){}
 // the guest's progress isn't saved during co-op (it's the host's game); settings still are
-{const _sg=saveGame;saveGame=function(){if(COOP.role==='guest'&&COOP.saveBak){let b;try{b=JSON.parse(COOP.saveBak);b.set=G.save.set;COOP.saveBak=JSON.stringify(b);}catch(e){return;}const real=G.save;G.save=b;try{_sg.apply(this,arguments);}finally{G.save=real;}return;}return _sg.apply(this,arguments);};}
+{const _sg=saveGame;saveGame=function(){if(COOP.role==='guest'&&COOP.saveBak){try{const k=saveKey(CUR_MODE);const disk=JSON.parse(localStorage.getItem(k)||'null');if(disk&&disk.unlocked){disk.set=G.save.set;disk.binds=G.save.binds;localStorage.setItem(k,JSON.stringify(disk));}}catch(e){}return;}return _sg.apply(this,arguments);};}
 
 // ---------- messages ----------
 function coopOnMsg(from,d){const me=G.player;
