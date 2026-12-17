@@ -7,7 +7,7 @@
 // Swapping (Tag) only goes to a character nobody else is playing. Friendly fire (setting) works both ways.
 // Fallen partners lie as ink: stand on them and HOLD Heal (uses all your ink, they get 3 health), or press Up to carry
 // them on your back (piggyback), or they come back at the next checkpoint anyone reaches. Everyone down = retry.
-const COOP={role:null,peer:null,code:'',max:2,players:[],status:'',err:'',conn:null,typed:'',joinMode:false,slot:0,
+const COOP={cos:{},kfT:0,role:null,peer:null,code:'',max:2,players:[],status:'',err:'',conn:null,typed:'',joinMode:false,slot:0,
   ghosts:{},lastSnap:null,lvl:0,lvlSeen:-1,sendT:0,snapT:0,nid:1,hostFF:false,netCall:false,saveBak:null,lastCk:null,allDownT:0};
 const COOP_PFX='stickstory-tink-';
 const COOP_COLS=['#ffffff','#5ad0ff','#ff8a3a','#8aff6a'];
@@ -19,14 +19,14 @@ function coopFF(){return COOP.role==='guest'?COOP.hostFF:(G.save&&G.save.set&&G.
 function coopLocalPeerClass(){// same-computer test link: behaves like a tiny PeerJS
  const bc=window.COOP_PUMP?{postMessage:m=>{(window.__coopOut=window.__coopOut||[]).push(m);},addEventListener:(t,f)=>{(window.__coopL=window.__coopL||[]).push(f);}}:new BroadcastChannel('stickstory-coop');const peers={};
  window.__coopRecv=ms=>{for(const m of ms)for(const f of window.__coopL||[])f({data:m});};
- class LConn{constructor(me,other){this.me=me;this.peer=other;this.open=false;this.h={};}on(e,f){(this.h[e]=this.h[e]||[]).push(f);}emit(e,a){for(const f of this.h[e]||[])f(a);}send(m){bc.postMessage({to:this.peer,from:this.me,m:JSON.parse(JSON.stringify(m))});}close(){this.open=false;bc.postMessage({to:this.peer,from:this.me,close:1});this.emit('close');}}
+ class LConn{constructor(me,other,label){this.me=me;this.peer=other;this.label=label||'rel';this.open=false;this.h={};}on(e,f){(this.h[e]=this.h[e]||[]).push(f);}emit(e,a){for(const f of this.h[e]||[])f(a);}send(m){bc.postMessage({to:this.peer,from:this.me,lb:this.label,m:JSON.parse(JSON.stringify(m))});}close(){this.open=false;bc.postMessage({to:this.peer,from:this.me,lb:this.label,close:1});this.emit('close');}}
  class LPeer{constructor(id){this.id=id||('p'+Math.random().toString(36).slice(2,8));this.h={};this.conns={};peers[this.id]=this;
-   bc.addEventListener('message',ev=>{const d=ev.data;if(d.to!==this.id)return;let c=this.conns[d.from];
-    if(d.hello&&!c){c=new LConn(this.id,d.from);this.conns[d.from]=c;this.emit('connection',c);c.open=true;bc.postMessage({to:d.from,from:this.id,ok:1});setTimeout(()=>c.emit('open'),0);return;}
+   bc.addEventListener('message',ev=>{const d=ev.data;if(d.to!==this.id)return;const key=d.from+'|'+(d.lb||'rel');let c=this.conns[key];
+    if(d.hello&&!c){c=new LConn(this.id,d.from,d.lb);this.conns[key]=c;this.emit('connection',c);c.open=true;bc.postMessage({to:d.from,from:this.id,lb:d.lb,ok:1});setTimeout(()=>c.emit('open'),0);return;}
     if(d.ok&&c){c.open=true;c.emit('open');return;}if(d.close&&c){c.open=false;c.emit('close');return;}if(c&&d.m)c.emit('data',d.m);});
    setTimeout(()=>this.emit('open',this.id),0);}
   on(e,f){(this.h[e]=this.h[e]||[]).push(f);}emit(e,a){for(const f of this.h[e]||[])f(a);}
-  connect(id){const c=new LConn(this.id,id);this.conns[id]=c;bc.postMessage({to:id,from:this.id,hello:1});return c;}destroy(){}reconnect(){}}
+  connect(id,o){const lb=(o&&o.label)||'rel';const c=new LConn(this.id,id,lb);this.conns[id+'|'+lb]=c;bc.postMessage({to:id,from:this.id,lb,hello:1});return c;}destroy(){}reconnect(){}}
  return LPeer;}
 function coopLoadPeer(cb){if(window.COOP_LOCAL){if(!window.Peer||!window.Peer.__local){window.Peer=coopLocalPeerClass();window.Peer.__local=true;}return cb();}if(window.Peer)return cb();if(COOP.loading)return;COOP.loading=true;
  const tryLoad=(urls)=>{if(!urls.length){COOP.loading=false;COOP.err="Couldn't load PeerJS. Check your internet.";return;}const s=document.createElement('script');s.src=urls[0];
@@ -57,26 +57,31 @@ function coopHost(max){coopLeave(true);COOP.role='host';COOP.max=max;COOP.code=c
   pr.on('disconnected',()=>{try{pr.reconnect();}catch(_){}});
   pr.on('connection',conn=>coopOnConn(conn));});}
 function coopFreeSlot(){for(let s=1;s<COOP.max;s++)if(!COOP.players.some(p=>p.slot===s))return s;return -1;}
-function coopOnConn(conn){conn.on('open',()=>{const slot=coopFreeSlot();
+function coopOnConn(conn){
+ if(conn.label==='fast'){conn.on('open',()=>{const cp=COOP.players.find(p=>p.conn.peer===conn.peer);if(cp)cp.fast=conn;else (COOP.pendFast=COOP.pendFast||{})[conn.peer]=conn;});
+  conn.on('data',d=>{const cp=COOP.players.find(p=>p.conn.peer===conn.peer);if(cp&&d)coopOnMsg(cp.slot,d);});return;}
+ conn.on('open',()=>{const slot=coopFreeSlot();
   if(slot<0){coopSend(conn,{t:'full'});setTimeout(()=>conn.close(),500);return;}
-  const cp={conn,slot,name:'P'+(slot+1),st:null};COOP.players.push(cp);
+  const cp={conn,slot,name:'P'+(slot+1),st:null,fast:(COOP.pendFast||{})[conn.peer]||null};COOP.players.push(cp);COOP.kfT=999;
+  setTimeout(()=>{coopSend(conn,{t:'cos',from:0,w:coopMyCos()});for(const o of COOP.players)if(o!==cp&&COOP.cos[o.slot])coopSend(conn,{t:'cos',from:o.slot,w:COOP.cos[o.slot]});},300);
   coopSend(conn,{t:'hi',slot,max:COOP.max});toast(cp.name+' joined co-op',COOP_COLS[slot]);SFX.bell&&SFX.bell();
   conn.on('data',d=>{if(d)coopOnMsg(slot,d);});conn.on('close',()=>coopDrop(cp));conn.on('error',()=>coopDrop(cp));});}
 function coopDrop(cp){const i=COOP.players.indexOf(cp);if(i<0)return;COOP.players.splice(i,1);delete COOP.ghosts[cp.slot];toast(cp.name+' left co-op','#aaa');coopBroadcast({t:'gone',slot:cp.slot});}
 
 // ---------- guest ----------
-function coopJoin(code){coopLeave(true);code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4){COOP.err='Type the room code first.';return;}
+function coopJoin(code){coopLeave(true);COOP.lastSeq=null;COOP.kf=null;COOP.mySeq=0;code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4){COOP.err='Type the room code first.';return;}
  COOP.role='guest';COOP.code=code;COOP.status='Connecting...';COOP.err='';
  coopLoadPeer(()=>{if(COOP.role!=='guest')return;const pr=new Peer();COOP.peer=pr;
   pr.on('error',e=>{coopGuestEnd((e&&e.type==='peer-unavailable')?'No room with that code.':'Co-op error: '+(e&&e.type||e));});
-  pr.on('open',()=>{const conn=pr.connect(COOP_PFX+code,{reliable:true,serialization:'json'});COOP.conn=conn;
-   conn.on('open',()=>{COOP.status='Joined!';COOP.saveBak=JSON.stringify(G.save);});
+  pr.on('open',()=>{const conn=pr.connect(COOP_PFX+code,{reliable:true,serialization:'json',label:'rel'});COOP.conn=conn;
+   const fast=pr.connect(COOP_PFX+code,{reliable:false,serialization:'json',label:'fast'});COOP.fast=fast;fast.on('data',d=>{if(d)coopOnMsg(-1,d);});
+   conn.on('open',()=>{COOP.status='Joined!';COOP.saveBak=JSON.stringify(G.save);COOP.cosSent='';});
    conn.on('data',d=>{if(d)coopOnMsg(-1,d);});
    conn.on('close',()=>coopGuestEnd('Lost the host.'));});});}
 function coopGuestEnd(msg){if(COOP.role!=='guest')return;coopLeave(true);if(msg){COOP.err=msg;toast(msg,'#ff8a8a');}}
 function coopLeave(quiet){const wasGuest=COOP.role==='guest'&&COOP.saveBak;
  if(COOP.role==='host')for(const cp of COOP.players){coopSend(cp.conn,{t:'bye'});setTimeout(()=>{try{cp.conn.close();}catch(e){}},200);}
- COOP.players=[];try{COOP.conn&&COOP.conn.close();}catch(e){}const pr=COOP.peer;if(pr)setTimeout(()=>{try{pr.destroy();}catch(e){}},300);
+ COOP.players=[];try{COOP.conn&&COOP.conn.close();}catch(e){}try{COOP.fast&&COOP.fast.close();}catch(e){}COOP.fast=null;COOP.cos={};COOP.kf=null;const pr=COOP.peer;if(pr)setTimeout(()=>{try{pr.destroy();}catch(e){}},300);
  const bak=COOP.saveBak;Object.assign(COOP,{role:null,peer:null,conn:null,status:'',ghosts:{},lastSnap:null,lvlSeen:-1,saveBak:null});
  if(wasGuest){// put the guest's own save back (keep their settings)
   try{const set=G.save.set;G.save=JSON.parse(bak);G.save.set=set;}catch(e){}saveGame();
@@ -93,7 +98,9 @@ function coopOnMsg(from,d){const me=G.player;
   case 'bye':coopGuestEnd('The host ended co-op.');break;
   case 'gone':delete COOP.ghosts[d.slot];break;
   case 'st':{const cp=COOP.players.find(p=>p.slot===from);if(cp)cp.st=d.s;coopGhostState(from,d.s);break;}
-  case 'snap':coopOnSnap(d);break;
+  case 'snap':if(d.seq!=null){if(COOP.lastSeq!=null&&d.seq<=COOP.lastSeq&&d.seq>COOP.lastSeq-5000)break;COOP.lastSeq=d.seq;}coopOnSnap(d);break;
+  case 'kf':if(COOP.role==='guest')COOP.kf=d;break;
+  case 'cos':{const sl=d.from!=null?d.from:from;if(sl===COOP.slot&&COOP.role==='guest')break;COOP.cos[sl]=d.w||{};if(COOP.role==='host'&&from>0)coopBroadcast({t:'cos',from:from,w:d.w},from);break;}
   case 'hit':if(COOP.role==='host')coopNetHit(from,d);break;
   case 'hurt':if(me&&!me.down&&!me.dead&&G.state==='play')me.hurt(d.d,d.x,d.hz,d.kb||null);break;
   case 'ff':if(me&&!me.down&&!me.dead&&G.state==='play')me.hurt(1,me.cx-(d.dir||1)*40);break;
@@ -111,14 +118,14 @@ function coopGhost(slot,ch){let g=COOP.ghosts[slot];if(!(g instanceof Player)||g
 function coopGhostState(slot,s){if(!s)return;
  if(s.mode==='hub'){const g=coopGhost(slot,s.hub.ch);g.hub=s.hub;g.mode='hub';return;}
  const g=coopGhost(slot,s.ch);g.mode='play';g.lvl=s.lvl;
- const tx=s.x,ty=s.y;const far=!g.__seen||Math.abs(g.x-tx)>200||Math.abs(g.y-ty)>200;g.__seen=true;g.__tx=tx;g.__ty=ty;if(far){g.x=tx;g.y=ty;}
+ if(s.seq!=null){if(g.__seq!=null&&s.seq<=g.__seq&&s.seq>g.__seq-1000)return;g.__seq=s.seq;}const tx=s.x,ty=s.y;const B=g.__buf||(g.__buf=[]);B.push({tm:performance.now(),x:tx,y:ty});if(B.length>8)B.shift();if(!g.__seen||Math.abs(g.x-tx)>240||Math.abs(g.y-ty)>240){g.x=tx;g.y=ty;}g.__seen=true;
  for(const k of COOP_PK)if(s[k]!==undefined)g[k]=s[k];
  g.atk=null;if(s.atk){const X=typeof PMX!=='undefined'&&PMX[g.ch];const m=(X&&X[s.atk.id])||PM[s.atk.id];if(m)g.atk={id:s.atk.id,m,t:s.atk.t,hit:new Set(),charge:0,multi:0};}
  g.power=null;if(s.pw&&TOOLS[s.pw.id])g.power=Object.assign({},s.pw,{tl:TOOLS[s.pw.id],hit:new Set()});
  g.__pr=s.pr||[];}
 function coopMyState(){const p=G.player;if(G.state==='hub'&&G.hub){const h=G.hub;return {mode:'hub',hub:{x:Math.round(h.x),room:h.room,facing:h.facing,vx:h.vx,ch:h.lead,ph:h.ph}};}
  if(!p||!(G.state==='play'||G.state==='pause'))return null;
- const s={mode:'play',lvl:COOP.role==='host'?COOP.lvl:COOP.lvlSeen,ch:p.ch,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10};
+ const s={mode:'play',seq:(COOP.mySeq=(COOP.mySeq||0)+1),lvl:COOP.role==='host'?COOP.lvl:COOP.lvlSeen,ch:p.ch,x:Math.round(p.x*10)/10,y:Math.round(p.y*10)/10};
  for(const k of COOP_PK)s[k]=typeof p[k]==='number'?Math.round(p[k]*100)/100:p[k];
  if(p.atk)s.atk={id:p.atk.id,t:p.atk.t};
  if(p.power){const pw={};for(const k in p.power){const v=p.power[k];if(typeof v==='number'||typeof v==='string'||typeof v==='boolean')pw[k]=v;}s.pw=pw;}
@@ -130,14 +137,26 @@ function coopUp(q){return q&&!q.dead&&!q.down;}
 // ---------- host: snapshot of the world ----------
 {const _mk=makeEnemy;makeEnemy=function(o,th){const e=_mk.apply(this,arguments);try{if(e)e.__mk={o:JSON.parse(JSON.stringify(o))};}catch(_){}return e;};}
 function coopNid(e){if(!e.__nid)e.__nid=COOP.nid++;return e.__nid;}
-function coopSnap(){const sn={t:'snap',lvl:COOP.lvl,st:G.state,ci:G.chIdx,ff:coopFF()};
+function coopRnd(k,v){if(typeof v==='number')return isFinite(v)?Math.round(v*10)/10:0;if(v instanceof Set)return undefined;if(v&&typeof v==='object'&&v.constructor!==Object&&!Array.isArray(v))return undefined;return v;}
+function coopEntF(e){// what's worth sending about an enemy or boss: simple values, minus drawing caches and its fixed definition
+ const r={};for(const k in e){if(k[0]==='_'||COOP_SKIP[k]||k==='D')continue;const v=e[k];const t=typeof v;
+  if(t==='number')r[k]=isFinite(v)?Math.round(v*10)/10:0;else if(t==='string'||t==='boolean'||v===null)r[k]=v;
+  else if(t==='object'){if(Array.isArray(v)){if(v.length<=24&&v.every(x=>x==null||typeof x!=='object'||x.constructor===Object))r[k]=JSON.parse(JSON.stringify(v,coopRnd));}else if(v.constructor===Object)r[k]=JSON.parse(JSON.stringify(v,coopRnd));}}
+ return r;}
+function coopDiff(cur,base){if(!base)return cur;const d={};for(const k in cur){const a=cur[k],b=base[k];if(a===b)continue;if(a&&typeof a==='object'&&JSON.stringify(a)===JSON.stringify(b))continue;d[k]=a;}for(const k in base)if(!(k in cur))d[k]=null;return d;}
+function coopWorld(){const W={E:{},M:{},B:null,BM:null};for(const e of G.enemies){if(e.dead)continue;const id=coopNid(e);W.E[id]=coopEntF(e);if(e.__mk)W.M[id]=e.__mk;}
+ const b=G.boss;if(b){b.__nid=COOP_BOSSNID;W.B=coopEntF(b);if(b.members)W.BM=b.members.map(m=>coopEntF(m));}return W;}
+function coopSmall(list){return list.slice(0,40).map(o=>{o.__nid=o.__nid||('q'+(COOP.nid++));const r=JSON.parse(JSON.stringify(o,(k,v)=>k==='follow'||k==='hit'||k==='target'?undefined:coopRnd(k,v)));return r;});}
+// a full copy once a second (reliable), small change-only updates 20x a second (fast)
+function coopKeyframe(){const W=coopWorld();COOP.kfId=(COOP.kfId||0)+1;COOP.kfBase=W;
+ const E={};for(const id in W.E)E[id]=Object.assign({__mk:W.M[id]},W.E[id]);return {t:'kf',id:COOP.kfId,lvl:COOP.lvl,ci:G.chIdx,E,B:W.B,BM:W.BM};}
+function coopSnap(){const sn={t:'snap',seq:(COOP.seq=(COOP.seq||0)+1),kf:COOP.kfId||0,lvl:COOP.lvl,st:G.state,ci:G.chIdx,ff:coopFF()};
  if(G.state==='hub'&&G.hub){sn.hn=G.hub.next;sn.hr=G.hub.room;}
- if(G.rush)sn.rush=JSON.parse(JSON.stringify(G.rush));
- if((G.state==='play'||G.state==='pause')&&G.L){sn.bs=!!G.bossStarted;
-  sn.en=G.enemies.filter(e=>!e.dead).map(e=>{const s=coopSer(e,0);s.__nid=coopNid(e);if(e.__mk)s.__mk=e.__mk;return s;});
-  const b=G.boss;if(b){b.__nid=COOP_BOSSNID;sn.b=coopSer(b,0);if(b.members)sn.bm=b.members.map(m=>coopSer(m,0));}
-  sn.pr=G.projs.filter(o=>o.owner!=='p'&&!o.dead).slice(0,60).map(o=>coopSer(o,1));
-  sn.hz=G.hazards.filter(h=>h.owner!=='p').slice(0,40).map(h=>coopSer(h,1));}
+ if(G.rush)sn.rush={list:G.rush.list,k:G.rush.k};
+ if((G.state==='play'||G.state==='pause')&&G.L){sn.bs=!!G.bossStarted;const W=coopWorld(),K=COOP.kfBase||{E:{},M:{}};
+  sn.E={};sn.N={};for(const id in W.E){sn.E[id]=coopDiff(W.E[id],K.E[id]);if(!K.E[id]&&W.M[id])sn.N[id]=W.M[id];}
+  if(W.B)sn.B=coopDiff(W.B,K.B);if(W.BM)sn.BM=W.BM.map((m,i)=>coopDiff(m,K.BM&&K.BM[i]));
+  sn.PR=coopSmall(G.projs.filter(o=>o.owner!=='p'&&!o.dead));sn.HZ=coopSmall(G.hazards.filter(h=>h.owner!=='p'));}
  sn.P={0:coopMyState()};for(const cp of COOP.players)if(cp.st)sn.P[cp.slot]=cp.st;
  return sn;}
 {const _sc=startChapter;startChapter=function(){if(COOP.role==='guest'&&COOP.conn&&!COOP.netCall){toast('Only the host can start missions in co-op','#ffd23a');return;}if(COOP.role==='host')COOP.lvl++;return _sc.apply(this,arguments);};}
@@ -152,26 +171,39 @@ function coopOnSnap(sn){if(COOP.role!=='guest')return;COOP.lastSnap=sn;COOP.host
  if(sn.st==='hub'&&G.state==='hub'&&G.hub&&sn.hr&&G.hub.room!==sn.hr&&!G.hub.pc&&!G.hub.menu&&!G.hub.fade){G.hub.room=sn.hr;G.hub.x=clamp(G.hub.x,60,hubRoom().w-60);}
  if((sn.st==='play'||sn.st==='cut'||sn.st==='pause')&&sn.lvl!==COOP.lvlSeen&&G.state!=='results'){COOP.lvlSeen=sn.lvl;COOP.netCall=true;
   try{if(G.hub)G.hub.pc=null;G.cut=null;if(sn.rush){G.rush=sn.rush;brLoad();}else startChapter(sn.ci);}catch(e){console.error(e);}finally{COOP.netCall=false;}return;}
- if(!(G.state==='play'||G.state==='pause')||!G.L||G.chIdx!==sn.ci||!sn.en)return;
- // enemies
+ if(!(G.state==='play'||G.state==='pause')||!G.L||G.chIdx!==sn.ci||!sn.E)return;
+ const K=(COOP.kf&&COOP.kf.lvl===sn.lvl)?COOP.kf:{E:{}};const now=performance.now();
+ // enemies: full = last full copy + what changed since
  const have={};for(const e of G.enemies)if(e.__nid)have[e.__nid]=e;const keep=[];
- for(const s of sn.en){let e=have[s.__nid];if(!e){if(!s.__mk)continue;try{e=makeEnemy(s.__mk.o,G.L.theme);}catch(_){continue;}if(!e)continue;e.__rep=true;e.__nid=s.__nid;e.x=s.x;e.y=s.y;}
-  const tx=s.x,ty=s.y;delete s.x;delete s.y;delete s.__mk;coopApply(e,s);e.__rep=true;e.__tx=tx;e.__ty=ty;if(Math.abs(e.x-tx)>160||Math.abs(e.y-ty)>160){e.x=tx;e.y=ty;}keep.push(e);}
+ for(const id in sn.E){const base=K.E[id];const f=Object.assign({},base||{},sn.E[id]);for(const k in sn.E[id])if(sn.E[id][k]===null&&!(base&&base[k]===null))delete f[k];
+  let e=have[id];if(!e){const mk=(sn.N&&sn.N[id])||(base&&base.__mk);if(!mk)continue;try{e=makeEnemy(mk.o,G.L.theme);}catch(_){continue;}if(!e)continue;e.__rep=true;e.__nid=+id;e.x=f.x;e.y=f.y;}
+  coopSetRep(e,f,now);keep.push(e);}
  G.enemies=keep;
- // boss
- if(sn.b&&G.boss){const b=G.boss;b.__rep=true;b.__nid=COOP_BOSSNID;const tx=sn.b.x,ty=sn.b.y;delete sn.b.x;delete sn.b.y;delete sn.b.__nid;coopApply(b,sn.b);b.__tx=tx;b.__ty=ty;if(!b.__seen||Math.abs(b.x-tx)>200){b.x=tx;b.y=ty;b.__seen=true;}
-  if(sn.bm&&b.members)sn.bm.forEach((m,i)=>{const r=b.members[i];if(!r)return;r.__rep=true;r.__nid='m'+i;const mx=m.x,my=m.y;delete m.x;delete m.y;coopApply(r,m);r.__tx=mx;r.__ty=my;if(Math.abs(r.x-mx)>160){r.x=mx;r.y=my;}});}
+ // boss (and boss teams)
+ if(G.boss&&(sn.B||K.B)){const b=G.boss;b.__rep=true;b.__nid=COOP_BOSSNID;const f=Object.assign({},K.B||{},sn.B||{});coopSetRep(b,f,now);
+  if(b.members&&(sn.BM||K.BM))b.members.forEach((r,i)=>{const f2=Object.assign({},K.BM&&K.BM[i]||{},sn.BM&&sn.BM[i]||{});r.__rep=true;r.__nid='m'+i;coopSetRep(r,f2,now);});}
  // the boss fight starts for everyone when it starts for the host
  COOP.hostBoss=!!sn.bs;if(sn.bs&&!G.bossStarted&&G.L.arenaX){const A=G.L.arenaX*TILE;const p=G.player;if(p&&p.x<A+170){p.x=A+240;p.y=Math.min(p.y,11*TILE-p.h);p.vx=p.vy=0;}}
- // enemy shots and traps (your own stay yours)
- const mine=G.projs.filter(o=>o.owner==='p'&&!o.__net);G.projs=mine.concat((sn.pr||[]).map(o=>Object.assign(o,{hit:new Set(),__net:true})));
- const myH=G.hazards.filter(h=>h.owner==='p');G.hazards=myH.concat((sn.hz||[]).map(h=>Object.assign(h,{hit:new Set(),__net:true})));}
+ // enemy shots and traps: update the ones we have, add new ones, drop finished ones (no flicker)
+ G.projs=coopMerge(G.projs.filter(o=>!(o.owner==='p'&&!o.__net)),sn.PR||[]).concat(G.projs.filter(o=>o.owner==='p'&&!o.__net));
+ G.hazards=coopMerge(G.hazards.filter(h=>h.__net),sn.HZ||[]).concat(G.hazards.filter(h=>!h.__net&&h.owner==='p'));}
+function coopMerge(cur,list){const by={};for(const o of cur)if(o.__nid)by[o.__nid]=o;const out=[];
+ for(const s of list){let o=by[s.__nid];if(o){const keepT=o.t;Object.assign(o,s);if(typeof keepT==='number'&&typeof s.t==='number'&&Math.abs(keepT-s.t)<4)o.t=keepT;}else{o=Object.assign(s,{hit:new Set(),__net:true});}out.push(o);}return out;}
+function coopSetRep(e,f,now){const x=f.x,y=f.y;delete f.x;delete f.y;delete f.__mk;coopApply(e,f);e.__rep=true;
+ if(x!=null){const B=e.__buf||(e.__buf=[]);B.push({tm:now,x,y});if(B.length>8)B.shift();if(!e.__seenB||Math.abs(e.x-x)>240){e.x=x;e.y=y;e.__seenB=true;}}}
+// draw others ~0.1 s in the past, blending between updates (smooth even when packets come unevenly)
+const COOP_DELAY=110;
+function coopInterp(o){const B=o.__buf;if(!B||!B.length)return;const rt=performance.now()-COOP_DELAY;let a=null,b=null;
+ for(let i=B.length-1;i>=0;i--){if(B[i].tm<=rt){a=B[i];b=B[i+1]||null;break;}}
+ if(!a){const p=B[0];o.x+=(p.x-o.x)*0.3;o.y+=(p.y-o.y)*0.3;return;}
+ if(!b){const last=B[B.length-1];o.x+=(last.x-o.x)*0.3;o.y+=(last.y-o.y)*0.3;return;}
+ const k=clamp((rt-a.tm)/Math.max(1,b.tm-a.tm),0,1);o.x=a.x+(b.x-a.x)*k;o.y=a.y+(b.y-a.y)*k;}
 // a friend's copy: enemies don't think for themselves, they glide to where the host says.
 // the host's copy: enemies chase the nearest player, and kills count for whoever landed the last hit
 function coopTarget(e){let best=null,bd=1e9;for(const q of coopAll()){if(!coopUp(q))continue;const d=Math.abs(q.cx-(e.cx||e.x||0))+Math.abs(q.cy-(e.cy||e.y||0))*0.5;if(d<bd){bd=d;best=q;}}return best;}
 function coopWrapUpd(C){if(!C||!C.prototype||!Object.prototype.hasOwnProperty.call(C.prototype,'update'))return;const _u=C.prototype.update;
  C.prototype.update=function(){
-  if(this.__rep&&COOP.role==='guest'){if(this.__tx!=null){this.x+=(this.__tx-this.x)*0.35;this.y+=(this.__ty-this.y)*0.35;}if(typeof this.t==='number')this.t++;if(this.flash>0)this.flash--;return;}
+  if(this.__rep&&COOP.role==='guest'){coopInterp(this);if(typeof this.t==='number')this.t++;if(this.flash>0)this.flash--;return;}
   if(COOP.role!=='host'||!COOP.players.length)return _u.apply(this,arguments);
   const t=coopTarget(this);const k0=G.run?G.run.kills:0;const gp=G.player;if(t&&t!==gp)G.player=t;let r;try{r=_u.apply(this,arguments);}finally{G.player=gp;}
   if(G.run&&G.run.kills>k0&&this.__lastBy>0){G.run.kills=k0;coopTo(this.__lastBy,{t:'kill'});}return r;};}
@@ -196,7 +228,7 @@ function coopNetHit(from,d){let e=null;
   if(this.dead&&!this.down){if(coopGhostsHere().some(q=>coopUp(q))){this.down=true;this.deadT=3;G.slowmo=sm;G.gameOver=null;this.__carrying=null;}else AU.stop();}
   return r;};}
 {const _u=Player.prototype.update;Player.prototype.update=function(){
-  if(this.__ghost!=null){if(this.__tx!=null){this.x+=(this.__tx-this.x)*0.4;this.y+=(this.__ty-this.y)*0.4;}return;}
+  if(this.__ghost!=null){coopInterp(this);return;}
   if(this.down){this.deadT=3;const c=this.carriedBy!=null?COOP.ghosts[this.carriedBy]:null;
    if(c instanceof Player&&c.mode==='play'){const f=c.facing||1;this.x=c.x-f*19;this.y=c.y-24;this.vx=this.vy=0;this.facing=f;return;}
    this.vx*=0.9;this.vy=Math.min(this.vy+0.5,10);moveBody(this);return;}
@@ -257,10 +289,23 @@ function coopOnFx(sl,d){const g=COOP.ghosts[sl];if(!(g instanceof Player)||g.mod
    // everyone down -> retry
    const all=coopAll();if(all.length>1&&all.every(q=>q.down||q.dead)){if(!(COOP.allDownT>0)){COOP.allDownT=240;coopBroadcast({t:'alldown'});coopOnMsg(0,{t:'alldown'});}}if(COOP.allDownT>0)COOP.allDownT--;}
   return r;};}
-// network ticks: friends send themselves 30x a second, the host sends the world 20x a second
+// network ticks: friends send themselves 30x a second (fast channel); the host sends small updates 20x a second (fast)
+// and a full copy once a second (reliable). Outfits are sent whenever they change.
+function coopFastTo(cp,m){coopSend(cp.fast&&cp.fast.open?cp.fast:cp.conn,m);}
+function coopMyCos(){try{return JSON.parse(JSON.stringify(G.save.wardrobe||{}));}catch(e){return {};}}
 {const _pi=pollInput;pollInput=function(){_pi.apply(this,arguments);if(!COOP.role)return;
-  if(COOP.role==='guest'&&COOP.conn&&COOP.conn.open){if(++COOP.sendT>=2){COOP.sendT=0;const s=coopMyState();if(s)coopToHost({t:'st',s});}}
-  if(COOP.role==='host'&&COOP.players.length){if(++COOP.snapT>=3){COOP.snapT=0;coopBroadcast(coopSnap());}}};}
+  if(COOP.role==='guest'&&COOP.conn&&COOP.conn.open){if(++COOP.sendT>=2){COOP.sendT=0;const s=coopMyState();if(s)coopSend(COOP.fast&&COOP.fast.open?COOP.fast:COOP.conn,{t:'st',s});}}
+  if(COOP.role==='host'&&COOP.players.length){
+   const inLvl=(G.state==='play'||G.state==='pause')&&G.L;
+   if(inLvl&&(++COOP.kfT>=60||COOP.kfLvl!==COOP.lvl)){COOP.kfT=0;COOP.kfLvl=COOP.lvl;const kf=coopKeyframe();coopBroadcast(kf);}
+   if(++COOP.snapT>=3){COOP.snapT=0;const sn=coopSnap();for(const cp of COOP.players)coopFastTo(cp,sn);}}
+  if(coopActive()&&G.t%60===0){const c=JSON.stringify(coopMyCos());if(c!==COOP.cosSent){COOP.cosSent=c;const m={t:'cos',from:COOP.slot,w:JSON.parse(c)};if(COOP.role==='host')coopBroadcast(m);else coopToHost(m);}}};}
+// draw someone else's character in THEIR outfit
+function coopCosMap(slot,ch){const c=COOP.cos[slot];const map=Object.assign({},G.save.wardrobe||{});const k=wdKey(ch);if(c&&c[k])map[k]=c[k];else delete map[k];return map;}
+function coopWithCos(slot,ch,fn){const map=coopCosMap(slot,ch);const sv=G.save.wardrobe,svc=COOP.curWD;G.save.wardrobe=map;COOP.curWD=map;try{return fn();}finally{G.save.wardrobe=sv;COOP.curWD=svc;}}
+{const _bp=behindPush;behindPush=function(e){if(e&&COOP.curWD&&typeof e.fn==='function'){const map=COOP.curWD,f=e.fn;e=Object.assign({},e,{fn:function(){const sv=G.save.wardrobe,svc=COOP.curWD;G.save.wardrobe=map;COOP.curWD=map;try{return f.apply(this,arguments);}finally{G.save.wardrobe=sv;COOP.curWD=svc;}}});}return _bp.call(this,e);};}
+{const _al=wdAchLocked;wdAchLocked=function(){if(COOP.curWD)return false;return _al.apply(this,arguments);};}
+
 
 // ---------- drawing the others ----------
 function coopTag(x,y,t,col){ctx.save();ctx.font=`900 16px ${FONT}`;const w=ctx.measureText(t).width+14;ctx.fillStyle='rgba(0,0,0,0.65)';ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,y-12,w,22,6):ctx.rect(x-w/2,y-12,w,22);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x,y);ctx.restore();}
@@ -270,12 +315,12 @@ let _coopDrawProjs=null;
 function coopDrawEnts(){if(!coopActive()||G.state!=='play')return;const me=G.player;
  for(const g of coopGhostsHere()){const col=COOP_COLS[g.coopSlot]||'#fff';
   if(g.__pr&&g.__pr.length&&_coopDrawProjs){const sv=G.projs;G.projs=g.__pr.map(o=>Object.assign({},o,{hit:new Set()}));COOP.drawingGhostProjs=true;try{_coopDrawProjs();}catch(e){}finally{COOP.drawingGhostProjs=false;G.projs=sv;}}
-  if(!(g.down&&coopDrawCarried(g))){ctx.save();try{g.draw();}catch(err){}ctx.restore();}
+  if(!(g.down&&coopDrawCarried(g))){ctx.save();try{coopWithCos(g.coopSlot,g.ch,()=>g.draw());}catch(err){}ctx.restore();}
   const cr=g.down?coopCarrier(g):null;const gx=cr?cr.cx:g.cx,gy=cr?cr.y-30:g.y,gb=cr?cr.y+cr.h-60:g.y+g.h;
-  coopTag(gx,gy-28,'P'+(g.coopSlot+1),col);
+  coopTag(gx,gy-46,'P'+(g.coopSlot+1),col);
   if(g.down){const k=(g.__rev||0)/90;ctx.save();stroke('rgba(0,0,0,0.5)',6);ctx.beginPath();ctx.arc(gx,gb-30,22,0,TAU);ctx.stroke();stroke(col,5);ctx.beginPath();ctx.arc(gx,gb-30,22,-Math.PI/2,-Math.PI/2+TAU*k);ctx.stroke();ctx.restore();
    if(me&&coopUp(me)&&(coopNear(me,g)||me.__carrying===g.coopSlot)&&(G.t>>4)%2)text(me.__carrying===g.coopSlot?'HOLD HEAL · UP: PUT DOWN':'HOLD HEAL · UP: CARRY',gx,gb-66,12,'#fff','center',FONT,'900');}}
- if(me)coopTag(me.cx,me.y-28,'P'+(COOP.slot+1),COOP_COLS[COOP.slot]||'#fff');}
+ if(me)coopTag(me.cx,me.y-46,'P'+(COOP.slot+1),COOP_COLS[COOP.slot]||'#fff');}
 {const _dp=drawProjs;_coopDrawProjs=_dp;drawProjs=function(){if(COOP.drawingGhostProjs)return _dp.apply(this,arguments);coopDrawEnts();return _dp.apply(this,arguments);};}
 {const _pd=Player.prototype.draw;Player.prototype.draw=function(){if(this===G.player&&this.down&&coopActive()&&coopDrawCarried(this))return;return _pd.apply(this,arguments);};}
 {const _hud=drawHUD;drawHUD=function(){_hud.apply(this,arguments);if(!coopActive()||G.state!=='play')return;
@@ -290,7 +335,7 @@ function coopHubGhosts(){const h=G.hub;const out=[];if(!h)return out;for(const k
 {const _dca=drawCharAcc;drawCharAcc=function(o){const r=_dca.apply(this,arguments);const h=G.hub;
   if(h&&G.state==='hub'&&coopActive()&&o&&h.O&&o===h.O._p){for(const g of coopHubGhosts()){const w=g.hub;g.__hx=g.__hx==null?w.x:g.__hx+(w.x-g.__hx)*0.3;const C=CHARS[w.ch]||{};const mv=Math.abs(w.vx||0)>0.4;
     const rr=drawStick({x:g.__hx,y:HUB_FLOOR,pose:mv?runPose(w.ph||0,Math.min(1,Math.abs(w.vx)/4)):idlePose(G.t+g.coopSlot*40),facing:w.facing||1,color:C.color||'#fff',outline:C.outline,scale:1.15,seed:7+g.coopSlot});
-    g.__hO=g.__hO||{};try{_dca(Object.assign(g.__hO,{ch:w.ch,cx:g.__hx,y:HUB_FLOOR}),rr,w.facing||1,w.vx||0);}catch(e){}}}
+    g.__hO=g.__hO||{};try{coopWithCos(g.coopSlot,w.ch,()=>_dca(Object.assign(g.__hO,{ch:w.ch,cx:g.__hx,y:HUB_FLOOR}),rr,w.facing||1,w.vx||0));}catch(e){}}}
   return r;};}
 {const _dh=drawHub;drawHub=function(){_dh.apply(this,arguments);const h=G.hub;if(!h||!coopActive()||h.pc||h.wd||h.menu)return;const R=hubRoom();const camx=clamp(h.x-W/2,0,Math.max(0,R.w-W));
   coopTag(h.x-camx,HUB_FLOOR-190,'P'+(COOP.slot+1),COOP_COLS[COOP.slot]||'#fff');
