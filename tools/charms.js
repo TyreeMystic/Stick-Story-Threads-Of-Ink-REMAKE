@@ -139,7 +139,7 @@ function chToggle(c){const s=G.save;s.charmsOn=s.charmsOn||[];const i=s.charmsOn
    if(pressed('left'))B.sel=(B.sel-1+n)%n;if(pressed('right'))B.sel=(B.sel+1)%n;if(pressed('up'))B.sel=Math.max(0,B.sel-CB_COLS);if(pressed('down'))B.sel=Math.min(n-1,B.sel+CB_COLS);
    const ck=takeClick();if(ck&&B.hits){const hit=B.hits.find(r=>ck.x>=r.x&&ck.x<=r.x+r.w&&ck.y>=r.y&&ck.y<=r.y+r.h);if(hit){if(hit.close){chClose();return;}if(B.sel===hit.i)chToggle(CHARMS[hit.i]);else{B.sel=hit.i;SFX.blip();}}}
    if(pressed('confirm')||pressed('attack'))chToggle(CHARMS[B.sel]);
-   if(pressed('back')||pressed('pause')||pressed('jump')){chClose();return;}
+   if(pressed('back')||pressed('pause')){chClose();return;}
    if(B.warn&&--B.warn.t<=0)B.warn=null;if(B.pop&&++B.pop.t>24)B.pop=null;return;}
   if(h&&chOn()&&!h.say&&!h.menu&&!h.pc&&!(h.fade>0)){const nr=hubNear();if(nr&&nr.kind==='door'&&nr.d.charmBench&&(pressed('up')||pressed('confirm')||pressed('attack'))){chOpen(nr.d);return;}}
   return _uh.apply(this,arguments);};}

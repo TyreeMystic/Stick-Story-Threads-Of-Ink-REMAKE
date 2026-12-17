@@ -1,1 +1,1 @@
-v34.9: Achievements: 50 achievements (story, ranks, fighting, collecting, home, challenges, secrets) with slide-in pop-ups and a chime, an Achievements app on the PC with progress bars; things you already did count straight away
+v35.0: title backgrounds remade for every Part in the style of the ending menu (moon city with golden threads, sketchbook being erased, burning ash kingdom, storm over the neon city with the whole team), part names styled to match (stitched gold, pencil, molten metal, chrome and lightning), and the Charm Bench no longer closes when you press Space
