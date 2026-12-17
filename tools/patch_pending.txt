@@ -1,1 +1,1 @@
-v34.6: Adaptive boss music: every boss theme split into bed, drums and melody layers that build through the fight, go louder in the last third, muffle with a heartbeat at low health and drop away when the boss falls; Settings > Audio > Boss music
+v34.7: Adaptive boss music, more dramatic: quiet muffled opening, drums crash in on first blood, melody at 70%, a new RAGE layer (heavy taiko, snare rolls, low brass) for the last third, deep muffle and heartbeat at low health, victory fanfare when the boss falls and a tape-stop when you do
