@@ -204,12 +204,13 @@ function wdSpot(R){const xs=R.doors.map(d=>d.x);const big=['bed','desk','shelf',
   try{return _dh.apply(this,arguments);}finally{text=_t;}};}
 // ---- the wardrobe screen ----
 const WD_SLOTS=['head','face','back'];
-function wdOpts(k,slot){return [null].concat((wdSet(k)[slot]||[]).map(a=>a[0]));}
+function wdRows(){return (typeof wpOn==='function'&&wpOn())?['head','face','back','weapon']:WD_SLOTS;}
+function wdOpts(k,slot){if(slot==='weapon')return [null].concat(Object.keys(WP).filter(id=>!(id==='staff'&&k==='green')));return [null].concat((wdSet(k)[slot]||[]).map(a=>a[0]));}
 {const _uh=updHub;updHub=function(){const h=G.hub;
-  if(h&&h.wd){const W=h.wd,k=W.who;const S=G.save.wardrobe||(G.save.wardrobe={});const cur=S[k]||(S[k]={});const n=WD_SLOTS.length+1;G.t++;
+  if(h&&h.wd){const W=h.wd,k=W.who;const S=G.save.wardrobe||(G.save.wardrobe={});const cur=S[k]||(S[k]={});const RW=wdRows(),n=RW.length+1;G.t++;
    if(pressed('up')){W.row=(W.row-1+n)%n;SFX.blip();}if(pressed('down')){W.row=(W.row+1)%n;SFX.blip();}
-   const slot=WD_SLOTS[W.row];if(slot&&(pressed('left')||pressed('right'))){const o=wdOpts(k,slot);const i=o.indexOf(cur[slot]||null);cur[slot]=o[(i+(pressed('left')?-1:1)+o.length)%o.length];SFX.select();saveGame();}
-   if(pressed('back')||pressed('pause')||((pressed('confirm')||pressed('attack')||pressed('jump'))&&W.row===WD_SLOTS.length)){h.wd=null;saveGame();SFX.select();}
+   const slot=RW[W.row];if(slot&&(pressed('left')||pressed('right'))){const o=wdOpts(k,slot);const i=o.indexOf(cur[slot]||null);cur[slot]=o[(i+(pressed('left')?-1:1)+o.length)%o.length];SFX.select();saveGame();}
+   if(pressed('back')||pressed('pause')||((pressed('confirm')||pressed('attack')||pressed('jump'))&&W.row===RW.length)){h.wd=null;saveGame();SFX.select();}
    else if(slot&&(pressed('confirm')||pressed('attack'))){const o=wdOpts(k,slot);const i=o.indexOf(cur[slot]||null);cur[slot]=o[(i+1)%o.length];SFX.select();saveGame();}
    return;}
   if(h&&!h.say&&!h.menu&&!(h.fade>0)&&wdOn()){const nr=hubNear();if(nr&&nr.kind==='door'&&nr.d.to==='wardrobe'&&(pressed('up')||pressed('confirm')||pressed('attack'))){h.wd={who:nr.d.who,row:0,O:{}};SFX.select();return;}}
@@ -225,13 +226,16 @@ function wdOpts(k,slot){return [null].concat((wdSet(k)[slot]||[]).map(a=>a[0]));
   wdDraw(k,r,1,W.O,0);
   // the choices
   const x0=W_()*0.56;brushText(name.toUpperCase()+"'S WARDROBE",x0,150,44,col,'left','#000');
-  const rows=WD_SLOTS.concat(['done']);rows.forEach((sl,i)=>{const y=250+i*78,on=i===W.row;
+  const rows=wdRows().concat(['done']);const RH=rows.length>4?68:78;rows.forEach((sl,i)=>{const y=240+i*RH,on=i===W.row;
    if(on){ctx.fillStyle='rgba(255,255,255,0.12)';ctx.fillRect(x0-20,y-30,520,60);ctx.fillStyle=col;ctx.fillRect(x0-20,y-30,6,60);}
    if(sl==='done'){text('Done',x0,y,26,on?'#fff':'#aaa','left',FONT,'900');return;}
-   const v=cur[sl]||null;const lab=v?WD_NAMES[v]||v:'None';text(sl.toUpperCase(),x0,y,18,'#999','left',FONT,'900');
-   text((on?'◀  ':'')+lab+(on?'  ▶':''),x0+130,y,26,v?'#fff':'#888','left',FONT,'900');
+   const v=cur[sl]||null;const lock=sl==='weapon'&&v&&!wpUnlocked(v);const lab=v?(sl==='weapon'?WP[v].name+(lock?'  (locked)':''):WD_NAMES[v]||v):'None';text(sl.toUpperCase(),x0,y,18,'#999','left',FONT,'900');
+   if(sl==='weapon'&&v){const q=WP[v].need();const yy=240+rows.length*RH;ctx.fillStyle='rgba(255,255,255,0.07)';ctx.fillRect(x0-20,yy-26,520,lock?104:78);
+    text('+ '+WP[v].up,x0,yy,17,'#9aff9a','left',FONT,'900');text('– '+WP[v].down,x0,yy+28,17,'#ff9a9a','left',FONT,'900');
+    if(lock)text('Locked: '+q.what+'  ('+Math.min(q.have,q.need)+'/'+q.need+')',x0,yy+58,16,'#ffe28a','left',FONT,'700');}
+   text((on?'◀  ':'')+lab+(on?'  ▶':''),x0+130,y,26,v?(lock?'#aa9':'#fff'):'#888','left',FONT,'900');
    const o=wdOpts(k,sl),ci=o.indexOf(v);o.forEach((_,j)=>{ctx.fillStyle=j===ci?col:'rgba(255,255,255,0.25)';circ(x0+130+j*16,y+24,4,true);});});
-  text('['+keyName('left')+'/'+keyName('right')+'] change   ['+keyName('up')+'/'+keyName('down')+'] move   ['+keyName('back')+'] done',x0,H-60,15,'#999','left',FONT,'700');
+  text('['+keyName('left')+'/'+keyName('right')+'] change   ['+keyName('up')+'/'+keyName('down')+'] move   ['+keyName('back')+'] done',x0,H-26,15,'#999','left',FONT,'700');
   ctx.restore();return out;};}
 function W_(){return W;}
 const _wdBase=(o,r,f,vx)=>{o.band=o.band||new Rope(5,7);o.scarf=o.scarf||new Rope((CHARS[o.ch]||{}).scarfLen||7,7);const w=G.save.wardrobe,k=wdKey(o.ch);const sv=w&&w[k];if(w)w[k]=null;try{drawCharAcc(o,r,f,vx);}finally{if(w)w[k]=sv;}};
