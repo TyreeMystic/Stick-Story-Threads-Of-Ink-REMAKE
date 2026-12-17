@@ -116,6 +116,7 @@ function coopOnMsg(from,d){const me=G.player;
   case 'rev':if(me&&me.down)coopRevive(me);break;
   case 'ck':if(me&&me.down)coopRevive(me,d.x,d.y);if(COOP.role==='host'&&from>0)coopBroadcast(d,from);break;
   case 'carry':if(me&&me.down)me.carriedBy=d.on?d.by:null;break;
+  case 'dn':coopNum(d.x,d.y,d.n,COOP_COLS[d.by]||'#fff');break;
   case 'kill':if(G.run)G.run.kills=(G.run.kills||0)+1;break;
   case 'alldown':if(me&&me.down){me.down=false;me.carriedBy=null;me.dead=true;me.deadT=3;AU.stop();}break;
   case 'fx':coopOnFx(d.from!=null?d.from:from,d);if(COOP.role==='host'&&from>0)coopBroadcast(Object.assign({},d,{from}),from);break;}}
@@ -198,11 +199,13 @@ function coopOnSnap(sn){if(COOP.role!=='guest')return;COOP.lastSnap=sn;COOP.host
  G.hazards=coopMerge(G.hazards.filter(h=>h.__net),sn.HZ||[]).concat(G.hazards.filter(h=>!h.__net&&h.owner==='p'));}
 function coopMerge(cur,list){const by={};for(const o of cur)if(o.__nid)by[o.__nid]=o;const out=[];
  for(const s of list){let o=by[s.__nid];if(o){const keepT=o.t;Object.assign(o,s);if(typeof keepT==='number'&&typeof s.t==='number'&&Math.abs(keepT-s.t)<4)o.t=keepT;}else{o=Object.assign(s,{hit:new Set(),__net:true});}out.push(o);}return out;}
-function coopSetRep(e,f,now){const x=f.x,y=f.y;delete f.x;delete f.y;delete f.__mk;coopApply(e,f);e.__rep=true;
+function coopSetRep(e,f,now){const x=f.x,y=f.y;delete f.x;delete f.y;delete f.__mk;if(e.__predHp&&G.t-e.__predHp<20&&typeof f.hp==='number'&&f.hp>e.hp)delete f.hp;coopApply(e,f);e.__rep=true;
  if(x!=null){const B=e.__buf||(e.__buf=[]);B.push({tm:now,x,y});if(B.length>8)B.shift();if(!e.__seenB||Math.abs(e.x-x)>240){e.x=x;e.y=y;e.__seenB=true;}}}
 // draw others ~0.1 s in the past, blending between updates (smooth even when packets come unevenly)
 const COOP_DELAY=110;
-function coopInterp(o){const B=o.__buf;if(!B||!B.length)return;const rt=performance.now()-COOP_DELAY;let a=null,b=null;
+function coopInterp(o){coopInterpRaw(o);if(o.__kx){o.x+=o.__kx*0.25;o.__kx*=0.75;if(Math.abs(o.__kx)<0.5)o.__kx=0;}}
+function coopInterpRaw(o){const B=o.__buf;if(!B||!B.length)return;
+ if(COOP.role==='host'&&o.__ghost!=null){const L=B[B.length-1];o.x+=(L.x-o.x)*0.5;o.y+=(L.y-o.y)*0.5;return;}// the host plays against your newest positionconst rt=performance.now()-COOP_DELAY;let a=null,b=null;
  for(let i=B.length-1;i>=0;i--){if(B[i].tm<=rt){a=B[i];b=B[i+1]||null;break;}}
  if(!a){const p=B[0];o.x+=(p.x-o.x)*0.3;o.y+=(p.y-o.y)*0.3;return;}
  if(!b){const last=B[B.length-1];o.x+=(last.x-o.x)*0.3;o.y+=(last.y-o.y)*0.3;return;}
@@ -218,22 +221,34 @@ function coopWrapUpd(C){if(!C||!C.prototype||!Object.prototype.hasOwnProperty.ca
   if(G.run&&G.run.kills>k0&&this.__lastBy>0){G.run.kills=k0;coopTo(this.__lastBy,{t:'kill'});}return r;};}
 for(const C of [Fighter,Flyer,Boss,Red,Purple,Navy,Static,Magenta,Black,Blanks,Green,Eraser,BossX])coopWrapUpd(C);
 // a friend hitting a mirrored enemy: show the hit, tell the host
-function coopRepHit(self,kind,args){if(self.__nid==null)return true;const a=JSON.parse(JSON.stringify(args,(k,v)=>(v instanceof Set||(v&&typeof v==='object'&&v.constructor!==Object&&!Array.isArray(v)))?undefined:v));
+function coopRepHit(self,kind,args){if(self.__nid==null)return true;
+ const h=args[0]&&typeof args[0]==='object'?args[0]:null;const dmg=h?(+h.dmg||1):(+args[0]||1);const dir=h?(h.dir||1):(+args[1]||1);const kb=h?(+h.kb||4):4;
+ // same blocks the host will apply (shields, guards) so the friend sees BLOCK instead of a fake hit
+ if(kind==='takeHit'&&h&&!self.dead&&!self.ko){try{if(self.D&&self.D.shield&&self.state!=='hit'&&self.state!=='stun'&&!h.heavy&&h.dir===-self.facing&&h.ang<70&&h.ang>-30){SFX.clang();popText(self.cx,self.y-20,'BLOCK','#ddd',20);return false;}
+   if(typeof lockBlock==='function'&&lockBlock(self,h))return false;if(typeof shieldBlock==='function'&&shieldBlock(self,h))return false;}catch(e){}}
+ if(self.dead||self.ko)return false;
+ if(typeof self.hp==='number'){self.hp=Math.max(0,self.hp-dmg);self.__predHp=G.t;}self.__kx=(self.__kx||0)+dir*Math.min(60,kb*5);self.flash=8;
+ coopNum(self.cx||self.x,(self.y||0)-10,dmg,COOP_COLS[COOP.slot]||'#fff');const a=JSON.parse(JSON.stringify(args,(k,v)=>(v instanceof Set||(v&&typeof v==='object'&&v.constructor!==Object&&!Array.isArray(v)))?undefined:v));
  coopToHost({t:'hit',nid:self.__nid,kind,args:a});self.flash=Math.max(self.flash||0,6);return true;}
 function coopWrapHit(C){if(!C||!C.prototype)return;for(const fn of ['takeHit','hurt']){if(!Object.prototype.hasOwnProperty.call(C.prototype,fn))continue;const _f=C.prototype[fn];
-  C.prototype[fn]=function(){if(this.__rep&&COOP.role==='guest')return coopRepHit(this,fn,[...arguments]);if(COOP.role==='host'&&!COOP.inNet)this.__lastBy=0;return _f.apply(this,arguments);};}}
+  C.prototype[fn]=function(){if(this.__rep&&COOP.role==='guest')return coopRepHit(this,fn,[...arguments]);if(COOP.role==='host'&&!COOP.inNet)this.__lastBy=0;
+   const hp0=this.hp;const r=_f.apply(this,arguments);
+   if(COOP.role==='host'&&COOP.players.length&&typeof hp0==='number'&&this.hp<hp0){const n=Math.round((hp0-this.hp)*10)/10,by=COOP.inNet?COOP.netFrom:0;const x=Math.round(this.cx||this.x),y=Math.round((this.y||0)-10);
+    if(by===0)coopNum(x,y,n,COOP_COLS[0]);else coopNum(x,y,n,COOP_COLS[by]||'#fff');for(const cp of COOP.players)if(cp.slot!==by)coopFastTo(cp,{t:'dn',x,y,n,by});}
+   return r;};}}
 for(const C of [Fighter,Flyer,Boss,Red,Purple,Navy,Static,Magenta,Black,Blanks,Green,Eraser,BossX])coopWrapHit(C);
 // host: put a friend's hit on the real enemy
 function coopNetHit(from,d){let e=null;
  if(typeof d.nid==='string'&&d.nid[0]==='m'&&G.boss&&G.boss.members)e=G.boss.members[+d.nid.slice(1)];
  else if(d.nid===COOP_BOSSNID)e=G.boss;else e=G.enemies.find(x=>x.__nid===d.nid);
  if(!e||e.dead)return;const g=COOP.ghosts[from];const gp=G.player;if(g instanceof Player)G.player=g;
- COOP.inNet=true;try{e.__lastBy=from;const f=e[d.kind];if(typeof f==='function')f.apply(e,d.args||[]);}catch(err){console.error(err);}finally{G.player=gp;COOP.inNet=false;}}
+ COOP.inNet=true;COOP.netFrom=from;try{e.__lastBy=from;const f=e[d.kind];if(typeof f==='function')f.apply(e,d.args||[]);}catch(err){console.error(err);}finally{G.player=gp;COOP.inNet=false;}}
 // enemies hitting a friend (on the host) -> tell that friend; your own fall -> lie down if a partner is still up
 {const _h=Player.prototype.hurt;Player.prototype.hurt=function(d,fromX,haz,kb){
   if(this.__ghost!=null){if(COOP.role!=='host'||this.iframes>0||this.down||this.dead)return false;this.iframes=40;coopTo(this.__ghost,{t:'hurt',d,x:fromX,hz:!!haz,kb:kb||null});return true;}
   if(this!==G.player||!coopActive())return _h.apply(this,arguments);
-  const st=AU.stop,sm=G.slowmo;let r;try{AU.stop=()=>{};r=_h.apply(this,arguments);}finally{AU.stop=st;}
+  const st=AU.stop,sm=G.slowmo,hp0=this.hp;let r;try{AU.stop=()=>{};r=_h.apply(this,arguments);}finally{AU.stop=st;}
+  if(r&&this.hp<hp0){coopNum(this.cx,this.y-20,hp0-this.hp,'#ff3a4a',true);G.hitstop=0;G.slowmo=0;}
   if(this.dead&&!this.down){if(coopGhostsHere().some(q=>coopUp(q))){this.down=true;this.deadT=3;G.slowmo=sm;G.gameOver=null;this.__carrying=null;}else AU.stop();}
   return r;};}
 {const _u=Player.prototype.update;Player.prototype.update=function(){
@@ -285,6 +300,9 @@ function coopOnFx(sl,d){const g=COOP.ghosts[sl];if(!(g instanceof Player)||g.mod
 // ---------- the main loop ----------
 {const _up=updPlay;updPlay=function(){
   if(!coopActive())return _up.apply(this,arguments);
+  // co-op stays live: no slow-motion or hit-freeze, and picking a power doesn't pause the world
+  G.hitstop=0;G.slowmo=0;
+  if(G.wheel&&G.state==='play'&&G.player){_up.apply(this,arguments);const w=G.wheel;if(w){const sh=Input.held,sp=Input.prev;G.wheel=null;Input.held={};Input.prev={};try{_up.apply(this,arguments);}finally{Input.held=sh;Input.prev=sp;if(!G.wheel)G.wheel=w;}}G.hitstop=0;G.slowmo=0;return;}
   if(G.state==='play'&&G.player){coopLocalHelp();coopFixChar();
    // a friend can't walk into the boss arena before the host starts the fight
    if(COOP.role==='guest'&&!COOP.hostBoss&&G.L&&G.L.arenaX&&!G.bossStarted){const A=G.L.arenaX*TILE;const p=G.player;if(p.x>A+150){p.x=A+150;p.vx=Math.min(0,p.vx);if(!(COOP.waitT>0)){toast('Wait for the host to start the fight','#ffd23a');COOP.waitT=180;}}}
@@ -392,3 +410,11 @@ function pcDrawCoop(X,Y,Wd,Hd){pcRect(X,Y,Wd,Hd,'#15151c');pcText('Co-op',X+28,Y
   out.splice(at,0,{name:'Co-op friendly fire',label:'Co-op friendly fire: '+v(),value:v(),adj:cyc,act:cyc,group:'GAMEPLAY'});
   if(typeof SET_TIPS!=='undefined')SET_TIPS['Co-op friendly fire']="On: in online co-op, players' attacks can hurt each other (1 damage a hit), both ways. Off: they can't. The host's setting is used.";
   return out;};}
+
+// floating damage numbers (co-op)
+const COOP_NUMS=[];
+function coopNum(x,y,n,col,hurt){if(!isFinite(x)||!isFinite(y))return;COOP_NUMS.push({x:x+rand(-8,8),y,n:(hurt?'-':'')+(Math.round(n*10)/10),col,t:0,hurt:!!hurt});if(COOP_NUMS.length>40)COOP_NUMS.shift();}
+{const _dp=drawProjs;drawProjs=function(){const r=_dp.apply(this,arguments);if(!COOP_NUMS.length)return r;ctx.save();
+  for(const d of COOP_NUMS){d.t++;const k=d.t/50;const y=d.y-28*Math.sqrt(k);const a=Math.min(1,(1-k)*2.5);if(a<=0)continue;const sz=(d.hurt?30:24)*(d.t<6?1+(6-d.t)*0.08:1);
+   ctx.globalAlpha=a;ctx.font=`900 ${sz}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,0.85)';ctx.strokeText(d.n,d.x,y);ctx.fillStyle=d.col;ctx.fillText(d.n,d.x,y);}
+  ctx.restore();for(let i=COOP_NUMS.length-1;i>=0;i--)if(COOP_NUMS[i].t>50)COOP_NUMS.splice(i,1);return r;};}
