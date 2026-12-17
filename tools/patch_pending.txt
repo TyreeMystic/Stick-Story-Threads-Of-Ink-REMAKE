@@ -1,1 +1,1 @@
-v35.9: smaller cape clasp, the wardrobe list hides while the colour wheel is open, arm gear drawn over hip gear
+v36.0: enemies that fall into pits or die on spikes/lava without you hitting them no longer count as kills, so P rank stays possible (setting: Kills count)
