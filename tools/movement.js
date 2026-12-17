@@ -69,6 +69,7 @@ function mvIdle(t,seed){const b=Math.sin(t*0.05)*1.5,w=Math.sin(t*0.011+seed)*1.
   POSE.fall=vy<6?lerpPose(MV_POSE.apex,MV_POSE.fallB,clamp(vy/6,0,1)):lerpPose(MV_POSE.fallB,MV_POSE.reach,clamp((vy-6)/6,0,1));
   // flail a little on long falls
   if(vy>9){const k=Math.sin(this.t*0.5)*3;POSE.fall=lerpPose(POSE.fall,POSE.fall,0);POSE.fall.hF[1]+=k;POSE.fall.hB[1]-=k;}
+  if(this._glide&&typeof GLIDE_POSE!=='undefined'){POSE.fall=GLIDE_POSE;POSE.tuck=GLIDE_POSE;POSE.jump=GLIDE_POSE;}
   POSE.dash=MV_POSE.dash;
   POSE.wall=lerpPose(MV_POSE.wall,MV_POSE.wall,0);if(vy>1){const j=Math.sin(this.t*0.9)*1.2;POSE.wall.fF[1]+=j;POSE.wall.hF[1]+=Math.min(6,vy*0.5);}
   const run=this.ground&&Math.abs(this.vx)>0.6&&!this.dashT,oLeg=LIMB.leg,oSq=this.sq;

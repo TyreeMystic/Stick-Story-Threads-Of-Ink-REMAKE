@@ -41,7 +41,7 @@ function wdSwing(o,key,ax,ay,stiff,damp){const S=o[key]||(o[key]={th:0,om:0,px:a
   S.om*=damp||0.9;S.th=clamp(S.th+S.om,-1.1,1.1);S.tk=tk;}
  return S.th;}
 let WD_O=null;
-function wdDrawPart(id,r,f,o,vx,alpha,behind){const w=wdWorn(id);if(!w||!r||!r.head)return;const k=wdKey(id);f=f||1;vx=vx||0;o=o||{};const st=o._wdS||(o._wdS={});WD_O=st;
+function wdDrawPart(id,r,f,o,vx,alpha,behind){const w=wdWorn(id);if(!w||!r||!r.head)return;const k=wdKey(id);f=f||1;vx=vx||0;o=o||{};const st=o._wdS||(o._wdS={});st._glide=!!o._glide;WD_O=st;
  const s=r.hr/10.5;ctx.save();if(alpha!=null)ctx.globalAlpha*=alpha;ctx.lineCap='round';ctx.lineJoin='round';
  try{const b=w.back&&wdItem('back',k,w.back);
   if(behind){if(b&&WD_BEHIND.has(b[0]))wdBack(b[0],wdTone(b[1],k),r,f,s,st,vx);if(b&&b[0]==='scarf2')wdBack('scarf2tail',wdTone(b[1],k),r,f,s,st,vx);}
@@ -109,13 +109,13 @@ function wdBack(n,col,r,f,s,o,vx){const nx=r.neck[0],ny=r.neck[1],hx=r.hip[0],hy
  if(n==='cape'){// a heavy cloth cape: wide, hangs from both shoulders, sways slowly (a scarf is light and flaps — this doesn't)
   const N=7,seg=6.3*s,L1=accRope(o,'_wcL',N,seg),L2=accRope(o,'_wcR',N,seg);
   const ax1=nx-f*3*s,ay1=ny+1*s,ax2=nx+f*3*s,ay2=ny+5*s;
-  L1.update(ax1,ay1,-vx*0.12-f*0.05);L2.update(ax2,ay2,-vx*0.12-f*0.05);
+  const gl=o&&o._glide;L1.update(ax1,ay1,gl?-f*2.6:-vx*0.12-f*0.05);L2.update(ax2,ay2,gl?-f*2.4:-vx*0.12-f*0.05);
   const A=L1.p,B=L2.p;if(!A||A.length<2||!B||B.length<2)return;
   // weight: every frame the cloth is pulled back toward hanging straight down the back
   const lean=Math.atan2(hx-nx,hy-ny);
-  for(let i=1;i<N;i++){const u=i/(N-1);for(const [P,x0,y0] of [[A,ax1,ay1],[B,ax2,ay2]]){const tx=x0+Math.sin(lean)*i*seg-f*u*5*s,ty=y0+Math.cos(lean)*i*seg;P[i].x+=(tx-P[i].x)*0.1;P[i].y+=(ty-P[i].y)*0.1;}}
+  for(let i=1;i<N;i++){const u=i/(N-1);for(const [P,x0,y0] of [[A,ax1,ay1],[B,ax2,ay2]]){const tx=x0+Math.sin(lean)*i*seg-f*u*5*s,ty=y0+Math.cos(lean)*i*seg;if(!gl){P[i].x+=(tx-P[i].x)*0.1;P[i].y+=(ty-P[i].y)*0.1;}else{P[i].y+=(y0-2*s-P[i].y)*0.12;}}}
   // keep it wide: the two edges spread apart toward the hem
-  for(let i=1;i<N;i++){const u=i/(N-1),want=(7+u*17)*s;const dx=B[i].x-A[i].x,dy=B[i].y-A[i].y,d=Math.hypot(dx,dy)||1;if(d<want){const m=(want-d)/2;A[i].x-=dx/d*m;A[i].y-=dy/d*m;B[i].x+=dx/d*m;B[i].y+=dy/d*m;}}
+  for(let i=1;i<N;i++){const u=i/(N-1),want=(gl?(10+u*26):(7+u*17))*s;if(gl){B[i].x=A[i].x+f*u*4*s;B[i].y=A[i].y+want*(0.8+0.2*Math.sin(G.t*0.3+i));continue;}const dx=B[i].x-A[i].x,dy=B[i].y-A[i].y,d=Math.hypot(dx,dy)||1;if(d<want){const m=(want-d)/2;A[i].x-=dx/d*m;A[i].y-=dy/d*m;B[i].x+=dx/d*m;B[i].y+=dy/d*m;}}
   const last=N-1,hemA=A[last],hemB=B[last];
   const path=()=>{ctx.beginPath();ctx.moveTo(A[0].x,A[0].y);for(let i=1;i<N;i++){const p0=A[i-1],p1=A[i];ctx.quadraticCurveTo(p0.x,p0.y,(p0.x+p1.x)/2,(p0.y+p1.y)/2);}ctx.lineTo(hemA.x,hemA.y);
    // wavy hem between the two bottom corners
