@@ -1,1 +1,1 @@
-v34.8: Trophy shelf: a glass cabinet at the end of the hall with a statue for every boss you beat (bronze, silver or gold by your best rank); pick one to rematch that fight; rematches keep a best time
+v34.9: Achievements: 50 achievements (story, ranks, fighting, collecting, home, challenges, secrets) with slide-in pop-ups and a chime, an Achievements app on the PC with progress bars; things you already did count straight away
