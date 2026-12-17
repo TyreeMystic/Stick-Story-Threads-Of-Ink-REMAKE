@@ -25,3 +25,16 @@ EDITS += [
  ("Gold Rising", "Future Rising"),
  ("'Future Blue':'Navy',gd=(k===2&&done>=GOLD_REVEAL)?'Future Yellow':'Gold'", "'Future Blue':'Navy',gd='Future Yellow'"),
 ]
+# v31.1: the scarf wraps around the neck and its tail flows from the BACK of that wrap
+EDITS.append(("o.scarf.update(r.neck[0]-f*3,r.neck[1]+3,",
+              "o.scarf.update(r.neck[0]-f*7,r.neck[1]+3,"))
+EDITS.append(("if(C.scarfLen>8){stroke(C.scarf,9);line(r.neck[0]-7,r.neck[1]+3,r.neck[0]+7,r.neck[1]+5);}",
+              "{stroke(C.scarf,C.scarfLen>8?9:7);line(r.neck[0]-f*7,r.neck[1]+3,r.neck[0]+f*6,r.neck[1]+5);}"))
+EDITS.append(("a.scarf.update(a.band?r.head[0]-a.facing*r.hr*0.9:r.neck[0],",
+              "a.scarf.update(a.band?r.head[0]-a.facing*r.hr*0.9:r.neck[0]-a.facing*7,"))
+EDITS.append(("a.scarf.draw(a.band||'#7fd0ff',a.band?5:7);}",
+              "a.scarf.draw(a.band||'#7fd0ff',a.band?5:7);if(!a.band){stroke('#7fd0ff',7);line(r.neck[0]-a.facing*7,r.neck[1]+3,r.neck[0]+a.facing*6,r.neck[1]+5);}}"))
+EDITS.append(("ax=a.band?r.head[0]-a.facing*r.hr*0.9:r.neck[0],",
+              "ax=a.band?r.head[0]-a.facing*r.hr*0.9:r.neck[0]-a.facing*7,"))
+EDITS.append(("a.scarf.draw(col,a.scarfC?9:a.band?5:7);if(a.scarfC){stroke(col,9);line(r.neck[0]-7,r.neck[1]+3,r.neck[0]+7,r.neck[1]+5);}",
+              "a.scarf.draw(col,a.scarfC?9:a.band?5:7);if(!a.band){stroke(col,a.scarfC?9:7);line(r.neck[0]-a.facing*7,r.neck[1]+3,r.neck[0]+a.facing*6,r.neck[1]+5);}"))
