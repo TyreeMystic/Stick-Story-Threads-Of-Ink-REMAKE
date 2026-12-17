@@ -17,7 +17,27 @@ Object.assign(GFX_TIPS,{preset:'Sets everything below at once. Max is the best t
    G.save.set.hires=(g.res||1)>1;try{applyRes();}catch(e){}saveGame();}};}
 
 // ---------- cutscenes get the real lighting ----------
-let CUTDRAW=null,CUTLIT=false;
+let CUTDRAW=null,CUTLIT=false;const CUTSCAN={t:-99,key:'',cut:null,L:[]};
+function cutScanLights(C){// find small bright spots in the frame (not the sky, not the characters) and turn them into lights
+ const out=[];try{const w=160,h=90;skx.drawImage(cv,0,0,cv.width,cv.height,0,0,w,h);const d=skx.getImageData(0,0,w,h).data,used=new Uint8Array(w*h);
+  const gy=Math.min(h-1,Math.floor((470+70)/H*h));   // stop above the floor line
+  const lum=i=>d[i*4]*0.3+d[i*4+1]*0.59+d[i*4+2]*0.11;
+  const near=[];for(const id of C.order){const a=C.actors[id];if(a&&a.alpha>0.05)near.push(a);}
+  for(let k=0;k<6;k++){let bi=-1,bl=205;
+   for(let y=1;y<gy;y++)for(let x=1;x<w-1;x++){const i=y*w+x;if(used[i])continue;const l=lum(i);if(l>bl){bl=l;bi=i;}}
+   if(bi<0)break;const bx=bi%w,by=(bi/w)|0;let n=0,sx=0,sy=0,r=0,g=0,b=0;
+   for(let y=Math.max(0,by-7);y<Math.min(gy,by+8);y++)for(let x=Math.max(0,bx-7);x<Math.min(w,bx+8);x++){const i=y*w+x;if(used[i])continue;const l=lum(i);if(l>bl-55){n++;sx+=x;sy+=y;r+=d[i*4];g+=d[i*4+1];b+=d[i*4+2];used[i]=1;}}
+   for(let y=Math.max(0,by-9);y<Math.min(h,by+10);y++)for(let x=Math.max(0,bx-9);x<Math.min(w,bx+10);x++)used[y*w+x]=1;
+   if(n<2||n>70)continue;                                    // a lamp, not a whole bright sky or window wall
+   // a real light is much brighter than what is around it (a bulb in a dim room), not a pale wall
+   let rs=0,rn=0;for(let y=Math.max(0,by-14);y<Math.min(gy,by+15);y++)for(let x=Math.max(0,bx-14);x<Math.min(w,bx+15);x++){if(Math.abs(x-bx)<10&&Math.abs(y-by)<10)continue;rs+=lum(y*w+x);rn++;}
+   if(!rn||bl-rs/rn<75)continue;
+   const X=sx/n*W/w,Y=sy/n*H/h;
+   if(near.some(a=>Math.abs(X-(W/2+(a.x-((C.cam&&C.cam.x)||640))*((C.cam&&C.cam.z)||1)))<40&&Y>200))continue; // skip the characters themselves
+   const hx=v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0');
+   const m=Math.max(r,g,b)/n||1,col='#'+hx(r/n/m*255)+hx(g/n/m*255)+hx(b/n/m*255);
+   out.push({x:X,y:Y,r:200+Math.sqrt(n)*22,s:0.65,col});}
+ }catch(e){}return out;}
 function cutLightOn(){const g=GFX();return g.light==='path'&&g.cine!=='off'&&g.preset!=='low';}
 // backgrounds in cutscenes are a real place: they don't slide by on their own, they only move when the camera moves
 {const _cd=Cut.prototype.draw;Cut.prototype.draw=function(){CUTDRAW=(this.mode==='anim')?null:this;CUTLIT=false;const th=this.theme;
@@ -33,6 +53,9 @@ function cutLight(C){if(!cutLightOn())return;if(!PL.tried)plInit();if(!PL.ok)ret
   const col=a.aura||(typeof a.glow==='string'?a.glow:null);
   if(col&&col[0]==='#')lights.push({x:sx(a.x),y:sy(a.y-55*sc),r:320*sc,s:0.85,col});
   if(id==='sombra'||id==='sombraF'||(typeof BOSSES!=='undefined'&&BOSSES[id]&&BOSSES[id].sombra))dark.push([sx(a.x),sy(a.y-55*sc)]);}
+ // light sources painted in the background itself (ceiling lamps, lanterns, street lights, the moon, neon) glow and light the scene
+ if(G.t-(CUTSCAN.t)>20||CUTSCAN.key!==key||CUTSCAN.cut!==C){CUTSCAN.t=G.t;CUTSCAN.key=key;CUTSCAN.cut=C;CUTSCAN.L=cutScanLights(C);}
+ for(const l of CUTSCAN.L)lights.push(l);
  const occ=o=>{const fy=sy(GY);o.fillRect(0,fy/2,o.canvas.width,o.canvas.height);};
  PLCUT={key,z,occ,lights,dark};try{plRun();}finally{PLCUT=null;}}
 
