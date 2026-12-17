@@ -1,1 +1,1 @@
-v34.1: Ink News app: the city's newspaper follows the story and breaks apart while the world is being erased; Patch Notes app; error pop-ups on the PC while the world is being erased
+v34.2: Charms and the Charm Bench: 13 charms won from bosses and per-chapter rank challenges, notches grow each Part, benches in the living room (Part 4: cabin living room and workshop); Settings > Gameplay > Charms
