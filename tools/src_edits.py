@@ -41,3 +41,6 @@ EDITS.append(("a.scarf.draw(col,a.scarfC?9:a.band?5:7);if(a.scarfC){stroke(col,9
 # v31.5: guns look like guns (slide, barrel, grip, trigger guard), not a grey stick
 EDITS.append(("if(o.weapon==='gun'){stroke('#3a3a3a',lw*0.9);const dx=eF[2]-eF[0],dy=eF[3]-eF[1],d=Math.hypot(dx,dy)||1;line(eF[2],eF[3],eF[2]+dx/d*16*s,eF[3]+dy/d*16*s);}",
               "if(o.weapon==='gun'){if(typeof drawGun==='function'&&!(G.save&&G.save.set.gunLook==='old'))drawGun(eF,s,lw);else{stroke('#3a3a3a',lw*0.9);const dx=eF[2]-eF[0],dy=eF[3]-eF[1],d=Math.hypot(dx,dy)||1;line(eF[2],eF[3],eF[2]+dx/d*16*s,eF[3]+dy/d*16*s);}}"))
+# v32.6: drawStick also hands back elbows, knees, back limbs, shoulder and line width (for wardrobe arms/legs/feet items)
+EDITS.append(("return {head,hand:[eF[2],eF[3]],neck,hip,hr,foot:[kF[2],kF[3]]};",
+              "return {head,hand:[eF[2],eF[3]],neck,hip,hr,foot:[kF[2],kF[3]],eF,eB,kF,kB,sh,lw,f,s};"))

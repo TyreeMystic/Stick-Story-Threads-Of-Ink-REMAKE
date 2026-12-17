@@ -220,21 +220,30 @@ function wdOpts(k,slot){if(slot==='weapon')return [null].concat(Object.keys(WP).
   ctx.save();ctx.fillStyle='rgba(0,0,0,0.72)';ctx.fillRect(0,0,W_(),H);
   // the character, big, wearing it
   const px=W_()*0.3,py=H*0.78;ctx.fillStyle='rgba(255,255,255,0.06)';ctx.beginPath();ctx.ellipse(px,py+6,150,24,0,0,Math.PI*2);ctx.fill();
+  const _prev=()=>{
   const E=behindPush({x:px,minA:0.5,fn:(rb)=>{if(wdPoleOf(k))accBackPole(rb,1,3.2);wdDrawBehind(k,rb,1,W.O,0);}});
   const r=wdWithoutPole(k,()=>drawStick({x:px,y:py,pose:idlePose(G.t),facing:1,color:col,scale:3.2,seed:3,outline:K.outline}));behindDrop(E);
   try{W.O.ch=CHARS[k]?k:null;if(W.O.ch)wdWithoutPole(k,()=>_wdBase(W.O,r,1,0));else if(K.scarfC)accScarf(W.O,r,1,K.scarfC,0,true,3.2);}catch(e){}
   wdDraw(k,r,1,W.O,0);
+  };if(typeof wd2Styled==='function')wd2Styled(k,()=>wd2Without(k,_prev));else _prev();
   // the choices
   const x0=W_()*0.56;brushText(name.toUpperCase()+"'S WARDROBE",x0,150,44,col,'left','#000');
-  const rows=wdRows().concat(['done']);const RH=rows.length>4?68:78;rows.forEach((sl,i)=>{const y=240+i*RH,on=i===W.row;
-   if(on){ctx.fillStyle='rgba(255,255,255,0.12)';ctx.fillRect(x0-20,y-30,520,60);ctx.fillStyle=col;ctx.fillRect(x0-20,y-30,6,60);}
-   if(sl==='done'){text('Done',x0,y,26,on?'#fff':'#aaa','left',FONT,'900');return;}
-   const v=cur[sl]||null;const lock=sl==='weapon'&&v&&!wpUnlocked(v);const lab=v?(sl==='weapon'?WP[v].name+(lock?'  (locked)':''):WD_NAMES[v]||v):'None';text(sl.toUpperCase(),x0,y,18,'#999','left',FONT,'900');
-   if(sl==='weapon'&&v){const q=WP[v].need();const yy=240+rows.length*RH;ctx.fillStyle='rgba(255,255,255,0.07)';ctx.fillRect(x0-20,yy-26,520,lock?104:78);
-    text('+ '+WP[v].up,x0,yy,17,'#9aff9a','left',FONT,'900');text('– '+WP[v].down,x0,yy+28,17,'#ff9a9a','left',FONT,'900');
-    if(lock)text('Locked: '+q.what+'  ('+Math.min(q.have,q.need)+'/'+q.need+')',x0,yy+58,16,'#ffe28a','left',FONT,'700');}
-   text((on?'◀  ':'')+lab+(on?'  ▶':''),x0+130,y,26,v?(lock?'#aa9':'#fff'):'#888','left',FONT,'900');
-   const o=wdOpts(k,sl),ci=o.indexOf(v);o.forEach((_,j)=>{ctx.fillStyle=j===ci?col:'rgba(255,255,255,0.25)';circ(x0+130+j*16,y+24,4,true);});});
+  const rows=wdRows().concat(['done']);const RH=52,VIS=8;const top=Math.max(0,Math.min(W.row-4,rows.length-VIS));
+  if(top>0)text('▲',x0+250,196,16,'#888','center',FONT,'900');if(top+VIS<rows.length)text('▼',x0+250,215+VIS*RH,16,'#888','center',FONT,'900');
+  rows.slice(top,top+VIS).forEach((sl,ii)=>{const i=top+ii,y=228+ii*RH,on=i===W.row;
+   if(on){ctx.fillStyle='rgba(255,255,255,0.12)';ctx.fillRect(x0-20,y-24,560,48);ctx.fillStyle=col;ctx.fillRect(x0-20,y-24,6,48);}
+   if(sl==='done'){text('Done',x0,y,24,on?'#fff':'#aaa','left',FONT,'900');return;}
+   const v=cur[sl]||null;const lock=sl==='weapon'&&v&&!wpUnlocked(v);const lab=(typeof wd2Label==='function'?wd2Label(k,sl,v):(v||'None'))+(lock?'  (locked)':'');
+   const nm={jump:'JUMP FX',style:'ART STYLE',anim:'ANIMATION'}[sl]||sl.toUpperCase();text(nm,x0,y,15,'#999','left',FONT,'900');
+   text((on?'◀  ':'')+lab+(on?'  ▶':''),x0+130,y,22,v?(lock?'#aa9':'#fff'):'#888','left',FONT,'900');
+   const o=wdOpts(k,sl),ci=o.indexOf(v);if(on)o.forEach((_,j)=>{ctx.fillStyle=j===ci?col:'rgba(255,255,255,0.25)';circ(x0+130+j*13,y+18,3.5,true);});});
+  // details for the highlighted row
+  const sl=rows[W.row],v=cur[sl]||null,yy=228+VIS*RH+8;
+  if(sl==='weapon'&&v){const q=WP[v].need(),lock=!wpUnlocked(v);ctx.fillStyle='rgba(255,255,255,0.07)';ctx.fillRect(x0-20,yy-22,560,lock?86:60);
+   text('+ '+WP[v].up,x0,yy,16,'#9aff9a','left',FONT,'900');text('– '+WP[v].down,x0,yy+24,16,'#ff9a9a','left',FONT,'900');
+   if(lock)text('Locked: '+q.what+'  ('+Math.min(q.have,q.need)+'/'+q.need+')',x0,yy+50,15,'#ffe28a','left',FONT,'700');}
+  else if(v&&typeof WD2_DESC!=='undefined'&&WD2_DESC[v])text(WD2_DESC[v],x0,yy,16,'#ccc','left',FONT,'700');
+  else if(sl&&sl!=='done'&&!v&&typeof wd2OrigK==='function'&&wd2OrigK(k,sl))text("What "+name+" normally wears. Pick something to replace it.",x0,yy,15,'#aaa','left',FONT,'700');
   text('['+keyName('left')+'/'+keyName('right')+'] change   ['+keyName('up')+'/'+keyName('down')+'] move   ['+keyName('back')+'] done',x0,H-26,15,'#999','left',FONT,'700');
   ctx.restore();return out;};}
 function W_(){return W;}
