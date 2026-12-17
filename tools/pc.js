@@ -112,11 +112,17 @@ function pcFlood(x,y,hex){const P=PC.paint,id=P.cx.getImageData(0,0,PC_PW,PC_PH)
  P.cx.putImageData(id,0,0);}
 function pcPaintStroke(px,py){const P=PC.paint,c=P.cx;c.lineCap='round';c.lineJoin='round';c.strokeStyle=P.tool==='eraser'?'#ffffff':P.col;c.lineWidth=P.tool==='eraser'?P.size*2.5:P.size;
  const l=P.last||[px,py];c.beginPath();c.moveTo(l[0],l[1]);c.lineTo(px+0.01,py);c.stroke();P.last=[px,py];P.dirty=true;}
-function pcAnalyse(cvs){const s=document.createElement('canvas');s.width=64;s.height=40;const c=s.getContext('2d');c.drawImage(cvs,0,0,64,40);const d=c.getImageData(0,0,64,40).data;
- let painted=0;const hist={};const chars={};const ids=['blue','yellow','pink','green','cyan','navy','red','orange','brown','violet','gold','purple'];const cols=ids.map(id=>[id,(CHARS[id]||CAST[id]||{}).color]).filter(x=>x[1]);
- for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2];if(r>235&&g>235&&b>235)continue;painted++;const nm=pcColName(r,g,b);hist[nm]=(hist[nm]||0)+1;
-  for(const [id,hx] of cols){const R=parseInt(hx.slice(1,3),16),Gg=parseInt(hx.slice(3,5),16),B=parseInt(hx.slice(5,7),16);if(Math.abs(R-r)+Math.abs(Gg-g)+Math.abs(B-b)<70)chars[id]=(chars[id]||0)+1;}}
- const tot=64*40;const dom=Object.entries(hist).sort((a,b)=>b[1]-a[1]);return {cov:painted/tot,dom:dom.length?dom[0][0]:'white',n:dom.filter(e=>e[1]>tot*0.02).length,chars:Object.entries(chars).filter(e=>e[1]>tot*0.012).map(e=>e[0])};}
+function pcAnalyse(cvs){const SW=160,SH=100,s=document.createElement('canvas');s.width=SW;s.height=SH;const c=s.getContext('2d');c.drawImage(cvs,0,0,SW,SH);const d=c.getImageData(0,0,SW,SH).data;
+ let painted=0;const hist={};const ids=['blue','yellow','pink','green','cyan','navy','red','orange','brown','violet','gold','purple'];
+ const cols=[];for(const id of ids)for(const hx of new Set([(CHARS[id]||{}).color,(CAST[id]||{}).color]))if(hx&&/^#[0-9a-f]{6}$/i.test(hx))cols.push([id,parseInt(hx.slice(1,3),16),parseInt(hx.slice(3,5),16),parseInt(hx.slice(5,7),16)]);
+ const lab=new Int16Array(SW*SH).fill(-1);
+ for(let k=0;k<SW*SH;k++){const i=k*4,r=d[i],g=d[i+1],b=d[i+2];if(!(r>235&&g>235&&b>235)){painted++;const nm=pcColName(r,g,b);hist[nm]=(hist[nm]||0)+1;}
+  let best=-1,bd=90;cols.forEach((cc,j)=>{const dd=Math.abs(cc[1]-r)+Math.abs(cc[2]-g)+Math.abs(cc[3]-b);if(dd<bd){bd=dd;best=j;}});lab[k]=best;}
+ // a character is drawn with lines (a stick figure), not a big filled blob like a sun: count pixels, and how many are "inside" a solid patch
+ const cnt=new Array(cols.length).fill(0),inner=new Array(cols.length).fill(0);
+ for(let y=1;y<SH-1;y++)for(let x=1;x<SW-1;x++){const k=y*SW+x,j=lab[k];if(j<0)continue;cnt[j]++;if(lab[k-1]===j&&lab[k+1]===j&&lab[k-SW]===j&&lab[k+SW]===j&&lab[k-SW-1]===j&&lab[k+SW+1]===j&&lab[k-SW+1]===j&&lab[k+SW-1]===j)inner[j]++;}
+ const tot=SW*SH;const chars=[...new Set(cols.map((cc,j)=>[cc[0],cnt[j],inner[j]/Math.max(1,cnt[j])]).filter(e=>e[1]>tot*0.004&&e[1]<tot*0.2&&e[2]<0.4).sort((a,b)=>b[1]-a[1]).map(e=>e[0]))];
+ const dom=Object.entries(hist).sort((a,b)=>b[1]-a[1]);return {cov:painted/tot,dom:dom.length?dom[0][0]:'white',n:dom.filter(e=>e[1]>tot*0.02).length,chars};}
 function pcColName(r,g,b){const mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx<60)return 'black';if(mx-mn<30)return mx>200?'white':'grey';
  let h=0;const dl=mx-mn;if(mx===r)h=((g-b)/dl)%6;else if(mx===g)h=(b-r)/dl+2;else h=(r-g)/dl+4;h*=60;if(h<0)h+=360;
  if(r>200&&g<190&&b>180&&h>290)return 'pink';if(h<15||h>=340)return mx<150?'brown':'red';if(h<40)return mx<170?'brown':'orange';if(h<70)return 'yellow';if(h<165)return 'green';if(h<195)return 'cyan';if(h<250)return mx<120?'navy':'blue';if(h<290)return 'purple';return 'pink';}
