@@ -18,9 +18,13 @@ try{trBackfill();}catch(e){}
 function trRoster(){const P=G.save.played||{};const ids=Object.keys(P).filter(id=>CHARS[id]);if(!ids.length)ids.push('blue');
  return ids.map(id=>({ch:id,tools:(P[id]&&P[id].length?P[id]:['needle']).slice()}));}
 // ---- the door ----
-function trDoorRoom(){const h=G.hub;if(!h)return null;const H=hubHouse(h.next)||{};return H.hall?'hall':'living';}
-function trSpot(R){const xs=R.doors.map(d=>d.x);const ok=x=>xs.every(d=>Math.abs(d-x)>=150);
- for(let x=R.w-140;x>=160;x-=20)if(ok(x))return x;return null;}
+function trDoorRoom(){return 'living';}
+function trSpot(R){const xs=R.doors.map(d=>d.x);const big=['couch','tv','counter','fridge','shelf','bed','desk','table','piano','bench','tub','workbench'];
+ const px=(R.props||[]).filter(o=>big.includes(o[0])).map(o=>o[1]);
+ const ok=(x,gap)=>xs.every(d=>Math.abs(d-x)>=150)&&px.every(q=>Math.abs(q-x)>=gap);
+ const fr=(R.doors.find(d=>d.front)||{}).x;const order=[];for(let x=160;x<=R.w-160;x+=10)order.push(x);
+ if(fr!=null)order.sort((p,q)=>Math.abs(p-fr)-Math.abs(q-fr));                    // as close to the front door as it fits
+ for(const gap of [130,90,0])for(const x of order)if(ok(x,gap))return x;return null;}
 {const _rr=hubRoom;hubRoom=function(){const R=_rr.apply(this,arguments);const h=G.hub;
   if(!R||!R.doors||!trOn()||!h||h.room!==trDoorRoom()||R.doors.some(d=>d.to==='training'))return R;
   if(R._trX===undefined)R._trX=trSpot(R);if(R._trX==null)return R;
@@ -55,7 +59,7 @@ function trStart(){const h=G.hub;try{trBackfill();}catch(e){}TR.back={room:h.roo
   G.state='play';G.banner={text:'Training Room',sub:ros.length>1?'Tag-swap or Pause to switch character':'Practice on the dummies',t:0};
   AU.play((G.L.theme&&G.L.theme.song)||'s_calm');}};}
 function trLeave(){G.fade={t:0,dur:40,mid:()=>{G.training=false;const b=TR.back||{};G.chIdx=b.chIdx;G.enemies=[];G.boss=null;
-  if(G.hub){G.hub.room=b.room||'hall';G.hub.x=b.x||400;G.hub.vx=0;G.state='hub';}else G.state='title';AU.play('s_calm');}};G.state='play';}
+  if(G.hub){G.hub.room=b.room||'living';G.hub.x=b.x||400;G.hub.vx=0;G.state='hub';}else G.state='title';AU.play('s_calm');}};G.state='play';}
 // dummies come back after a KO; you can't really lose in here
 {const _up=updPlay;updPlay=function(){if(!G.training)return _up.apply(this,arguments);
   const p=G.player;if(p){p.hp=Math.max(p.hp,1);if(p.dead){p.dead=false;p.deadT=0;p.hp=p.maxHp;}if(p.y>H+100){p.x=G.checkpoint.x;p.y=G.checkpoint.y-62;p.vx=p.vy=0;}}
