@@ -1,1 +1,1 @@
-v36.3: fire glow set between the old bright look and the v36.2 soft look
+v36.4: The Container (Guy and Brown) can be finished: the laundromat fight no longer waits for street enemies you snuck past; character shadows and rim light turn smoothly instead of flickering (settings: Container fix, Steady shadows)
