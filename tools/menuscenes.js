@@ -157,9 +157,8 @@ function ms4(t,introK){const camY=(1-introK)*1600;const S=MS.fs;msBolts(S);const
  // the rooftop + the whole team, rim-lit by the lightning
  ctx.fillStyle='#040208';ctx.beginPath();ctx.moveTo(0,H);ctx.lineTo(0,668);ctx.lineTo(500,660);ctx.lineTo(520,H);ctx.closePath();ctx.fill();stroke(`rgba(200,170,255,${0.2+f*0.7})`,2);line(0,668,500,660);
  const rim=`rgba(200,180,255,${0.15+f*0.4})`;const yb=666;
- const team=[['pink',80,1,0.2],['blue',150,1,1.1],['yellow',225,1,0],['violet',300,-1,2],['green',370,-1,3]];
- for(const [id,x,fc,ph] of team){if(!(CHARS[id]||CAST[id]))continue;msHero(id,x,yb-x*0.016,msBreath(id==='yellow'?{hip:[0,-31],neck:[2,-55],head:[3,-68],hF:[13,-60],hB:[-8,-35],fF:[10,0],fB:[-10,0]}:MS_STAND,t,ph),fc,1.15,rim,r=>{
-   if(id==='yellow')accHeadband(MS.mo.y4||(MS.mo.y4={}),r,fc,'#1c2d8f',4,1.15);else if(id==='blue')accScarf(MS.mo.b4||(MS.mo.b4={}),r,fc,'#7fd0ff',4,true,1.15);else if(id==='pink')accBow(null,r,fc,1.15);});}
+ const team=[['cyan',80,1,0.2],['blueF',150,1,1.1],['yellowF',225,1,0],['violet',300,-1,2],['green',370,-1,3]];   // how they look in Part IV
+ for(const [id,x,fc,ph] of team){if(!(CHARS[id]||CAST[id]))continue;msHero(id,x,yb-x*0.016,msBreath(id==='yellowF'?{hip:[0,-31],neck:[2,-55],head:[3,-68],hF:[13,-60],hB:[-8,-35],fF:[10,0],fB:[-10,0]}:MS_STAND,t,ph),fc,1.15,rim,r=>{const O=MS.mo['p4'+id]||(MS.mo['p4'+id]={ch:id});O.ch=CHARS[id]?id:null;O.cx=x;O.y=yb;if(O.ch)drawCharAcc(O,r,fc,0);});}
  ctx.restore();
  try{drawRainLayer(t,1.3,0.9,H-40);}catch(e){}
  if(f>0.02){ctx.fillStyle=`rgba(220,210,255,${f*0.2})`;ctx.fillRect(0,0,W,H);}

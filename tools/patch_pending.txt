@@ -1,1 +1,1 @@
-v35.3: THE FINAL HEROES title in heroic gold on a torn red war banner; colour wheel in the wardrobe for scarves, bandanas, sashes, belts, pouches, backpacks, capes and scarf tails (Tool key); OUTLINE row to turn off black outlines on gear; wardrobe preview now shows gear exactly as in game; Future Yellow's Pole style in Part 4 becomes Ink (stain, burst every 3rd hit); Settings > Gameplay > Workshop 5th style
+v35.4: Part IV title screen team now looks like they do in Part IV (Cyan, Future Blue, Future Yellow, Violet, Green with their own gear)
