@@ -18,7 +18,7 @@ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();PC.mx=(
 cv.addEventListener('pointerdown',e=>{if(!pcState())return;const r=cv.getBoundingClientRect();PC.cx=(e.clientX-r.left)/r.width*W;PC.cy=(e.clientY-r.top)/r.height*H;PC.mouseDown=true;PC.mouseClick=true;});
 addEventListener('pointerup',()=>{PC.mouseDown=false;});
 cv.addEventListener('wheel',e=>{if(pcState()){PC.wheel+=Math.sign(e.deltaY);e.preventDefault();}},{passive:false});
-addEventListener('keydown',e=>{if(!pcState())return;PC.keys.push({key:e.key,code:e.code,ctrl:e.ctrlKey||e.metaKey});
+addEventListener('keydown',e=>{if(!pcState())return;PC.keys.push({key:e.key,code:e.code,ctrl:e.ctrlKey||e.metaKey,shift:e.shiftKey});if(PC.app==='paint'&&(e.ctrlKey||e.metaKey)&&(e.code==='KeyZ'||e.code==='KeyY'))e.preventDefault();
  if(PC.app==='notepad'&&(e.key.length===1||e.key==='Backspace'||e.key==='Enter'||e.key==='Tab'))e.preventDefault();},true);
 function pcTyping(){return PC.app==='notepad'||PC.app==='dash';}
 // ---- helpers ----
@@ -114,7 +114,7 @@ const PC_PW=640,PC_PH=400;
 function pcPaintInit(load){const P=PC.paint;if(!P.cv){P.cv=document.createElement('canvas');P.cv.width=PC_PW;P.cv.height=PC_PH;P.cx=P.cv.getContext('2d');}
  if(load){const img=new Image();img.onload=()=>{P.cx.fillStyle='#fff';P.cx.fillRect(0,0,PC_PW,PC_PH);P.cx.drawImage(img,0,0,PC_PW,PC_PH);};img.src=load.data;P.editing=load.id;P.undo=[];}
  else if(!P.started){P.cx.fillStyle='#fff';P.cx.fillRect(0,0,PC_PW,PC_PH);P.started=true;}}
-function pcPaintSnap(){const P=PC.paint;P.undo.push(P.cx.getImageData(0,0,PC_PW,PC_PH));if(P.undo.length>15)P.undo.shift();}
+function pcPaintSnap(){const P=PC.paint;P.redo=[];P.undo.push(P.cx.getImageData(0,0,PC_PW,PC_PH));if(P.undo.length>15)P.undo.shift();}
 function pcFlood(x,y,hex){const P=PC.paint,id=P.cx.getImageData(0,0,PC_PW,PC_PH),d=id.data;x|=0;y|=0;const i0=(y*PC_PW+x)*4;const t=[d[i0],d[i0+1],d[i0+2]];
  const c=[parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)];if(Math.abs(t[0]-c[0])+Math.abs(t[1]-c[1])+Math.abs(t[2]-c[2])<6)return;
  const same=i=>Math.abs(d[i]-t[0])+Math.abs(d[i+1]-t[1])+Math.abs(d[i+2]-t[2])<60;const st=[x,y];const seen=new Uint8Array(PC_PW*PC_PH);
@@ -145,7 +145,7 @@ function pcDrawPaint(X,Y,Wd,Hd){const P=PC.paint;pcPaintInit();
  const tx=X+10;let ty=Y+10;
  for(const [k,lb] of [['brush','Brush'],['eraser','Eraser'],['fill','Fill']]){pcButton(tx,ty,90,30,lb,()=>{P.tool=k;},{on:P.tool===k});ty+=36;}
  ty+=6;pcText('Size',tx,ty,12,'#555','left','700');ty+=14;for(const sz of [3,6,12,24]){const hv=pcBtn(tx+((sz===3||sz===12)?0:46),ty,44,30,()=>{P.size=sz;});const bx=tx+((sz===3||sz===12)?0:46);pcRect(bx,ty,44,30,P.size===sz?'#cfe3ff':hv?'#e5f1fb':'#f3f3f3',P.size===sz?'#2a7de1':'#adadad');ctx.fillStyle='#111';circ(bx+22,ty+15,Math.min(12,sz/2+1),true);if(sz===6||sz===24)ty+=34;}
- ty+=10;pcButton(tx,ty,90,30,'Undo',()=>{if(P.undo.length){P.cx.putImageData(P.undo.pop(),0,0);}},{dis:!P.undo.length});ty+=36;
+ ty+=10;pcButton(tx,ty,90,30,'Undo (Ctrl+Z)',()=>{if(P.undo.length){P.cx.putImageData(P.undo.pop(),0,0);}},{dis:!P.undo.length});ty+=36;
  pcButton(tx,ty,90,30,'New',()=>{pcPaintSnap();P.cx.fillStyle='#fff';P.cx.fillRect(0,0,PC_PW,PC_PH);P.editing=null;P.dirty=false;});ty+=36;
  pcButton(tx,ty,90,34,'Save',()=>{pcPaintSave();},{bold:true});ty+=40;
  pcButton(tx,ty,90,30,'Gallery',()=>{PC.app='gallery';});
@@ -165,6 +165,7 @@ function pcPaintUpdate(held,click){const P=PC.paint;if(!P.area)return;const [ax,
 // ===================== GALLERY =====================
 const PC_IMG={};
 function pcImg(p){if(!p)return null;let im=PC_IMG[p.id];if(!im){im=new Image();im.src=p.data;PC_IMG[p.id]=im;}return im.complete&&im.naturalWidth?im:null;}
+function pcRoomKey(){const h=G.hub;return h&&hubPartOf(h.next|0)===3?'b_hall':'hall';}
 function pcRoomOK(r){const h=G.hub;if(r===h.room)return true;if(typeof clRoom==='function'){return !!clRoom(r);}return true;}
 function pcHangRooms(){const h=G.hub;const own=(typeof clOwn==='function'&&clOwn({id:h.lead}))||('rm_'+h.lead);const out=[];
  for(const [r,nm] of [['living','Living room'],[pcRoomKey(),'Hall'],[own,'Your room']])if(r&&pcRoomOK(r)&&!out.some(o=>o[0]===r))out.push([r,nm]);return out;}
@@ -232,7 +233,7 @@ function pcUpdate(){const h=G.hub,st=h.pc;st.t++;if(PC.gal.msgT>0)PC.gal.msgT--;
  if(st.boot>0){st.boot--;PC.keys=[];PC.mouseClick=false;return;}
  const typing=pcTyping();
  if(PC.app==='notepad')pcNoteKeys();else if(PC.app==='dash')pcDashKeys();
- else for(const k of PC.keys){if(k.key==='Escape'){if(PC.start)PC.start=false;else if(PC.app){PC.app=null;}else{pcClose();PC.keys=[];return;}}}
+ else for(const k of PC.keys){if(PC.app==='paint'&&k.ctrl&&(k.code==='KeyZ'||k.code==='KeyY')){const P=PC.paint;if(k.code==='KeyZ'&&!k.shift){if(P.undo&&P.undo.length){P.redo=P.redo||[];P.redo.push(P.cx.getImageData(0,0,PC_PW,PC_PH));P.cx.putImageData(P.undo.pop(),0,0);P.dirty=true;}}else if(P.redo&&P.redo.length){P.undo.push(P.cx.getImageData(0,0,PC_PW,PC_PH));P.cx.putImageData(P.redo.pop(),0,0);P.dirty=true;}continue;}if(k.key==='Escape'){if(PC.start)PC.start=false;else if(PC.app){PC.app=null;}else{pcClose();PC.keys=[];return;}}}
  PC.keys=[];
  // keyboard / gamepad cursor
  if(!typing){let vx=0,vy=0;if(down('left'))vx--;if(down('right'))vx++;if(down('up'))vy--;if(down('down'))vy++;if(vx||vy){st.spd=Math.min(16,(st.spd||4)+0.6);PC.cx=clamp(PC.cx+vx*st.spd,0,W-2);PC.cy=clamp(PC.cy+vy*st.spd,0,H-2);}else st.spd=4;}

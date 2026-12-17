@@ -86,7 +86,7 @@ function wd2Draw(id,r,f,st,vx,behind,o){const w=wdWorn(id);if(!w||!r.eF)return;c
  try{
  if(behind){
   if(w.neck==='scarf'){}                                                                  // drawn by accScarf (wrap + tail) in front
-  if(w.waist==='sash'){const t=accRope(st,'_w2sash',6,5.5*s);t.update(hx-f*4*s,hy-2*s,-vx*0.3-f*0.5);ribbon(t.p,5*s,2*s,wd3C(k,'waist','#d8141c'));}
+  if(w.waist==='sash'){const t=accRope(st,'_w2sash',6,5.5*s);t.update(hx-f*5*s,hy-4*s,-vx*0.3-f*0.5);ribbon(t.p,5*s,2*s,wd3C(k,'waist','#d8141c'));}
   if(w.waist==='tail'){const t=accRope(st,'_w2tail',7,5*s);t.update(hx-f*5*s,hy-3*s,-vx*0.25-f*0.9);ribbon(t.p,4.2*s,2*s,(CHARS[k]||{}).color||c1);ctx.fillStyle=shade((CHARS[k]||{}).color||c1,-0.3);const e=t.p[t.p.length-1];if(e)circ(e.x,e.y,3.2*s,true);}
   if(w.back==='pole')accBackPole(r,f,s);
   ctx.restore();return;}

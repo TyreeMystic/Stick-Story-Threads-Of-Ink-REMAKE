@@ -50,8 +50,10 @@ const TP_COLS=9,TP_ROWS=4;
     if(pressed('confirm')||pressed('attack')){tpGo(tr,P.pick);return;}if(pressed('back')||pressed('pause')||pressed('jump'))P.pick=null;return;}
    if(pressed('left'))P.sel=(P.sel-1+n)%n;if(pressed('right'))P.sel=(P.sel+1)%n;if(pressed('up'))P.sel=Math.max(0,P.sel-TP_COLS);if(pressed('down'))P.sel=Math.min(n-1,P.sel+TP_COLS);
    const ck=takeClick();if(ck&&P.hits){const hi=P.hits.find(r=>ck.x>=r.x&&ck.x<=r.x+r.w&&ck.y>=r.y&&ck.y<=r.y+r.h);if(hi){if(hi.close){h.tp=null;return;}if(hi.page!=null){P.sel=clamp(P.sel+hi.page*TP_COLS*TP_ROWS,0,n-1);return;}if(hi.pick!=null){P.pick=hi.pick;tpGo(L[P.sel],P.pick);return;}if(hi.i!=null){if(P.sel===hi.i&&tpBeaten(L[hi.i]))P.pick=0;else P.sel=hi.i;SFX.blip();return;}}}
-   if((pressed('confirm')||pressed('attack'))&&tpBeaten(L[P.sel])){P.pick=0;SFX.select();}
-   if(pressed('back')||pressed('pause')||pressed('jump')){h.tp=null;SFX.blip();}return;}
+   // A (jump) or Attack: straight into the latest fight with them; Enter: pick which fight
+   if((pressed('jump')||pressed('attack'))&&tpBeaten(L[P.sel])){const tr=L[P.sel];let j=-1;for(let q=tr.chs.length-1;q>=0;q--)if(chDoneCh(tr.chs[q])){j=q;break;}if(j>=0){tpGo(tr,j);return;}}
+   if(pressed('confirm')&&tpBeaten(L[P.sel])){P.pick=0;SFX.select();}
+   if(pressed('back')||pressed('pause')){h.tp=null;SFX.blip();}return;}
   if(h&&tpOn()&&!h.say&&!h.menu&&!h.pc&&!h.charm&&!h.rushMenu&&!(h.fade>0)){const nr=hubNear();if(nr&&nr.kind==='door'&&nr.d.trophy&&(pressed('up')||pressed('confirm')||pressed('attack'))){h.tp={sel:0,t:0,pick:null};SFX.select();return;}}
   return _uh.apply(this,arguments);};}
 function tpGo(tr,pick){const h=G.hub;if(pick>=tr.chs.length){h.tp.pick=null;return;}const i=tr.chs[pick];if(!chDoneCh(i)){SFX.blip();return;}
@@ -72,7 +74,7 @@ function tpDraw(P){const L=tpBosses(),k=Math.min(1,P.t/12);ctx.save();ctx.global
  if(b){tpStatue(tr,dx+dw/2,300,2.6,true);text(brBossName(tr.chs[0]),dx+dw/2,340,24,'#fff0c8','center',FONT,'900');
   const best=tpBest(tr);text((tpMetal(tr)).toUpperCase()+(best?'  ·  best rank '+best:''),dx+dw/2,370,14,TP_MET[tpMetal(tr)][0],'center',FONT,'900');
   const bt=(G.save.trophy||{})[tr.id];text(bt?'Best rematch: '+brFmt(bt):'No rematch yet',dx+dw/2,394,13,'#b8a080','center',FONT,'700');
-  text(P.pick==null?'['+keyName('confirm')+'] Rematch':'Pick a fight:',dx+dw/2,428,15,'#ffd28a','center',FONT,'900');
+  text(P.pick==null?'['+keyName('jump')+'/'+keyName('attack')+'] Fight  ['+keyName('confirm')+'] Pick a fight':'Pick a fight:',dx+dw/2,428,15,'#ffd28a','center',FONT,'900');
   const items=tr.chs.map(i=>({lab:'Chapter '+dispCh(i+1)+'  '+(chRankOf(i)?'('+chRankOf(i)+')':''),ok:chDoneCh(i)})).concat([{lab:'Back',ok:true}]);
   items.forEach((it,j)=>{const y=452+j*36;if(y>H-90)return;const on=P.pick===j;ctx.fillStyle=on?'rgba(255,210,120,0.25)':'rgba(255,255,255,0.05)';ctx.fillRect(dx+20,y,dw-40,30);if(on){stroke('#ffd28a',2);ctx.strokeRect(dx+20,y,dw-40,30);}
    text(it.lab,dx+dw/2,y+15,14,it.ok?'#fff':'#666','center',FONT,'800');P.hits.push({x:dx+20,y,w:dw-40,h:30,pick:j});});}

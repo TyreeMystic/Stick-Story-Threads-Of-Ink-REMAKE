@@ -23,7 +23,7 @@ function wdAchInfo(k,item){const id=wdAchFor(k,item);const a=id&&typeof ACH!=='u
   ctx.save();ctx.translate(X,Y-hr*0.5);ctx.rotate(sw*0.32);ctx.translate(-X,-(Y-hr*0.5)-by*hr*0.12);
   if(n==='halo'){ctx.restore();ctx.save();const bob=Math.sin(G.t*0.06)*hr*0.12+sw*hr*0.3;ctx.strokeStyle=col;ctx.lineWidth=2.6*s;ctx.globalAlpha*=0.95;ctx.shadowColor=col;ctx.shadowBlur=10*s;ctx.beginPath();ctx.ellipse(X+sw*hr*0.5,Y-hr*1.75+bob,hr*0.85,hr*0.24,sw*0.3,0,TAU);ctx.stroke();ctx.restore();return;}
   // sit hats on the head's outer edge (the ring is thick), cap a bit bigger
-  const UP={cap:0.16,beanie:0.14,tophat:0.16,cowboy:0.16,wizard:0.14,party:0.12,crown:0.14,helmet:0.1,strawhat:0.14,catears:0.08,horns:0.06}[n]||0;
+  const UP={cap:0.16,beanie:0.14,tophat:0.02,cowboy:0.1,wizard:0.14,party:0.12,crown:0.14,helmet:0.1,strawhat:0.14,catears:0.08,horns:0.06}[n]||0;
   if(n==='cap'){ctx.translate(X,Y);ctx.scale(1.2,1.2);ctx.translate(-X,-Y);}
   if(UP)ctx.translate(0,-UP*hr);
   try{return _wh.apply(this,arguments);}finally{ctx.restore();}};}
@@ -49,7 +49,11 @@ function wd3Draw(id,r,f,st,vx){const w=wdWorn(id);if(!w||!r||!r.eF)return;const 
   else if(w.waist==='chainw'){// a chain hanging in a loop from the belt line, swinging
    const a=[c[0]-H.px*half,c[1]-H.py*half],b=[c[0]+H.px*f*half*0.2+H.ux*1*s,c[1]+H.py*f*half*0.2];const sw=wdSwing(st,'_w3chn',c[0],c[1],0.08,0.88);
    ctx.fillStyle='#c0c4cc';for(let i=0;i<=8;i++){const u=i/8,sag=Math.sin(u*Math.PI)*(5+Math.abs(sw)*4)*s;circ(a[0]+(b[0]-a[0])*u+sw*sag*0.8,a[1]+(b[1]-a[1])*u+sag,1.05*s,true);}}
-  else if(w.waist==='sash'){}// the knot is drawn by the base gear, the tails are ropes already
+  else if(w.waist==='sash'){const col=wd3C(k,'waist','#d8141c');const a=[c[0]-H.px*half*1.05,c[1]-H.py*half*1.05],b=[c[0]+H.px*half*1.05,c[1]+H.py*half*1.05];stroke('#111',3.6*s+1.6*s);line(a[0],a[1],b[0],b[1]);stroke(col,3.6*s);line(a[0],a[1],b[0],b[1]);
+   const kx=c[0]-H.px*f*half*0.85,ky=c[1]-H.py*f*half*0.85;ctx.fillStyle=col;circ(kx,ky,2.8*s,true);wdOut(1*s);circ(kx,ky,2.8*s);const t=accRope(st,'_w3sashF',3,3*s);t.update(kx,ky,-vx*0.3-f*0.4);ribbon(t.p,2.4*s,1.4*s,col);}// the knot is drawn by the base gear, the tails are ropes already
+  // a cape is fastened at the front of the neck: a cord around the neck and a gold clasp
+  if(w.back==='cape'){const nx=r.neck[0],ny=r.neck[1];const capeCol=wd3C(k,'back',null);stroke(capeCol?shade(capeCol,-0.3):'#5a1a1a',2*s);ctx.beginPath();ctx.moveTo(nx-f*4*s,ny+1*s);ctx.quadraticCurveTo(nx+f*1*s,ny+5*s,nx+f*5*s,ny+2.5*s);ctx.stroke();
+   const cx=nx+f*4*s,cy=ny+3*s;ctx.fillStyle='#e8b20a';circ(cx,cy,2.6*s,true);wdOut(0.9*s);circ(cx,cy,2.6*s);ctx.fillStyle='rgba(255,255,255,0.7)';circ(cx-0.8*s,cy-0.8*s,0.8*s,true);}
   // bow tie and bandana: a bit of flutter
   if(w.neck==='bandana'){const nx=r.neck[0],ny=r.neck[1];const t=accRope(st,'_w3band',3,3.2*s);t.update(nx-f*4*s,ny+2*s,-vx*0.35-f*0.6);ribbon(t.p,3*s,1.2*s,wd3C(k,'neck',wd2Col(k)));}
   // loose ends on wraps
@@ -62,7 +66,7 @@ function wd3Draw(id,r,f,st,vx){const w=wdWorn(id);if(!w||!r||!r.eF)return;const 
   if(!w||behind||!st)return _wd.apply(this,arguments);
   const keep={waist:w.waist,neck:w.neck,legs:w.legs};const k=wdKey(id);const W=G.save.wardrobe&&G.save.wardrobe[k];
   // let the base gear draw everything except the pieces we redo
-  const redoW=['belt','pouch','chainw'].includes(w.waist),redoN=['bowtie','chain'].includes(w.neck),redoL=w.legs==='shorts';
+  const redoW=['belt','pouch','chainw','sash'].includes(w.waist),redoN=['bowtie','chain'].includes(w.neck),redoL=w.legs==='shorts';
   const old=W?{waist:W.waist,neck:W.neck,legs:W.legs}:null;if(W){if(redoW)W.waist=null;if(redoN)W.neck=null;if(redoL)W.legs=null;}
   let res;try{res=_wd.apply(this,arguments);}finally{if(W&&old){W.waist=old.waist;W.neck=old.neck;W.legs=old.legs;}}
   const s=r.hr/10.5,lw=r.lw||7*s,c1=wd2Col(k);ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
@@ -115,7 +119,7 @@ function hslHex(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;const
 {const _dh=drawHub;drawHub=function(){const r=_dh.apply(this,arguments);const h=G.hub;if(!h||!h.wd)return r;ctx.save();ctx.setTransform(1,0,0,1,0,0);
   try{const rows=wdRows();const sl=rows[h.wd.row];
    if(!h.wdc&&sl&&wd3Colourable(h.wd.who,sl)){const x0=W_()*0.56;text('['+keyName('tool')+'] colour',x0+430,228+Math.min(h.wd.row,4)*52,15,'#ffe28a','left',FONT,'900');}
-   if(h.wdc){const C=h.wdc;const cx=W*0.3,cy=H*0.5,r0=70,r1=130;C.cx=cx;C.cy=cy;C.r0=r0;C.r1=r1;
+   if(h.wdc){const C=h.wdc;const cx=W*0.8,cy=H*0.52,r0=70,r1=130;C.cx=cx;C.cy=cy;C.r0=r0;C.r1=r1;
     ctx.fillStyle='rgba(6,6,12,0.85)';ctx.beginPath();ctx.roundRect?ctx.roundRect(cx-170,cy-200,340,420,18):ctx.rect(cx-170,cy-200,340,420);ctx.fill();
     text('COLOUR — '+(WD_NAMES[wd3Cur(h.wd.who)[sl]]||''),cx,cy-176,18,'#fff','center',FONT,'900');
     for(let a=0;a<360;a+=15){const a0=(a-90-7.5)*Math.PI/180,a1=(a-90+7.5)*Math.PI/180;ctx.fillStyle=wd3HSL(a,C.l===0?3:C.l);ctx.beginPath();ctx.arc(cx,cy,r1,a0,a1);ctx.arc(cx,cy,r0,a1,a0,true);ctx.closePath();ctx.fill();}
@@ -125,3 +129,13 @@ function hslHex(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;const
     C.reset={x:cx-50,y:cy+184,w:100,h:24};ctx.fillStyle='rgba(255,255,255,0.1)';ctx.fillRect(C.reset.x,C.reset.y,100,24);text('Reset',cx,cy+196,14,'#ddd','center',FONT,'800');
     text('◀▶ colour  ▲▼ light  ['+keyName('tool')+'] '+(C.grey?'colours':'greys')+'  ['+keyName('confirm')+'] done',cx,cy-150,12,'#aaa','center',FONT,'700');}}catch(e){}
   ctx.restore();return r;};}
+
+// ===================== v35.8: LAYERING — body gear under scarves and hats =====================
+// Arm, waist, leg and feet gear is drawn first, so a character's scarf, hat, bandana and the rest always sit on top of it.
+const WD_BODY=['arms','waist','legs','feet'];
+function wdMask(id,keep,fn){const k=wdKey(id),S=G.save.wardrobe;const orig=S&&S[k];if(!orig)return fn();const c=Object.assign({},orig);for(const sl in c){if(sl==='_col'||sl==='outline')continue;if(!keep(sl))c[sl]=null;}S[k]=c;try{return fn();}finally{S[k]=orig;}}
+function wdBodyFirst(id,r,f,o,vx){if(!r||!r.eF||!wdWorn(id))return;const st=o._wdS||(o._wdS={});const ok=WD3_K,on=WD3_NOOUT;WD3_K=wdKey(id);WD3_NOOUT=wd3Cur(WD3_K).outline==='off';wdMask(id,sl=>WD_BODY.includes(sl),()=>{ctx.save();try{wd2Draw(id,r,f||1,st,vx||0,false,o);}catch(e){}ctx.restore();});WD3_K=ok;WD3_NOOUT=on;}
+{const _dc=drawCharAcc;drawCharAcc=function(o,r,f,vx){if(!o||!o.ch||!r)return _dc.apply(this,arguments);wdBodyFirst(o.ch,r,f,o,vx);const pre=o._bodyPre;o._bodyPre=true;try{return _dc.apply(this,arguments);}finally{o._bodyPre=pre;}};}
+{const _p=wdDrawPart;wdDrawPart=function(id,r,f,o,vx,alpha,behind){if(behind||!o)return _p.apply(this,arguments);
+  if(!o._bodyPre)wdBodyFirst(id,r,f,o,vx);
+  return wdMask(id,sl=>!WD_BODY.includes(sl),()=>_p.apply(this,arguments));};}
