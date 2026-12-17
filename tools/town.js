@@ -117,7 +117,10 @@ function townDraw(R,camx){const base=HUB_FLOOR,sky=R.sky,paper=sky==='paper',C=t
    for(let i=0;i<5;i++){ctx.fillStyle=`hsl(${(G.t*3+i*60)%360},90%,60%)`;ctx.fillRect(x-50+i*20,base-150,14,60);}ctx.fillStyle='#ffe0a0';ctx.fillRect(x-40,base-80,80,40);ctx.strokeRect(x-40,base-80,80,40);}
   else if(k==='plot'||k==='bench'){}
   else if(k==='stop'){}
-  else{ctx.restore();_dd.call(this,Object.assign({},d,{sign:null}),base,near);ctx.save();}                // a building's front door
+  else{ctx.restore();_dd.call(this,Object.assign({},d,{sign:null}),base,near);ctx.save();                // a building's front door
+   if(d.to==='living'&&!d.house&&townPart()!==3&&townPart()!==1){ctx.fillStyle='rgba(90,98,112,0.92)';ctx.fillRect(x-40,base-170,80,170);stroke('#16110c',4);ctx.strokeRect(x-40,base-170,80,170);
+    stroke('rgba(0,0,0,0.35)',2);line(x-40,base-120,x+40,base-120);line(x-40,base-60,x+40,base-60);ctx.fillStyle='#9aa';for(const [a,b] of [[-32,-162],[32,-162],[-32,-8],[32,-8],[-32,-90],[32,-90]])circ(x+a,base+b,3,true);
+    ctx.fillStyle='#d4a017';ctx.fillRect(x+22,base-92,10,6);if(near){ctx.globalAlpha=0.6+0.3*Math.sin(G.t*0.2);stroke('#fff',3);ctx.strokeRect(x-44,base-174,88,178);}}}
   if(near&&(k==='cafecounter'||k==='jukebox'||k==='plot'||k==='bench'||k==='stop')){ctx.globalAlpha=0.5+0.3*Math.sin(G.t*0.2);ctx.fillStyle='#fff';circ(x,base-(k==='stop'?210:k==='plot'?230:k==='bench'?100:k==='jukebox'?270:340),6,true);}
   ctx.restore();};}
 // prompt text: "[↑] Sit", "[↑] Order", "[↑] Go outside"…
