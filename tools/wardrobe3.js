@@ -24,7 +24,10 @@ function wdAchInfo(k,item){const id=wdAchFor(k,item);const a=id&&typeof ACH!=='u
   if(n==='halo'){ctx.restore();ctx.save();const bob=Math.sin(G.t*0.06)*hr*0.12+sw*hr*0.3;ctx.strokeStyle=col;ctx.lineWidth=2.6*s;ctx.globalAlpha*=0.95;ctx.shadowColor=col;ctx.shadowBlur=10*s;ctx.beginPath();ctx.ellipse(X+sw*hr*0.5,Y-hr*1.75+bob,hr*0.85,hr*0.24,sw*0.3,0,TAU);ctx.stroke();ctx.restore();return;}
   try{return _wh.apply(this,arguments);}finally{ctx.restore();}};}
 {const _wf=wdFace;wdFace=function(n,col,r,f,s){const O=WD_O;if(!O||!r||!r.head)return _wf.apply(this,arguments);const sw=wdSwing(O,'_faceW',r.head[0],r.head[1],0.3,0.7);
-  ctx.save();ctx.translate(r.head[0],r.head[1]);ctx.rotate(sw*0.12);ctx.translate(-r.head[0],-r.head[1]+Math.abs(sw)*r.hr*0.06);try{return _wf.apply(this,arguments);}finally{ctx.restore();}};}
+  ctx.save();
+  // keep face gear on the face: clip to the head (ring included); the mask's ties and the monocle chain may hang outside
+  if(n!=='mask'&&n!=='monocle'){const rr=r.hr+(r.lw||7*s)*0.55;ctx.beginPath();ctx.arc(r.head[0],r.head[1],rr,0,TAU);ctx.clip();}
+  ctx.translate(r.head[0],r.head[1]);ctx.rotate(sw*0.12);ctx.translate(-r.head[0],-r.head[1]+Math.abs(sw)*r.hr*0.06);try{return _wf.apply(this,arguments);}finally{ctx.restore();}};}
 const WD_RIGID_BACK=new Set(['pack','katana','guitar','shield','quiver','jetpack']);
 {const _wb=wdBack;wdBack=function(n,col,r,f,s,o,vx){if(!WD_RIGID_BACK.has(n)||!o||!r)return _wb.apply(this,arguments);const nx=r.neck[0],ny=r.neck[1];
   const sw=wdSwing(o,'_bk'+n,nx,ny,0.1,0.84);ctx.save();ctx.translate(nx,ny+4*s);ctx.rotate(sw*0.22);ctx.translate(-nx,-(ny+4*s));try{return _wb.apply(this,arguments);}finally{ctx.restore();}};}

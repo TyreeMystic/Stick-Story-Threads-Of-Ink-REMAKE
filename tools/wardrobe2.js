@@ -95,7 +95,7 @@ function wd2Draw(id,r,f,st,vx,behind,o){const w=wdWorn(id);if(!w||!r.eF)return;c
  else if(w.neck==='bowtie'){const x=nx+f*2*s,y=ny+5*s;ctx.fillStyle='#d8141c';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-6*s,y-4*s);ctx.lineTo(x-6*s,y+4*s);ctx.closePath();ctx.moveTo(x,y);ctx.lineTo(x+6*s,y-4*s);ctx.lineTo(x+6*s,y+4*s);ctx.closePath();ctx.fill();wdOut(1.2*s);ctx.stroke();ctx.fillStyle='#8a0a0a';circ(x,y,2*s,true);}
  else if(w.neck==='medal'){const m=L(r.neck,r.hip,0.32),sw=wdSwing(st,'_w2med',m[0],m[1],0.1,0.86);const mx=m[0]+f*3*s+Math.sin(sw)*4*s;stroke('#1c2d8f',2*s);line(nx-3*s,ny+2*s,mx,m[1]);line(nx+3*s,ny+3*s,mx,m[1]);ctx.fillStyle='#e8b20a';circ(mx,m[1]+3*s,4.5*s,true);wdOut(1*s);circ(mx,m[1]+3*s,4.5*s);}
  else if(w.neck==='chain'){ctx.fillStyle='#e8c040';for(let i=0;i<7;i++){const a=Math.PI*(0.15+i*0.12);circ(nx+Math.cos(a)*6*s*f,ny+3*s+Math.sin(a)*6*s,1.6*s,true);}}
- else if(w.neck==='bandana'){ctx.fillStyle=wd3C(k,'neck',c1);ctx.beginPath();ctx.moveTo(nx-f*5*s,ny+1*s);ctx.lineTo(nx+f*7*s,ny+2*s);ctx.lineTo(nx+f*3*s,ny+12*s);ctx.closePath();ctx.fill();wdOut(1.2*s);ctx.stroke();}
+ else if(w.neck==='bandana'){const sw=wdSwing(st,'_w2band',nx,ny,0.1,0.82);const tx=nx+f*3*s+Math.sin(sw)*9*s,ty=ny+12*s-Math.abs(Math.sin(sw))*3*s;ctx.fillStyle=wd3C(k,'neck',c1);ctx.beginPath();ctx.moveTo(nx-f*5*s,ny+1*s);ctx.quadraticCurveTo(nx+f*1*s,ny+3*s,nx+f*7*s,ny+2*s);ctx.quadraticCurveTo((nx+f*7*s+tx)/2+Math.sin(sw)*2*s,(ny+2*s+ty)/2,tx,ty);ctx.quadraticCurveTo((nx-f*5*s+tx)/2+Math.sin(sw)*2*s,(ny+1*s+ty)/2,nx-f*5*s,ny+1*s);ctx.closePath();ctx.fill();wdOut(1.2*s);ctx.stroke();}
  // ARMS (both)
  for(const [S,E,Hd] of arms){
   if(w.arms==='wristbands')seg(E,Hd,0.72,0.92,lw*0.95,'#ffffff');

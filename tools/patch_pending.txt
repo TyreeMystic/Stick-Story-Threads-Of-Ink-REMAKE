@@ -1,1 +1,1 @@
-v35.4: Part IV title screen team now looks like they do in Part IV (Cyan, Future Blue, Future Yellow, Violet, Green with their own gear)
+v35.5: face gear sits on the face (kept inside the head), bandana triangle and mask ties swing with physics
