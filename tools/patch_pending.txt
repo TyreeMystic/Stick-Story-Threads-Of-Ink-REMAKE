@@ -1,1 +1,1 @@
-v36.1: ending fixed (no tower line, Violet no longer says Yellow came back), the last scene now matches the final menu with Yellow sitting in the rain, and the Final Heroes banner is blue like Yellow's scarf
+v36.2: softer fire glow (Orange's fire moves, Sombra's meteors, fire bursts) with lightning kept bright; speed tweaks: reused lighting filters and fewer screen read-backs (settings: Fire glow, Speed tweaks)

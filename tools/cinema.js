@@ -47,7 +47,7 @@ function cutLightOn(){const g=GFX();return g.light==='path'&&g.cine!=='off'&&g.p
 function cutLight(C){if(!cutLightOn())return;if(!PL.tried)plInit();if(!PL.ok)return;
  const cam=C.cam||{x:640,z:1},z=cam.z||1;const sx=x=>W/2+(x-cam.x)*z,sy=y=>470+(y-(GY-70))*z;
  const key=themeKey(C.__th0||C.theme)||'night';
- if(G.t-CEL_T>30||key!==CEL_K){CEL_T=G.t;CEL_K=key;celScan();}
+ if(G.t-CEL_T>(spdOn()?90:30)||key!==CEL_K){CEL_T=G.t;CEL_K=key;celScan();}
  const lights=[],dark=[];
  for(const id of C.order){const a=C.actors[id];if(!a||a.alpha<0.05)continue;const sc=a.scale||1;
   const col=a.aura||(typeof a.glow==='string'?a.glow:null);

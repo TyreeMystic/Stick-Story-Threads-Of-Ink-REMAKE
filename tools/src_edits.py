@@ -44,3 +44,10 @@ EDITS.append(("if(o.weapon==='gun'){stroke('#3a3a3a',lw*0.9);const dx=eF[2]-eF[0
 # v32.6: drawStick also hands back elbows, knees, back limbs, shoulder and line width (for wardrobe arms/legs/feet items)
 EDITS.append(("return {head,hand:[eF[2],eF[3]],neck,hip,hr,foot:[kF[2],kF[3]]};",
               "return {head,hand:[eF[2],eF[3]],neck,hip,hr,foot:[kF[2],kF[3]],eF,eB,kF,kB,sh,lw,f,s};"))
+# v36.2: fire particles can be softened (Display -> Fire glow)
+EDITS.append(("ctx.fillStyle=c;ctx.globalAlpha=Math.min(1,k*2);circ(p.x,p.y,p.size*(k>0.8?(1-k)*5:k*1.2),true);break;}",
+              "ctx.fillStyle=c;ctx.globalAlpha=Math.min(1,k*2)*(typeof fireSoftA==='function'?fireSoftA():1);circ(p.x,p.y,p.size*(k>0.8?(1-k)*5:k*1.2)*(typeof fireSoftS==='function'?fireSoftS():1),true);break;}"))
+EDITS.append(("case 'meteor':ctx.save();ctx.shadowColor=o.color;ctx.shadowBlur=30;",
+              "case 'meteor':ctx.save();ctx.shadowColor=o.color;ctx.shadowBlur=(typeof fireSoftOn==='function'&&fireSoftOn())?10:30;"))
+EDITS.append(("circ(o.x,o.y,o.r,true);ctx.fillStyle='#fff';circ(o.x,o.y,o.r*0.5,true);ctx.restore();fireP(o.x+rand(-10,10),o.y-o.r,0,-2,16);break;",
+              "{const SF=typeof fireSoftOn==='function'&&fireSoftOn();if(SF)ctx.globalAlpha*=0.8;circ(o.x,o.y,SF?o.r*0.85:o.r,true);ctx.fillStyle=SF?'#ffd49a':'#fff';circ(o.x,o.y,o.r*(SF?0.38:0.5),true);}ctx.restore();fireP(o.x+rand(-10,10),o.y-o.r,0,-2,16);break;"))

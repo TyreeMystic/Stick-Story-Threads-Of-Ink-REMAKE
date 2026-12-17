@@ -205,7 +205,7 @@ function celScan(){try{skx.drawImage(cv,0,0,cv.width,cv.height,0,0,160,90);const
   if(bi<0){CEL=null;return;}const bx=bi%160,by=(bi/160)|0;let sx=0,sy=0,n=0,r=0,g=0,b=0;
   for(let y=Math.max(0,by-12);y<Math.min(RW,by+12);y++)for(let x=Math.max(0,bx-12);x<Math.min(160,bx+12);x++){const i=(y*160+x)*4,l=d[i]*0.3+d[i+1]*0.59+d[i+2]*0.11;if(l>best-45){sx+=x;sy+=y;n++;r+=d[i];g+=d[i+1];b+=d[i+2];}}
   if(n<4||n>260){CEL=null;return;}CEL={x:sx/n*W/160,y:sy/n*H/90,size:Math.sqrt(n)*W/160,col:[r/n/255,g/n/255,b/n/255]};}catch(e){CEL=null;}}
-{const _dp=depthPass;depthPass=function(th,cx,t){_dp(th,cx,t);const k=typeof themeKey==='function'?themeKey():'';if(GFX().light==='path'&&(G.t-CEL_T>30||k!==CEL_K)){CEL_T=G.t;CEL_K=k;celScan();}};}
+{const _dp=depthPass;depthPass=function(th,cx,t){_dp(th,cx,t);const k=typeof themeKey==='function'?themeKey():'';if(GFX().light==='path'&&(G.t-CEL_T>(spdOn()?90:30)||k!==CEL_K)){CEL_T=G.t;CEL_K=k;celScan();}};}
 
 // ---------- stickman shadows: each character's real silhouette, cast away from the light ----------
 // The blob shadows from the GPU mask are gone (they looked like big dark lumps); characters now throw their own shape.
