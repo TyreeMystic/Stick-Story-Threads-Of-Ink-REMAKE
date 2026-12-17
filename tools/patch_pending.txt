@@ -1,1 +1,1 @@
-v35.8: sash wraps the hips like the belt (knot + tails), arm/waist/leg/feet gear drawn under scarves and hats, cape flows much more in wind and movement with a neck cord and gold clasp at the front, Gallery fixed (it crashed when opened), Ctrl+Z / Ctrl+Y in Paint, trophy cupboard: A or Attack fights that boss straight away (Enter to pick the fight), colour wheel moved off the character, top hat and cowboy hat sit on the head
+v35.9: smaller cape clasp, the wardrobe list hides while the colour wheel is open, arm gear drawn over hip gear

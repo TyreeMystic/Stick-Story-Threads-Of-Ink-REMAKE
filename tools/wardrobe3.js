@@ -53,7 +53,7 @@ function wd3Draw(id,r,f,st,vx){const w=wdWorn(id);if(!w||!r||!r.eF)return;const 
    const kx=c[0]-H.px*f*half*0.85,ky=c[1]-H.py*f*half*0.85;ctx.fillStyle=col;circ(kx,ky,2.8*s,true);wdOut(1*s);circ(kx,ky,2.8*s);const t=accRope(st,'_w3sashF',3,3*s);t.update(kx,ky,-vx*0.3-f*0.4);ribbon(t.p,2.4*s,1.4*s,col);}// the knot is drawn by the base gear, the tails are ropes already
   // a cape is fastened at the front of the neck: a cord around the neck and a gold clasp
   if(w.back==='cape'){const nx=r.neck[0],ny=r.neck[1];const capeCol=wd3C(k,'back',null);stroke(capeCol?shade(capeCol,-0.3):'#5a1a1a',2*s);ctx.beginPath();ctx.moveTo(nx-f*4*s,ny+1*s);ctx.quadraticCurveTo(nx+f*1*s,ny+5*s,nx+f*5*s,ny+2.5*s);ctx.stroke();
-   const cx=nx+f*4*s,cy=ny+3*s;ctx.fillStyle='#e8b20a';circ(cx,cy,2.6*s,true);wdOut(0.9*s);circ(cx,cy,2.6*s);ctx.fillStyle='rgba(255,255,255,0.7)';circ(cx-0.8*s,cy-0.8*s,0.8*s,true);}
+   const cx=nx+f*4*s,cy=ny+3*s;ctx.fillStyle='#e8b20a';circ(cx,cy,1.6*s,true);wdOut(0.7*s);circ(cx,cy,1.6*s);ctx.fillStyle='rgba(255,255,255,0.7)';circ(cx-0.5*s,cy-0.5*s,0.5*s,true);}
   // bow tie and bandana: a bit of flutter
   if(w.neck==='bandana'){const nx=r.neck[0],ny=r.neck[1];const t=accRope(st,'_w3band',3,3.2*s);t.update(nx-f*4*s,ny+2*s,-vx*0.35-f*0.6);ribbon(t.p,3*s,1.2*s,wd3C(k,'neck',wd2Col(k)));}
   // loose ends on wraps
@@ -116,7 +116,14 @@ function hslHex(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;const
    return;}
   if(h&&h.wd&&!h.wdc&&pressed('tool')){const rows=wdRows();const sl=rows[h.wd.row];if(sl&&wd3Colourable(h.wd.who,sl)){const cur=wd3Cur(h.wd.who);h.wdc={slot:sl,hue:0,l:3,prev:cur._col&&cur._col[sl],grey:false};SFX.select();return;}}
   return _uh.apply(this,arguments);};}
-{const _dh=drawHub;drawHub=function(){const r=_dh.apply(this,arguments);const h=G.hub;if(!h||!h.wd)return r;ctx.save();ctx.setTransform(1,0,0,1,0,0);
+{const _dh=drawHub;drawHub=function(){const h=G.hub;let r;
+  if(h&&h.wd&&h.wdc){// the colour wheel is open: hide the wardrobe list behind it
+   const x0=W_()*0.56,_t=text,_b=brushText,_fr=CanvasRenderingContext2D.prototype.fillRect,_c=circ;
+   text=function(s,x){if(x>=x0-40)return;return _t.apply(this,arguments);};brushText=function(s,x){if(x>=x0-40)return;return _b.apply(this,arguments);};
+   CanvasRenderingContext2D.prototype.fillRect=function(x,y,w,hh){if(x===x0-20&&(w===560||w===6))return;return _fr.apply(this,arguments);};circ=function(x,y,rr){if(x>=x0+100&&rr===3.5)return;return _c.apply(this,arguments);};
+   try{r=_dh.apply(this,arguments);}finally{text=_t;brushText=_b;CanvasRenderingContext2D.prototype.fillRect=_fr;circ=_c;}}
+  else r=_dh.apply(this,arguments);
+  if(!h||!h.wd)return r;ctx.save();ctx.setTransform(1,0,0,1,0,0);
   try{const rows=wdRows();const sl=rows[h.wd.row];
    if(!h.wdc&&sl&&wd3Colourable(h.wd.who,sl)){const x0=W_()*0.56;text('['+keyName('tool')+'] colour',x0+430,228+Math.min(h.wd.row,4)*52,15,'#ffe28a','left',FONT,'900');}
    if(h.wdc){const C=h.wdc;const cx=W*0.8,cy=H*0.52,r0=70,r1=130;C.cx=cx;C.cy=cy;C.r0=r0;C.r1=r1;
@@ -134,7 +141,7 @@ function hslHex(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;const
 // Arm, waist, leg and feet gear is drawn first, so a character's scarf, hat, bandana and the rest always sit on top of it.
 const WD_BODY=['arms','waist','legs','feet'];
 function wdMask(id,keep,fn){const k=wdKey(id),S=G.save.wardrobe;const orig=S&&S[k];if(!orig)return fn();const c=Object.assign({},orig);for(const sl in c){if(sl==='_col'||sl==='outline')continue;if(!keep(sl))c[sl]=null;}S[k]=c;try{return fn();}finally{S[k]=orig;}}
-function wdBodyFirst(id,r,f,o,vx){if(!r||!r.eF||!wdWorn(id))return;const st=o._wdS||(o._wdS={});const ok=WD3_K,on=WD3_NOOUT;WD3_K=wdKey(id);WD3_NOOUT=wd3Cur(WD3_K).outline==='off';wdMask(id,sl=>WD_BODY.includes(sl),()=>{ctx.save();try{wd2Draw(id,r,f||1,st,vx||0,false,o);}catch(e){}ctx.restore();});WD3_K=ok;WD3_NOOUT=on;}
+function wdBodyFirst(id,r,f,o,vx){if(!r||!r.eF||!wdWorn(id))return;const st=o._wdS||(o._wdS={});const ok=WD3_K,on=WD3_NOOUT;WD3_K=wdKey(id);WD3_NOOUT=wd3Cur(WD3_K).outline==='off';for(const grp of [['waist','legs','feet'],['arms']])wdMask(id,sl=>grp.includes(sl),()=>{ctx.save();try{wd2Draw(id,r,f||1,st,vx||0,false,o);}catch(e){}ctx.restore();});/* arm gear goes over hip gear */WD3_K=ok;WD3_NOOUT=on;}
 {const _dc=drawCharAcc;drawCharAcc=function(o,r,f,vx){if(!o||!o.ch||!r)return _dc.apply(this,arguments);wdBodyFirst(o.ch,r,f,o,vx);const pre=o._bodyPre;o._bodyPre=true;try{return _dc.apply(this,arguments);}finally{o._bodyPre=pre;}};}
 {const _p=wdDrawPart;wdDrawPart=function(id,r,f,o,vx,alpha,behind){if(behind||!o)return _p.apply(this,arguments);
   if(!o._bodyPre)wdBodyFirst(id,r,f,o,vx);
