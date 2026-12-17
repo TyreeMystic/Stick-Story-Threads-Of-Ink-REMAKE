@@ -117,6 +117,7 @@ function coopOnMsg(from,d){const me=G.player;
   case 'ck':if(me&&me.down)coopRevive(me,d.x,d.y);if(COOP.role==='host'&&from>0)coopBroadcast(d,from);break;
   case 'carry':if(me&&me.down)me.carriedBy=d.on?d.by:null;break;
   case 'dn':coopNum(d.x,d.y,d.n,COOP_COLS[d.by]||'#fff');break;
+  case 'beat':if(COOP.role==='guest')coopGuestBeat(d.ci);break;
   case 'kill':if(G.run)G.run.kills=(G.run.kills||0)+1;break;
   case 'alldown':if(me&&me.down){me.down=false;me.carriedBy=null;me.dead=true;me.deadT=3;AU.stop();}break;
   case 'fx':coopOnFx(d.from!=null?d.from:from,d);if(COOP.role==='host'&&from>0)coopBroadcast(Object.assign({},d,{from}),from);break;}}
@@ -166,6 +167,7 @@ function coopSnap(){const sn={t:'snap',seq:(COOP.seq=(COOP.seq||0)+1),kf:COOP.kf
  if((G.state==='play'||G.state==='pause')&&G.L){sn.bs=!!G.bossStarted;const W=coopWorld(),K=COOP.kfBase||{E:{},M:{}};
   sn.E={};sn.N={};for(const id in W.E){sn.E[id]=coopDiff(W.E[id],K.E[id]);if(!K.E[id]&&W.M[id])sn.N[id]=W.M[id];}
   if(W.B)sn.B=coopDiff(W.B,K.B);if(W.BM)sn.BM=W.BM.map((m,i)=>coopDiff(m,K.BM&&K.BM[i]));
+  if(G.L.waves)sn.WV=G.L.waves.map(w=>[w.state,w.i|0]);if(G.L.gates)sn.GB=G.L.gates.map(g=>g.broken?1:0);
   sn.PR=coopSmall(G.projs.filter(o=>o.owner!=='p'&&!o.dead));sn.HZ=coopSmall(G.hazards.filter(h=>h.owner!=='p'));}
  sn.P={0:coopMyState()};for(const cp of COOP.players)if(cp.st)sn.P[cp.slot]=cp.st;
  return sn;}
@@ -178,7 +180,6 @@ function coopOnSnap(sn){if(COOP.role!=='guest')return;COOP.lastSnap=sn;COOP.host
  for(const k in COOP.ghosts)if(!(k in sn.P))delete COOP.ghosts[k];
  // follow the host to the hub / a mission
  if(sn.st==='hub'&&G.state!=='hub'&&G.state!=='results'){G.cut=null;enterHub(sn.hn|0,false);G.state='hub';COOP.lvlSeen=-1;}
- if(sn.st==='hub'&&G.state==='hub'&&G.hub&&sn.hr&&G.hub.room!==sn.hr&&!G.hub.pc&&!G.hub.menu&&!G.hub.fade){G.hub.room=sn.hr;G.hub.x=clamp(G.hub.x,60,hubRoom().w-60);}
  if((sn.st==='play'||sn.st==='cut'||sn.st==='pause')&&sn.lvl!==COOP.lvlSeen&&G.state!=='results'){COOP.lvlSeen=sn.lvl;COOP.netCall=true;
   try{if(G.hub)G.hub.pc=null;G.cut=null;if(sn.rush){G.rush=sn.rush;brLoad();}else startChapter(sn.ci);}catch(e){console.error(e);}finally{COOP.netCall=false;}return;}
  if(!(G.state==='play'||G.state==='pause')||!G.L||G.chIdx!==sn.ci||!sn.E)return;
@@ -192,6 +193,8 @@ function coopOnSnap(sn){if(COOP.role!=='guest')return;COOP.lastSnap=sn;COOP.host
  // boss (and boss teams)
  if(G.boss&&(sn.B||K.B)){const b=G.boss;b.__rep=true;b.__nid=COOP_BOSSNID;const f=Object.assign({},K.B||{},sn.B||{});coopSetRep(b,f,now);
   if(b.members&&(sn.BM||K.BM))b.members.forEach((r,i)=>{const f2=Object.assign({},K.BM&&K.BM[i]||{},sn.BM&&sn.BM[i]||{});r.__rep=true;r.__nid='m'+i;coopSetRep(r,f2,now);});}
+ // ambushes and gates follow the host
+ coopApplyDyn(sn);
  // the boss fight starts for everyone when it starts for the host
  COOP.hostBoss=!!sn.bs;if(sn.bs&&!G.bossStarted&&G.L.arenaX){const A=G.L.arenaX*TILE;const p=G.player;if(p&&p.x<A+170){p.x=A+240;p.y=Math.min(p.y,11*TILE-p.h);p.vx=p.vy=0;}}
  // enemy shots and traps: update the ones we have, add new ones, drop finished ones (no flicker)
@@ -307,9 +310,11 @@ function coopOnFx(sl,d){const g=COOP.ghosts[sl];if(!(g instanceof Player)||g.mod
    // a friend can't walk into the boss arena before the host starts the fight
    if(COOP.role==='guest'&&!COOP.hostBoss&&G.L&&G.L.arenaX&&!G.bossStarted){const A=G.L.arenaX*TILE;const p=G.player;if(p.x>A+150){p.x=A+150;p.vx=Math.min(0,p.vx);if(!(COOP.waitT>0)){toast('Wait for the host to start the fight','#ffd23a');COOP.waitT=180;}}}
    if(COOP.waitT>0)COOP.waitT--;}
+  const cam0=G.cam?G.cam.x:0;
   const r=_up.apply(this,arguments);
   if(G.state!=='play'||!G.player)return r;
   for(const g of coopGhostsHere())try{g.update();}catch(e){}
+  if(COOP.shareCam)coopShareCam(cam0);
   coopCheckCk();
   if(COOP.role==='host'){// boss health x1.5
    const b=G.boss;if(b&&!b.__coopHp&&G.bossStarted){b.__coopHp=true;if(b.members)for(const m of b.members){m.hp*=1.5;m.maxHp=(m.maxHp||m.hp/1.5)*1.5;}else{b.hp*=1.5;b.maxHp*=1.5;}}
@@ -396,13 +401,15 @@ function pcDrawCoop(X,Y,Wd,Hd){pcRect(X,Y,Wd,Hd,'#15151c');pcText('Co-op',X+28,Y
   pcText((COOP.typed||'')+((COOP.blink=(COOP.blink||0)+1)%60<30?'_':''),X+48,Y+166,40,'#fff','left','800');
   pcButton(X+28,Y+220,150,40,'Join',()=>coopJoin(COOP.typed),{bold:true});pcButton(X+190,Y+220,150,40,'Back',()=>{COOP.joinMode=false;});
   if(COOP.err)pcText(COOP.err,X+28,Y+290,14,'#ff8a8a','left','600');}
- else{pcButton(X+28,Y+110,300,52,'Host — 2 players',()=>coopHost(2),{bold:true,size:16});pcButton(X+28,Y+174,300,52,'Host — 4 players',()=>coopHost(4),{bold:true,size:16});
-  pcText('4 players can lag on slow internet.',X+346,Y+200,13,'#ffd23a','left','600');
-  pcButton(X+28,Y+238,300,52,'Join with a code',()=>{COOP.joinMode=true;COOP.typed='';COOP.err='';},{bold:true,size:16});
-  pcButton(X+28,Y+318,300,40,'Friendly fire: '+(ff?'On':'Off'),()=>{G.save.set.coopFF=ff?'off':'on';saveGame();});
+ else{pcText('ONLINE',X+28,Y+98,12,'#7ac0ff','left','800');
+  pcButton(X+28,Y+110,200,48,'Host — 2',()=>coopHost(2),{bold:true,size:16});pcButton(X+238,Y+110,200,48,'Host — 3',()=>coopHost(3),{bold:true,size:16});pcButton(X+448,Y+110,200,48,'Host — 4',()=>coopHost(4),{bold:true,size:16});
+  pcText('3 or 4 players can lag on slow internet.',X+664,Y+134,13,'#ffd23a','left','600');
+  pcButton(X+28,Y+168,300,48,'Join with a code',()=>{COOP.joinMode=true;COOP.typed='';COOP.err='';},{bold:true,size:16});
+  pcButton(X+28,Y+226,300,40,'Friendly fire: '+(ff?'On':'Off'),()=>{G.save.set.coopFF=ff?'off':'on';saveGame();});
+  if(typeof pcDrawInkSyncButtons==='function')pcDrawInkSyncButtons(X,Y,Wd,Hd);
   if(COOP.err)pcText(COOP.err,X+28,Y+384,14,'#ff8a8a','left','600');
   const ls=['• Everyone plays on their own screen with their own HUD. The host runs the enemies.','• Tag only swaps to a character nobody else is playing. Bosses have 1.5x health.',
-   '• Fell? A partner stands on you and HOLDS Heal (uses all their ink): you come back with 3 health.','• Or they press Up to carry you on their back, or you come back at the next checkpoint.','• Progress saves to the host. Friendly fire hurts both ways.'];
+   '• Fell? A partner stands on you and HOLDS Heal (uses all their ink): you come back with 3 health.','• Or they press Up to carry you on their back, or you come back at the next checkpoint.','• B key / Back button: switch between your own camera and one that fits everyone.'];
   ls.forEach((s,i)=>pcText(s,X+28,Y+Hd-150+i*24,13,'#c4c4d4','left','400'));}}
 {const _si=settingsItems;settingsItems=function(){const s=G.save.set,out=_si();const v=()=>s.coopFF==='on'?'On':'Off';
   const cyc=()=>{s.coopFF=s.coopFF==='on'?'off':'on';saveGame();};
@@ -418,3 +425,35 @@ function coopNum(x,y,n,col,hurt){if(!isFinite(x)||!isFinite(y))return;COOP_NUMS.
   for(const d of COOP_NUMS){d.t++;const k=d.t/50;const y=d.y-28*Math.sqrt(k);const a=Math.min(1,(1-k)*2.5);if(a<=0)continue;const sz=(d.hurt?30:24)*(d.t<6?1+(6-d.t)*0.08:1);
    ctx.globalAlpha=a;ctx.font=`900 ${sz}px ${FONT}`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=5;ctx.strokeStyle='rgba(0,0,0,0.85)';ctx.strokeText(d.n,d.x,y);ctx.fillStyle=d.col;ctx.fillText(d.n,d.x,y);}
   ctx.restore();for(let i=COOP_NUMS.length-1;i>=0;i--)if(COOP_NUMS[i].t>50)COOP_NUMS.splice(i,1);return r;};}
+
+// ---------- ambushes and breakable gates are the host's; everyone gets pulled in ----------
+function coopApplyDyn(sn){const L=G.L,p=G.player;if(!L)return;
+ if(sn.WV&&L.waves)sn.WV.forEach(([st,i],k)=>{const w=L.waves[k];if(!w)return;
+  if(st==='active'&&w.state!=='active'){w.state='active';w.i=i;setWaveWalls(L,w,1);SFX.roar&&SFX.roar();shake(6);G.banner2={text:'AMBUSH!',t:0};}
+  if(st==='active'&&p&&!p.down&&(p.cx<w.x0*TILE+30||p.cx>w.x1*TILE-30)){p.x=(w.x0+4)*TILE;p.y=Math.min(p.y,10*TILE);p.vx=p.vy=0;burst(p.cx,p.cy,'#fff',14,6,'spark',3,14);}
+  if(st==='done'&&w.state!=='done'){w.state='done';setWaveWalls(L,w,0);if(p)p.ink=9;SFX.bell&&SFX.bell();G.banner2={text:'CLEARED!',t:0};}
+  if(st==='active')w.i=i;});
+ if(sn.GB&&L.gates)sn.GB.forEach((b,k)=>{const g=L.gates[k];if(b&&g&&!g.broken){g.broken=true;for(let r=0;r<g.top;r++)L.grid[r][g.c]=0;SFX.heavy&&SFX.heavy();}});}
+{const _ud=updDyn;updDyn=function(){const L=G.L;if(!L||!coopActive())return _ud.apply(this,arguments);
+  if(COOP.role==='guest'){const wv=L.waves;L.waves=[];try{return _ud.apply(this,arguments);}finally{L.waves=wv;}}
+  // host: run it for each player too, so anyone can start an ambush or break a gate
+  const r=_ud.apply(this,arguments);const gp=G.player;
+  for(const g of coopGhostsHere()){if(!coopUp(g))continue;G.player=g;const ink=g.ink;try{_ud.apply(this,arguments);}catch(e){}finally{G.player=gp;g.ink=ink;}}
+  // a new ambush pulls the host in too
+  if(L.waves)for(const w of L.waves){if(w.state==='active'&&gp&&!gp.down&&(gp.cx<w.x0*TILE+30||gp.cx>w.x1*TILE-30)){gp.x=(w.x0+4)*TILE;gp.y=Math.min(gp.y,10*TILE);gp.vx=gp.vy=0;}}
+  return r;};}
+
+// ---------- beating a chapter together counts for everyone who hasn't beaten it ----------
+{const _cd=chapterDone;chapterDone=function(ci){const i=ci==null?G.chIdx:ci;if(COOP.role==='host'&&COOP.players.length)coopBroadcast({t:'beat',ci:i});return _cd.apply(this,arguments);};}
+function coopGuestBeat(i){try{const k=saveKey(CUR_MODE);const disk=JSON.parse(localStorage.getItem(k)||'null');if(!disk||!disk.unlocked)return;
+  const before=disk.unlocked|0;disk.unlocked=Math.max(disk.unlocked,Math.min(NCH,i+2));if(i===NCH-1)disk.beaten=true;disk.coopBeat=(disk.coopBeat|0)+1;
+  localStorage.setItem(k,JSON.stringify(disk));const b=JSON.parse(localStorage.getItem(COOP_BAK)||'null');if(b&&b.mode===CUR_MODE){const bs=JSON.parse(b.save||'null');if(bs){bs.unlocked=Math.max(bs.unlocked|0,disk.unlocked);if(disk.beaten)bs.beaten=true;b.save=JSON.stringify(bs);localStorage.setItem(COOP_BAK,JSON.stringify(b));}}
+  if(disk.unlocked>before)toast('Chapter beaten with the host: it counts for your save too!','#8f8');}catch(e){}}
+// ---------- camera: your own, or one that fits everyone (B key / Back-View button on a pad) ----------
+function coopShareCam(cam0){const all=coopAll();if(all.length<2)return;const c=G.cam,L=G.L;if(!L)return;const xs=all.map(q=>q.cx);const mn=Math.min(...xs),mx=Math.max(...xs),span=mx-mn;
+ const ZMIN=0.62;const fitZ=clamp((W-280)/Math.max(1,span),ZMIN,1);c.__cz=lerp(c.__cz||1,fitZ,0.08);c.z=Math.min(c.z,c.__cz);
+ if(!G.bossStarted){const z=c.z||1,mid=(mn+mx)/2,Lw=L.w*TILE;const lo=W/(2*z)-W/2,hi=Lw-W/(2*z)-W/2;const tx=clamp(mid-W/2,Math.min(lo,hi),Math.max(lo,hi));c.x=cam0+(tx-cam0)*0.12;}}
+addEventListener('keydown',e=>{if(e.code==='KeyB'&&!e.repeat&&coopActive()&&G.state==='play')coopToggleCam();});
+function coopToggleCam(){COOP.shareCam=!COOP.shareCam;toast(COOP.shareCam?'Shared camera: fits everyone':'Your own camera','#7ac0ff');SFX.select&&SFX.select();}
+{const _pi=pollInput;pollInput=function(){_pi.apply(this,arguments);if(!coopActive()||G.state!=='play')return;let b=false;try{for(const pd of navigator.getGamepads?navigator.getGamepads():[])if(pd&&pd.buttons[8]&&pd.buttons[8].pressed)b=true;}catch(e){}
+  if(b&&!COOP.camPad)coopToggleCam();COOP.camPad=b;};}
