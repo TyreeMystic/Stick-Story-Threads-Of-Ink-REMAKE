@@ -31,11 +31,11 @@ function logoSwash(c,X0,X1,yb,t,se){if(se<=0)return;const x0=X0-40,x1=X0-40+(X1-
 // 3D extruded wordmark (icy-electric STICK, molten-gold STORY) on an ink-splash emblem,
 // the part name on a folded ribbon, Blue and Yellow standing on the flat tops of the two T's.
 const NL={c:null,x:null,w:null,wx:null,t0:null,last:0,mo:{}};
-function nlInit(){if(NL.c)return;NL.c=document.createElement('canvas');NL.c.width=1000;NL.c.height=540;NL.x=NL.c.getContext('2d');NL.w=document.createElement('canvas');NL.w.width=1000;NL.w.height=540;NL.wx=NL.w.getContext('2d');}
+function nlInit(){if(NL.c)return;NL.c=document.createElement('canvas');NL.c.width=1800;NL.c.height=1100;NL.x=NL.c.getContext('2d');NL.w=document.createElement('canvas');NL.w.width=1800;NL.w.height=1100;NL.wx=NL.w.getContext('2d');}
 const NL_FONTS={game:()=>`900 SIZEpx ${FONT}`,anton:()=>"400 SIZEpx LogoAnton",archivo:()=>"400 SIZEpx LogoArchivo",mont:()=>"italic 900 SIZEpx LogoMontItalic",bitter:()=>"900 SIZEpx LogoBitter"};
 function nlFont(size){const k=NL.fontKey||G.save.set.logoFont||'game';return (NL_FONTS[k]||NL_FONTS.game)().replace('SIZE',Math.round(size*({anton:1.12,archivo:0.86,mont:0.92,bitter:0.95}[NL.fontKey||G.save.set.logoFont]||1)));}
 function nlWord(c,word,x0,base,size,top,bot,ext,extCol,lt,delay,t,fx){// returns letter boxes
- const W2=NL.wx;W2.setTransform(1,0,0,1,0,0);W2.clearRect(0,0,1000,540);W2.font=nlFont(size);W2.textBaseline='alphabetic';W2.lineJoin='round';
+ const W2=NL.wx;W2.setTransform(1,0,0,1,0,0);W2.clearRect(0,0,1800,1100);W2.setTransform(1,0,0,1,400,280);W2.font=nlFont(size);W2.textBaseline='alphabetic';W2.lineJoin='round';
  const out=[];let x=x0;const cap=W2.measureText('T').actualBoundingBoxAscent||size*0.72;
  for(let i=0;i<word.length;i++){const ch=word[i],w=W2.measureText(ch).width;
   const k=clamp((lt-delay-i*5)/14,0,1),e=k<1?1-Math.pow(1-k,3):1,bounce=k<1?0:Math.max(0,Math.sin((lt-delay-i*5-14)*0.45))*Math.max(0,1-(lt-delay-i*5-14)/20)*8;
@@ -49,16 +49,16 @@ function nlWord(c,word,x0,base,size,top,bot,ext,extCol,lt,delay,t,fx){// returns
   W2.restore();}
  // glossy shine band and a moving glint, only on the letter faces
  W2.save();W2.globalCompositeOperation='source-atop';const by=base-size*0.62;const sh=W2.createLinearGradient(0,by-size*0.1,0,by+size*0.18);sh.addColorStop(0,'rgba(255,255,255,0)');sh.addColorStop(0.5,'rgba(255,255,255,0.38)');sh.addColorStop(1,'rgba(255,255,255,0)');W2.fillStyle=sh;W2.fillRect(0,by-size*0.1,1000,size*0.28);
- const gx=((t*4+size*3)%1600)-300;const gg=W2.createLinearGradient(gx-60,0,gx+60,0);gg.addColorStop(0,'rgba(255,255,255,0)');gg.addColorStop(0.5,'rgba(255,255,255,0.55)');gg.addColorStop(1,'rgba(255,255,255,0)');W2.fillStyle=gg;W2.transform(1,0,-0.4,1,0,0);W2.fillRect(gx-60,0,120,540);W2.restore();
- c.drawImage(NL.w,0,0);return out;}
+ const gx=((t*4+size*3)%1600)-300;const gg=W2.createLinearGradient(gx-60,0,gx+60,0);gg.addColorStop(0,'rgba(255,255,255,0)');gg.addColorStop(0.5,'rgba(255,255,255,0.55)');gg.addColorStop(1,'rgba(255,255,255,0)');W2.fillStyle=gg;W2.transform(1,0,-0.4,1,0,0);W2.fillRect(gx-60,-280,120,1100);W2.restore();
+ c.save();c.setTransform(1,0,0,1,0,0);c.drawImage(NL.w,0,0);c.restore();return out;}
 const NL_DRIPS=[];
 function nlEdge(i,n,t,spread){const a=i/n*TAU;let r=205+hash(i*13)*30+(i%9===0?40*hash(i):0);r+=Math.sin(t*0.02+i*0.7)*3;const sag=Math.max(0,Math.sin(a))*(10+6*Math.sin(t*0.01+i));return [Math.cos(a)*r*1.55*spread,(Math.sin(a)*r*0.78+sag)*spread];}
 function nlEmblem(c,t,col,lt){const n=72;const k=clamp(lt/26,0,1),spread=k<1?1-Math.pow(1-k,3)*1+Math.sin(k*Math.PI)*0.12:1;const wet=clamp(1-(lt-26)/120,0,1);
  c.save();c.translate(500,272);
  // the sun behind it, once the ink is there
  const sun=clamp((lt-30)/45,0,1);c.globalAlpha=sun;
- const sg=c.createRadialGradient(0,-30,20,0,-30,520);sg.addColorStop(0,'rgba(255,244,214,0.55)');sg.addColorStop(0.35,hexA(col,0.22));sg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=sg;c.fillRect(-520,-320,1040,640);
- c.save();c.globalCompositeOperation='lighter';for(let i=0;i<16;i++){const a=i/16*TAU+t*0.0018,w=0.05+0.04*Math.sin(t*0.01+i);const g=c.createRadialGradient(0,0,180,0,0,520);g.addColorStop(0,'rgba(255,240,200,0.28)');g.addColorStop(1,'rgba(255,240,200,0)');c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.arc(0,0,520,a,a+w);c.closePath();c.fill();}c.restore();c.globalAlpha=1;
+ const sg=c.createRadialGradient(0,-30,20,0,-30,620);sg.addColorStop(0,'rgba(255,244,214,0.5)');sg.addColorStop(0.3,hexA(col,0.2));sg.addColorStop(0.65,hexA(col,0.06));sg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=sg;c.fillRect(-700,-560,1400,1100);
+ c.save();c.globalCompositeOperation='lighter';for(let i=0;i<16;i++){const a=i/16*TAU+t*0.0018,w=0.05+0.04*Math.sin(t*0.01+i);const g=c.createRadialGradient(0,0,180,0,0,620);g.addColorStop(0,'rgba(255,240,200,0.28)');g.addColorStop(0.6,'rgba(255,240,200,0.08)');g.addColorStop(1,'rgba(255,240,200,0)');c.fillStyle=g;c.beginPath();c.moveTo(0,0);c.arc(0,0,620,a,a+w);c.closePath();c.fill();}c.restore();c.globalAlpha=1;
  if(spread<=0.01){c.restore();return;}
  // the ink itself
  const path=()=>{c.beginPath();for(let i=0;i<=n;i++){const [x,y]=nlEdge(i%n,n,t,spread);c[i?'lineTo':'moveTo'](x,y);}c.closePath();};
@@ -71,7 +71,7 @@ function nlEmblem(c,t,col,lt){const n=72;const k=clamp(lt/26,0,1),spread=k<1?1-M
  c.fillStyle='rgba(5,7,18,0.86)';for(let i=0;i<22;i++){const land=8+hash(i*11)*14;if(lt<land)continue;const a=hash(i*5)*TAU,r=250+hash(i*3)*90,x=Math.cos(a)*r*1.5,y=Math.sin(a)*r*0.75,rad=3+hash(i*7)*9;
   const pop=Math.min(1,(lt-land)/4),sq=pop<1?1+(1-pop)*0.6:1;c.beginPath();c.ellipse(x,y,rad*pop*sq,rad*pop/sq,0,0,TAU);c.fill();
   // each blob slowly runs downward
-  const run=Math.min(rad*4+14,Math.max(0,lt-land-10)*0.12*(0.5+hash(i*17)));if(run>0){const w=rad*0.55;c.beginPath();c.moveTo(x-w,y);c.lineTo(x-w*0.6,y+run);c.arc(x,y+run,w*0.6,Math.PI,0,true);c.lineTo(x+w,y);c.fill();}}
+  const run=Math.min(rad*1.6+5,Math.max(0,lt-land-10)*0.06*(0.5+hash(i*17)));if(run>0){const w=rad*0.6;c.beginPath();c.moveTo(x-w,y);c.quadraticCurveTo(x-w*0.3,y+run*0.6,x,y+run+w*0.5);c.quadraticCurveTo(x+w*0.3,y+run*0.6,x+w,y);c.fill();}}
  // melting: drips stretch off the bottom edge and fall
  if(lt>40){if(NL_DRIPS.length<7&&Math.random()<0.02){const i=Math.floor(n*0.12+Math.random()*n*0.26);NL_DRIPS.push({i,len:0,sp:0.18+Math.random()*0.25,w:4+Math.random()*5,fall:-1});}
   for(const d of NL_DRIPS){const [x,y]=nlEdge(d.i,n,t,spread);if(d.fall<0){d.len+=d.sp;if(d.len>30+d.w*4)d.fall=0;}else d.fall+=1;
@@ -80,19 +80,34 @@ function nlEmblem(c,t,col,lt){const n=72;const k=clamp(lt/26,0,1),spread=k<1?1-M
   for(let q=NL_DRIPS.length-1;q>=0;q--)if(NL_DRIPS[q].fall>60)NL_DRIPS.splice(q,1);}
  c.restore();}
 function nlRibbon(c,text,cx,cy,col,lt,t){const k=clamp((lt-60)/24,0,1);if(k<=0)return;const e=1-Math.pow(1-k,3);const hw=330*e,h=56;
+ // the banner ripples in the wind: a wave runs along it (the ends move most), the words ride the cloth
+ const ph=t*0.05,amp=4.5*Math.min(1,(lt-60)/40);
+ const arch=x=>-8*(1-(x/Math.max(1,hw))**2);
+ const wv=x=>amp*Math.sin(x/Math.max(1,hw)*3.2-ph)*(0.4+0.6*Math.abs(x/Math.max(1,hw)));
+ const Y=x=>arch(x)+wv(x),slope=x=>(Y(x+2)-Y(x-2))/4;
  c.save();c.translate(cx,cy);
  const dk=shade(col,-0.45),dd=shade(col,-0.65);
- for(const s of [-1,1]){c.fillStyle=dk;c.beginPath();c.moveTo(s*(hw-20),-h/2+14);c.lineTo(s*(hw+50),-h/2+14);c.lineTo(s*(hw+28),h/2-6+14-h/4);c.lineTo(s*(hw+50),h/2+14);c.lineTo(s*(hw-20),h/2+14);c.closePath();c.fill();c.strokeStyle='#04050d';c.lineWidth=4;c.stroke();
-  c.fillStyle=dd;c.beginPath();c.moveTo(s*(hw-20),h/2+14);c.lineTo(s*hw,h/2);c.lineTo(s*hw,h/2+14);c.closePath();c.fill();}
+ for(const s of [-1,1]){const o=Y(s*hw);c.save();c.translate(0,o-arch(s*hw));
+  c.fillStyle=dk;c.beginPath();c.moveTo(s*(hw-20),-h/2+14);c.lineTo(s*(hw+50),-h/2+14+wv(s*(hw+50))*0.6);c.lineTo(s*(hw+28),h/2-6+14-h/4);c.lineTo(s*(hw+50),h/2+14+wv(s*(hw+50))*0.6);c.lineTo(s*(hw-20),h/2+14);c.closePath();c.fill();c.strokeStyle='#04050d';c.lineWidth=4;c.stroke();
+  c.fillStyle=dd;c.beginPath();c.moveTo(s*(hw-20),h/2+14);c.lineTo(s*hw,h/2);c.lineTo(s*hw,h/2+14);c.closePath();c.fill();c.restore();}
+ const N=48,xs=[];for(let i=0;i<=N;i++)xs.push(-hw+2*hw*i/N);
  const g=c.createLinearGradient(0,-h/2,0,h/2);g.addColorStop(0,shade(col,0.25));g.addColorStop(0.5,col);g.addColorStop(1,dk);c.fillStyle=g;
- c.beginPath();c.moveTo(-hw,-h/2);c.quadraticCurveTo(0,-h/2-16,hw,-h/2);c.lineTo(hw,h/2);c.quadraticCurveTo(0,h/2-16,-hw,h/2);c.closePath();c.fill();c.strokeStyle='#04050d';c.lineWidth=5;c.stroke();
- c.strokeStyle='rgba(255,255,255,0.35)';c.lineWidth=2;c.setLineDash([10,8]);c.beginPath();c.moveTo(-hw+12,-h/2+8);c.quadraticCurveTo(0,-h/2-8,hw-12,-h/2+8);c.stroke();c.beginPath();c.moveTo(-hw+12,h/2-8);c.quadraticCurveTo(0,h/2-24,hw-12,h/2-8);c.stroke();c.setLineDash([]);
+ c.beginPath();xs.forEach((x,i)=>{i?c.lineTo(x,-h/2+Y(x)):c.moveTo(x,-h/2+Y(x));});for(let i=N;i>=0;i--)c.lineTo(xs[i],h/2+Y(xs[i]));c.closePath();c.fill();
+ // folds: light where the cloth faces up, shade where it turns away
+ for(let i=0;i<N;i++){const x0=xs[i],x1=xs[i+1],sl=slope((x0+x1)/2);
+  c.fillStyle=sl<0?`rgba(255,255,255,${Math.min(0.22,-sl*0.9)})`:`rgba(0,0,0,${Math.min(0.28,sl*1.1)})`;
+  c.beginPath();c.moveTo(x0,-h/2+Y(x0));c.lineTo(x1,-h/2+Y(x1));c.lineTo(x1,h/2+Y(x1));c.lineTo(x0,h/2+Y(x0));c.closePath();c.fill();}
+ c.beginPath();xs.forEach((x,i)=>{i?c.lineTo(x,-h/2+Y(x)):c.moveTo(x,-h/2+Y(x));});for(let i=N;i>=0;i--)c.lineTo(xs[i],h/2+Y(xs[i]));c.closePath();c.strokeStyle='#04050d';c.lineWidth=5;c.stroke();
+ c.strokeStyle='rgba(255,255,255,0.35)';c.lineWidth=2;c.setLineDash([10,8]);
+ for(const off of [-h/2+8,h/2-8]){c.beginPath();xs.forEach((x,i)=>{if(Math.abs(x)>hw-12)return;const y=off+Y(x);c.lineTo(x,y);});c.stroke();}c.setLineDash([]);
  if(k>=1){let fs=40;c.font=nlFont(fs);while(c.measureText(text).width+text.length*4>hw*2-60&&fs>20){fs-=2;c.font=nlFont(fs);}
   c.textAlign='center';c.textBaseline='middle';const sp=Math.min(8,(hw*2-80-c.measureText(text).width)/text.length);let tw=c.measureText(text).width+sp*(text.length-1);let x=-tw/2;
-  for(let i=0;i<text.length;i++){const ch=text[i],w=c.measureText(ch).width,y=-8+Math.sin((x/(hw*2))*Math.PI)*-7;c.lineWidth=7;c.strokeStyle='#04050d';c.strokeText(ch,x+w/2,y);c.fillStyle='#fff';c.fillText(ch,x+w/2,y);x+=w+sp;}}
+  for(let i=0;i<text.length;i++){const ch=text[i],w=c.measureText(ch).width,mx=x+w/2,y=Y(mx)+1,r=Math.atan(slope(mx));
+   c.save();c.translate(mx,y);c.rotate(r);c.lineWidth=7;c.strokeStyle='#04050d';c.strokeText(ch,0,0);
+   const lit=clamp(-slope(mx)*3,-1,1);c.fillStyle=lit>0?`rgb(255,255,255)`:`rgb(${Math.round(255+lit*45)},${Math.round(255+lit*45)},${Math.round(255+lit*35)})`;c.fillText(ch,0,0);c.restore();x+=w+sp;}}
  c.restore();}
 function nlStand(c,L,col,pose,facing,jump,key,acc,rot,dx){if(!L||L.a<1)return;const fx=L.x+L.w/2+(dx||0),fy=L.top-2-(jump||0);withCtx(c,()=>{ctx.save();if(rot){ctx.translate(fx,fy-30);ctx.rotate(rot*facing);ctx.translate(-fx,-(fy-30));}const r=drawStick({x:fx,y:fy,pose,facing,color:col,scale:1.15,jitter:0.15,outline:'#02040c',outlineW:4});ctx.restore();try{acc(r);}catch(e){}});}
-function newLogo(cx,cy,sc,t,a){nlInit();if(NL.t0==null||t<NL.last)NL.t0=t;NL.last=t;const lt=t-NL.t0;const c=NL.x;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,1000,540);c.lineJoin='round';
+function newLogo(cx,cy,sc,t,a){nlInit();if(NL.t0==null||t<NL.last)NL.t0=t;NL.last=t;const lt=t-NL.t0;const c=NL.x;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,1800,1100);c.setTransform(1,0,0,1,400,280);c.lineJoin='round';
  const P=logoPart(),col=P.col||'#f7d21a';
  nlEmblem(c,t,col,lt);
  const A=nlAnim(lt);{const B=nlBlue(lt,t),Y=nlYellow(lt,t);A.stomp=B.stomp||0;A.stompY=Y.stomp||0;A.flash=B.bolt||0;}
@@ -111,7 +126,7 @@ nlYellowClimb(c,lt,t);
   nlStand(c,S1[1],'#1e9bff',B.pose,1,B.y,'b',r=>{accScarf(NL.mo.b||(NL.mo.b={}),r,1,'#7fd0ff',4,true,1.15);if(!B.air)logoSpark(r,t);if(B.bolt>0)nlSkyBolt(c,r,B.bolt,t);},B.rot,B.dx);
   if(!Y.climb)nlStand(c,S2[1],'#f7d21a',Y.pose,-1,Y.y,'y',r=>{accHeadband(NL.mo.y||(NL.mo.y={}),r,-1,'#1c2d8f',5,1.15);},Y.rot,Y.dx);}
  if(lt>44&&lt<50){c.save();c.globalCompositeOperation='source-atop';c.fillStyle=`rgba(255,255,255,${(50-lt)/6})`;c.fillRect(0,0,1000,540);c.restore();}
- const s=sc*1.05;ctx.save();ctx.globalAlpha*=a;ctx.translate(0,Math.sin(t*0.04)*3);ctx.drawImage(NL.c,cx-500*s,cy-270*s,1000*s,540*s);ctx.restore();}
+ const s=sc*1.05;ctx.save();ctx.globalAlpha*=a;ctx.translate(0,Math.sin(t*0.04)*3);ctx.drawImage(NL.c,cx-900*s,cy-550*s,1800*s,1100*s);ctx.restore();}
 // the boss cutscene names too: never "Gold"
 try{if(CAST.gold1)CAST.gold1.name='Future Yellow';if(CAST.gold2)CAST.gold2.name='Future Yellow, Fallen';}catch(e){}
 
