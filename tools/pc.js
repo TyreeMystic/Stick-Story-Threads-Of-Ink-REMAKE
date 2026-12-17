@@ -37,17 +37,19 @@ function pcIcon(kind,x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s/48,s/48);c
  else if(kind==='messages'){ctx.fillStyle='#2ab04a';ctx.beginPath();ctx.roundRect?ctx.roundRect(4,6,40,30,10):ctx.rect(4,6,40,30);ctx.fill();ctx.beginPath();ctx.moveTo(12,34);ctx.lineTo(8,44);ctx.lineTo(22,35);ctx.fill();ctx.fillStyle='#fff';for(let i=0;i<3;i++)circ(15+i*9,21,3.2,true);
   const u=pcUnread();if(u){ctx.fillStyle='#e8141c';circ(40,8,9,true);ctx.fillStyle='#fff';ctx.font='900 12px '+PCF;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(String(Math.min(9,u)),40,8.5);}}
  else if(kind==='dash'){ctx.fillStyle='#1a1a2a';ctx.fillRect(2,6,44,36);ctx.fillStyle='#f7a24a';ctx.fillRect(2,32,44,10);stroke('#f7d21a',3.5);circ(18,15,4);line(18,19,18,28);line(18,28,13,34);line(18,28,24,32);line(18,22,26,19);line(18,22,11,25);ctx.fillStyle='#111';ctx.beginPath();ctx.ellipse(36,32,7,5,0,Math.PI,0);ctx.fill();}
+ else if(kind==='news'){ctx.fillStyle='#f4f0e4';ctx.fillRect(4,8,40,32);ctx.fillStyle='#111';ctx.fillRect(8,12,32,6);ctx.fillStyle='#777';for(let i=0;i<3;i++)ctx.fillRect(8,22+i*5,15,2.5);ctx.fillStyle='#111';ctx.beginPath();ctx.ellipse(33,29,7,6,0,0,TAU);ctx.fill();stroke('#333',2);ctx.strokeRect(4,8,40,32);}
+ else if(kind==='patch'){ctx.fillStyle='#2a3f8a';ctx.fillRect(6,6,36,36);ctx.fillStyle='#fff';ctx.font='900 13px '+PCF;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('v'+String(typeof PC_PATCHNOTES!=='undefined'&&PC_PATCHNOTES[0]?PC_PATCHNOTES[0][0]:'').split('.')[0],24,19);ctx.fillStyle='#7ac0ff';ctx.fillRect(12,28,24,3);ctx.fillRect(12,34,16,3);}
  else if(kind==='index'){ctx.fillStyle='#1c2d8f';ctx.fillRect(8,6,32,38);ctx.fillStyle='#f4ead4';ctx.fillRect(12,10,24,30);stroke('#1c2d8f',2);for(let i=0;i<4;i++)line(15,15+i*6,33,15+i*6);stroke('#f7d21a',4);circ(34,32,7);line(39,37,45,43);}
  else if(kind==='start'){ctx.fillStyle='#f7d21a';ctx.beginPath();ctx.moveTo(24,4);ctx.lineTo(44,24);ctx.lineTo(24,44);ctx.lineTo(4,24);ctx.closePath();ctx.fill();ctx.fillStyle='#1c2d8f';ctx.beginPath();ctx.moveTo(24,14);ctx.lineTo(34,24);ctx.lineTo(24,34);ctx.lineTo(14,24);ctx.closePath();ctx.fill();}
  else if(kind==='power'){stroke('#c33',4);ctx.beginPath();ctx.arc(24,26,14,-1.1,4.25);ctx.stroke();line(24,6,24,24);}
  ctx.restore();}
-const PC_APPS0=[['lore','Lore'],['notepad','Notepad'],['paint','Paint'],['gallery','Gallery'],['messages','Messages'],['dash','Ink Dash'],['index','Index']];
+const PC_APPS0=[['lore','Lore'],['notepad','Notepad'],['paint','Paint'],['gallery','Gallery'],['messages','Messages'],['news','Ink News'],['dash','Ink Dash'],['patch','Patch Notes'],['index','Index']];
 let PC_APPS=PC_APPS0;
 function pcApps(){return PC_APPS0.filter(a=>a[0]!=='index'||(G.hub&&G.hub.room&&/workshop/.test(G.hub.room)));}
 // ---- open / close ----
 function pcOpen(){const h=G.hub;if(!h)return;h.pc={t:0,boot:70};PC.app=null;PC.start=false;PC.cx=W/2;PC.cy=H/2;PC.keys=[];PC.mouseClick=false;PC.lore.data=null;SFX.select();}
 function pcClose(){const h=G.hub;if(!h)return;pcSaveNote();h.pc=null;PC.app=null;Input.prev=Object.assign({},Input.held);SFX.select&&SFX.select();}
-function pcLaunch(app){if(app==='dash')PC.dash=null;if(app==='messages')PC.msg={sel:null};if(app==='index'){const h=G.hub;pcSaveNote();h.pc=null;PC.app=null;h.idx={tab:0,sel:0,t:0};h.pcBack=true;SFX.select();return;}PC.app=app;PC.start=false;if(app==='lore')PC.lore.data=pcLore();if(app==='paint')pcPaintInit();if(app==='notepad'){pcNotes();}SFX.select();}
+function pcLaunch(app){if(app==='news')PC.news={sel:0,scroll:0};if(app==='patch')PC.patch={scroll:0};if(app==='dash')PC.dash=null;if(app==='messages')PC.msg={sel:null};if(app==='index'){const h=G.hub;pcSaveNote();h.pc=null;PC.app=null;h.idx={tab:0,sel:0,t:0};h.pcBack=true;SFX.select();return;}PC.app=app;PC.start=false;if(app==='lore')PC.lore.data=pcLore();if(app==='paint')pcPaintInit();if(app==='notepad'){pcNotes();}SFX.select();}
 // ===================== LORE =====================
 function pcCapOf(i){for(const nm of CH_CUTS[i]||[]){const sc=S[nm];if(!Array.isArray(sc))continue;for(const st of sc)if(st[0]==='cap'){const c=[st[1],st[2]].filter(x=>typeof x==='string'&&x&&!/^chapter\b/i.test(x)&&!/^\d/.test(x));if(c.length)return c[0].replace(/^.*—\s*/,'');}}return null;}
 const PC_PLACE={night:'The City at Night',sky:'The Rooftops',hall:'The Training Hall',thunder:'Thunder Peak',lava:'The Ember Wastes',void:'The Void',sketch:'The Sketchbook',neon:'Neon District',margin:'The Margin',erase:'The Erased Lands',ash:'The Ash Kingdom',grave:'The Graveyard',clock:'The Clockwork Tower',gold:'The Golden Halls',storm:'The Stormlands',blood:'The Red Fields',bone:'The Bone Wastes',rainy:'The Rainy City',ruin:'The Ruins',shadow:'The Shadow Realm',desert:'The Desert',escort:'The Rooftop Chase',downtown:'Downtown'};
@@ -201,7 +203,7 @@ function pcDraw(){const h=G.hub,st=h.pc;PC.btns=[];PC_APPS=pcApps();ctx.save();
   for(let i=0;i<5;i++){ctx.globalAlpha=0.3+0.7*((Math.floor(G.t/6)-i)%5===0?1:0.2);ctx.fillStyle='#fff';circ(W/2-40+i*20,H/2+80,4,true);}ctx.restore();return;}
  pcWallpaper();
  // desktop icons
- PC_APPS.forEach(([k,nm],i)=>{const x=28+Math.floor(i/5)*104,y=28+(i%5)*104;const hv=pcBtn(x-8,y-6,96,96,()=>pcLaunch(k));if(hv){ctx.fillStyle='rgba(255,255,255,0.18)';ctx.fillRect(x-8,y-6,96,96);ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.strokeRect(x-8,y-6,96,96);}
+ PC_APPS.forEach(([k,nm],i)=>{const x=28+Math.floor(i/6)*104,y=22+(i%6)*100;const hv=pcBtn(x-8,y-6,96,96,()=>pcLaunch(k));if(hv){ctx.fillStyle='rgba(255,255,255,0.18)';ctx.fillRect(x-8,y-6,96,96);ctx.strokeStyle='rgba(255,255,255,0.4)';ctx.strokeRect(x-8,y-6,96,96);}
   pcIcon(k,x+16,y,48);ctx.save();ctx.shadowColor='#000';ctx.shadowBlur=4;pcText(nm,x+40,y+68,14,'#fff','center','600');ctx.restore();});
  // hint
  if(!PC.app){ctx.save();ctx.globalAlpha=0.85;pcRect(W-360,24,336,58,'rgba(10,14,30,0.75)');pcText('Click an app. Esc or the power button',W-192,44,13,'#fff','center');pcText('in Start closes the PC.',W-192,64,13,'#fff','center');ctx.restore();}
@@ -212,7 +214,7 @@ function pcDraw(){const h=G.hub,st=h.pc;PC.btns=[];PC_APPS=pcApps();ctx.save();
   const xh=pcBtn(X+Wd-46,Y,46,34,()=>{pcSaveNote();PC.app=null;});pcRect(X+Wd-46,Y,46,34,xh?'#e81123':'#fff');stroke(xh?'#fff':'#111',1.5);line(X+Wd-28,Y+12,X+Wd-18,Y+22);line(X+Wd-18,Y+12,X+Wd-28,Y+22);
   pcRect(X+Wd-92,Y,46,34,'#fff');stroke('#111',1.5);ctx.strokeRect(X+Wd-74,Y+12,10,10);pcRect(X+Wd-138,Y,46,34,'#fff');line(X+Wd-120,Y+17,X+Wd-110,Y+17);
   const cX=X+1,cY=Y+34,cW=Wd-2,cH=Hd-35;
-  if(PC.app==='messages')pcDrawMsgs(cX,cY,cW,cH);else if(PC.app==='dash')pcDrawDash(cX,cY,cW,cH);else if(PC.app==='lore')pcDrawLore(cX,cY,cW,cH);else if(PC.app==='notepad')pcDrawNotepad(cX,cY,cW,cH);else if(PC.app==='paint')pcDrawPaint(cX,cY,cW,cH);else if(PC.app==='gallery')pcDrawGallery(cX,cY,cW,cH);}
+  if(PC.app==='news')pcDrawNews(cX,cY,cW,cH);else if(PC.app==='patch')pcDrawPatch(cX,cY,cW,cH);else if(PC.app==='messages')pcDrawMsgs(cX,cY,cW,cH);else if(PC.app==='dash')pcDrawDash(cX,cY,cW,cH);else if(PC.app==='lore')pcDrawLore(cX,cY,cW,cH);else if(PC.app==='notepad')pcDrawNotepad(cX,cY,cW,cH);else if(PC.app==='paint')pcDrawPaint(cX,cY,cW,cH);else if(PC.app==='gallery')pcDrawGallery(cX,cY,cW,cH);}
  // taskbar
  const ty=H-44;pcRect(0,ty,W,44,'rgba(20,24,40,0.92)');const sh=pcBtn(0,ty,52,44,()=>{PC.start=!PC.start;});if(sh||PC.start)pcRect(0,ty,52,44,'rgba(255,255,255,0.15)');pcIcon('start',12,ty+8,28);
  PC_APPS.forEach(([k,nm],i)=>{const x=64+i*52;const hv=pcBtn(x,ty,48,44,()=>pcLaunch(k));if(hv||PC.app===k)pcRect(x,ty,48,44,'rgba(255,255,255,'+(PC.app===k?0.2:0.1)+')');if(PC.app===k)pcRect(x+10,ty+40,28,3,'#7ac0ff');pcIcon(k,x+10,ty+8,28);});
@@ -222,6 +224,7 @@ function pcDraw(){const h=G.hub,st=h.pc;PC.btns=[];PC_APPS=pcApps();ctx.save();
  if(PC.start){const mx=0,my=ty-330,mw=300,mh=330;pcRect(mx,my,mw,mh,'rgba(28,32,52,0.97)','#445');pcText((pcName(h.lead)||'Player'),mx+60,my+30,16,'#fff','left','700');ctx.fillStyle=(CHARS[h.lead]||CAST[h.lead]||{}).color||'#fff';circ(mx+32,my+30,14,true);
   PC_APPS.forEach(([k,nm],i)=>{const y=my+64+i*46;const hv=pcBtn(mx,y,mw,44,()=>pcLaunch(k));if(hv)pcRect(mx,y,mw,44,'rgba(255,255,255,0.12)');pcIcon(k,mx+20,y+8,28);pcText(nm,mx+62,y+22,15,'#fff');});
   const py=my+mh-54;const hv=pcBtn(mx,py,mw,48,()=>pcClose());if(hv)pcRect(mx,py,mw,48,'rgba(255,80,80,0.2)');pcIcon('power',mx+20,py+10,28);pcText('Shut down',mx+62,py+24,15,'#fff');}
+ pcErrDraw();
  // cursor
  ctx.fillStyle='#fff';stroke('#000',1.5);ctx.beginPath();const X0=PC.cx,Y0=PC.cy;ctx.moveTo(X0,Y0);ctx.lineTo(X0,Y0+20);ctx.lineTo(X0+5,Y0+15);ctx.lineTo(X0+9,Y0+24);ctx.lineTo(X0+12,Y0+23);ctx.lineTo(X0+8,Y0+14);ctx.lineTo(X0+15,Y0+14);ctx.closePath();ctx.fill();ctx.stroke();
  ctx.restore();}
@@ -238,6 +241,7 @@ function pcUpdate(){const h=G.hub,st=h.pc;st.t++;if(PC.gal.msgT>0)PC.gal.msgT--;
  const click=PC.mouseClick||padClick;PC.mouseClickWas=PC.mouseClick;PC.mouseClick=false;const held=PC.mouseDown||padHeld;
  if(PC.app==='paint'&&pcPaintUpdate(held,click))return;
  if(PC.app==='dash'){pcDashUpdate(PC.mouseClickWas);}
+ pcErrTick();
  if(click){let hit=null;for(let i=PC.btns.length-1;i>=0;i--){const b=PC.btns[i];if(PC.cx>=b.x&&PC.cx<=b.x+b.w&&PC.cy>=b.y&&PC.cy<=b.y+b.h){hit=b;break;}}
   if(hit){hit.fn();SFX.blip&&SFX.blip();}else if(PC.start)PC.start=false;}
  PC.wheel=0;}
@@ -375,3 +379,57 @@ function pcDrawDash(X,Y,Wd,Hd){const D=PC.dash||(PC.dash=pcDashNew());const gy=Y
  pcText('Score '+(D.score|0),X+20,Y+26,20,'#fff','left','700');pcText('Best '+Math.max(G.save.inkDash|0,D.over?D.score|0:0),X+Wd-20,Y+26,16,'#ffd28a','right','600');
  if(!D.started)pcText('Space / click to jump  ·  jump twice for tall ones',X+Wd/2,Y+Hd/2-40,20,'#fff','center','700');
  if(D.over){pcRect(X+Wd/2-200,Y+Hd/2-90,400,120,'rgba(0,0,0,0.7)');pcText('SPLAT!',X+Wd/2,Y+Hd/2-56,34,'#fff','center','900');pcText('Score '+(D.score|0)+'  ·  jump to try again',X+Wd/2,Y+Hd/2-12,16,'#ddd','center');}}
+
+// ===================== INK NEWS =====================
+// The city's paper, written as things happen: every world you've been to makes the news (ink takes over, streets vanish, the clock stops).
+// When the world is being erased, the paper — and the whole PC — starts to break.
+const PC_NEWS={night:["Strange ink stains spreading on city streets","Residents report 'a blue blur' on the rooftops at night"],sky:["Rooftop chase seen from three blocks away","Skyline flicker: 'like the buildings blinked,' says witness"],
+ hall:["Old training hall reopens; nobody signed the lease"],thunder:["Freak lightning storm circles Thunder Peak","Power out across the north side for the third night"],lava:["Ember Wastes heatwave: ink boiling in the cracks","Firefighters baffled by flames that burn black"],
+ void:["Entire block vanishes overnight","Officials 'not sure it was ever there'"],sketch:["Buildings found half-drawn on the east side","Pencil lines appear on bridges; city denies responsibility"],neon:["Neon District blackout: signs flicker the same word","Night market closes after 'shadows that walk'"],
+ margin:["Maps now end at a place called The Margin","Taxi drivers refuse fares past the edge of the page"],erase:["█████ ███ ██████ — article could not be recovered","Whole streets missing from today's map"],ash:["Ash falls on the city for a week","Ash Kingdom: 'a throne made of embers,' survivor says"],
+ grave:["Lanterns seen moving through the old graveyard","Cemetery keeper quits: 'they were reading the names'"],clock:["Clock tower stops at 11:59","Every watch in town runs one minute slow"],gold:["Gold dust found in the river","Golden halls appear in the hills, then vanish"],
+ storm:["Storm warning extended for the sixth day","The storm doesn't move. Meteorologists 'confused'"],blood:["Red fields bloom overnight outside the city"],bone:["Bone Wastes: expedition returns early, won't say why"],rainy:["Day 40 of rain","Umbrella shortage hits the city"],
+ ruin:["Old district collapses into ruins in a single night"],shadow:["Shadows reported moving on their own","Experts: 'do not follow your shadow if it leaves'"],desert:["Desert spreading where the park used to be"],escort:["Rooftop rescue caught on camera"],downtown:["Downtown streets fill with ink; schools closed"]};
+const PC_NEWS_SIDE=["Ink Café adds Lava Cocoa to the menu","Groove Records restocks vinyl — 'come dance,' says owner","Plot for sale on Canal Street, ask inside","Navy's Dojo: free classes, strict teacher","Lost cat on Canal Street. Answers to 'Ink'","Weather: cloudy, chance of ink showers"];
+function pcErased(){const d=pcDone();const last=d[d.length-1];const nx=typeof hubNextIdx==='function'?hubNextIdx():null;const th=i=>CHAPTERS[i]&&CHAPTERS[i].theme;return ['erase','void'].includes(th(last))||th(nx)==='erase';}
+function pcGlitch(t,seed){if(!pcErased())return t;return t.split(' ').map((w,i)=>hash(seed*13+i*7+Math.floor(G.t/40))<0.28?'█'.repeat(Math.max(2,w.length)):w).join(' ');}
+function pcNewsList(){const done=pcDone();const out=[];const mood=i=>(typeof clGriefCh==='function'&&clGriefCh(i))?'grief':(typeof hmChapterMood==='function'?hmChapterMood(i):'cozy');
+ for(const i of done){const L=PC_NEWS[CHAPTERS[i].theme]||["Strange events reported at "+(pcPlace(i)||'the edge of town')];out.push({h:L[(i*3)%L.length],sub:L[(i*3+1)%L.length]!==L[(i*3)%L.length]?L[(i*3+1)%L.length]:'',place:pcPlace(i),i,mood:mood(i)});}
+ out.reverse();return out;}
+function pcDrawNews(X,Y,Wd,Hd){const N=PC.news||(PC.news={sel:0,scroll:0});const L=pcNewsList();const er=pcErased();
+ pcRect(X,Y,Wd,Hd,'#f4f0e4');ctx.save();ctx.font=`900 46px Georgia,serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#111';ctx.fillText(er?'THE DAILY I█K':'THE DAILY INK',X+Wd/2,Y+44);ctx.restore();
+ pcRect(X+20,Y+74,Wd-40,2,'#111');pcText('Chapter '+dispCh(hubNextIdx()+1)+' edition  ·  '+(L.length?L.length+' stories':'no news yet'),X+Wd/2,Y+90,12,'#555','center');pcRect(X+20,Y+102,Wd-40,1,'#111');
+ if(!L.length){pcText('Nothing has happened yet. Lucky you.',X+Wd/2,Y+Hd/2,18,'#555','center');return;}
+ const top=L[0];const lw=Wd*0.62;ctx.save();ctx.font='900 30px Georgia,serif';ctx.restore();
+ const hl=pcWrap(pcGlitch(top.h.toUpperCase(),1),lw-40,28,'800');hl.forEach((l,k)=>pcText(l,X+30,Y+136+k*34,28,'#111','left','800'));let y=Y+136+hl.length*34+6;
+ if(top.sub){pcText(pcGlitch(top.sub,2),X+30,y,17,'#333','left','600');y+=30;}
+ // picture
+ ctx.save();ctx.fillStyle='#ddd';ctx.fillRect(X+30,y,lw-60,170);ctx.fillStyle='#222';ctx.beginPath();ctx.moveTo(X+30,y+170);for(let k=0;k<=12;k++)ctx.lineTo(X+30+k*(lw-60)/12,y+80+hash(k*3+top.i)*70);ctx.lineTo(X+lw-30,y+170);ctx.fill();
+ ctx.fillStyle='#050505';for(let k=0;k<7;k++){ctx.beginPath();ctx.arc(X+60+hash(k+top.i*5)*(lw-120),y+150-hash(k*9)*40,10+hash(k*2+top.i)*26,0,TAU);ctx.fill();}
+ if(er){for(let k=0;k<6;k++){ctx.fillStyle='#f4f0e4';ctx.fillRect(X+30+hash(k*7+Math.floor(G.t/30))*(lw-120),y+hash(k*5)*150,60+hash(k)*90,8+hash(k*3)*20);}}ctx.restore();
+ pcText('Seen near '+(top.place||'the city')+'.',X+30,y+184,12,'#666','left');y+=206;
+ const body=top.mood==='grief'?'A quiet vigil was held in the park last night. Candles stayed lit until morning. Neighbours asked that the family be given space.':top.mood==='hopeful'?'For once, good news: residents say the streets felt "lighter" this morning, and the ink stains near '+(top.place||'town')+' have started to fade.':top.mood==='tense'?'Authorities urge people to stay indoors after dark. "Something is coming," one resident told us, before closing the door.':'Witnesses describe stick figures running across the rooftops near '+(top.place||'town')+'. Nobody we spoke to could say who they were — but several said things felt safer afterwards.';
+ pcWrap(pcGlitch(body,3),lw-60,15).forEach((l,k)=>{if(y+k*21<Y+Hd-20)pcText(l,X+30,y+k*21,15,'#222','left');});
+ // side column
+ const sx=X+lw+10,sw=Wd-lw-30;pcRect(sx-10,Y+112,1,Hd-130,'#999');pcText('MORE STORIES',sx,Y+128,13,'#111','left','800');let sy=Y+150;
+ for(const n of L.slice(1,6)){const l=pcWrap(pcGlitch(n.h,n.i+9),sw-10,15,'700');l.forEach((t,k)=>pcText(t,sx,sy+k*19,15,'#111','left','700'));sy+=l.length*19+4;pcText('Ch. '+dispCh(n.i+1)+' · '+(n.place||''),sx,sy,11,'#777','left');sy+=24;if(sy>Y+Hd-150)break;}
+ pcRect(sx,sy,sw-10,1,'#999');sy+=14;pcText('AROUND TOWN',sx,sy,13,'#111','left','800');sy+=20;
+ for(let k=0;k<3&&sy<Y+Hd-20;k++){const t=PC_NEWS_SIDE[(k+L.length)%PC_NEWS_SIDE.length];pcWrap(pcGlitch(t,k+50),sw-10,13).forEach((l,j)=>{pcText(l,sx,sy+j*17,13,'#333','left');});sy+=40;}
+ if(er){ctx.save();ctx.globalAlpha=0.15+0.1*Math.sin(G.t*0.3);ctx.fillStyle='#000';for(let k=0;k<5;k++)ctx.fillRect(X,Y+((G.t*3+k*137)%Hd),Wd,2+hash(k)*6);ctx.restore();}}
+// ===================== PATCH NOTES =====================
+function pcDrawPatch(X,Y,Wd,Hd){const P=PC.patch||(PC.patch={scroll:0});const L=typeof PC_PATCHNOTES!=='undefined'?PC_PATCHNOTES:[];pcRect(X,Y,Wd,Hd,'#fff');
+ pcRect(X,Y,Wd,64,'#1c2d8f');pcText('Stick Story: Threads of Ink — Patch Notes',X+24,Y+24,20,'#fff','left','700');pcText('Every update to the remake, newest first.',X+24,Y+48,13,'#c8d4ff','left');
+ const rows=[];for(const [v,notes] of L){rows.push({v});for(const n of notes)for(const part of n.split(/;\s+/)){pcWrap('• '+part.charAt(0).toUpperCase()+part.slice(1),Wd-90,15).forEach((l,k)=>rows.push({t:k?'   '+l:l}));}rows.push({gap:1});}
+ const per=Math.floor((Hd-80)/22);if(PC.wheel&&pcHover(X,Y,Wd,Hd)){P.scroll=clamp(P.scroll+PC.wheel*3,0,Math.max(0,rows.length-per));PC.wheel=0;}
+ ctx.save();ctx.beginPath();ctx.rect(X,Y+66,Wd,Hd-66);ctx.clip();let y=Y+84;
+ for(let k=P.scroll;k<rows.length&&y<Y+Hd;k++){const r=rows[k];if(r.v){pcRect(X+20,y-12,110,26,k===0&&P.scroll===0?'#f7d21a':'#e8eef8');pcText('v'+r.v,X+75,y+1,15,'#111','center','700');if(r.v===(L[0]||[])[0])pcText('LATEST',X+144,y+1,11,'#2a7de1','left','700');y+=26;}
+  else if(r.gap)y+=10;else{pcText(r.t,X+36,y,15,'#222','left');y+=22;}}
+ ctx.restore();pcButton(X+Wd-40,Y+76,26,24,'▲',()=>{P.scroll=Math.max(0,P.scroll-per+2);});pcButton(X+Wd-40,Y+Hd-34,26,24,'▼',()=>{P.scroll=Math.min(Math.max(0,rows.length-per),P.scroll+per-2);});}
+// ===================== ERRORS (when the world is being erased) =====================
+const PC_ERRS=[["InkOS","memories.txt could not be found.\nIt may have been erased."],["Lore.exe","Lore.exe has stopped responding."],["Paint","Not enough colour left to complete this action."],["InkOS","A page is missing from this computer."],["Messages","Message could not be delivered.\nRecipient does not exist."],["System","Error 0x00INK: the world is being unwritten."],["Gallery","Picture not found. Was it ever painted?"]];
+function pcErrTick(){const st=G.hub&&G.hub.pc;if(!st)return;PC.errs=PC.errs||[];if(!pcErased()){PC.errs.length=0;return;}
+ if(PC.errs.length<2&&Math.random()<0.004){const e=PC_ERRS[Math.floor(Math.random()*PC_ERRS.length)];PC.errs.push({t:e[0],m:e[1],x:200+Math.random()*(W-660),y:120+Math.random()*(H-420)});SFX.blip&&SFX.blip();}}
+function pcErrDraw(){for(const e of PC.errs||[]){const w=380,h=150;ctx.save();ctx.shadowColor='rgba(0,0,0,0.5)';ctx.shadowBlur=20;pcRect(e.x,e.y,w,h,'#f0f0f0');ctx.restore();pcRect(e.x,e.y,w,h,'rgba(0,0,0,0)','#555');pcRect(e.x,e.y,w,30,'#fff');pcText(e.t,e.x+12,e.y+15,13,'#111');
+  ctx.fillStyle='#e81123';circ(e.x+36,e.y+74,16,true);stroke('#fff',3);line(e.x+30,e.y+68,e.x+42,e.y+80);line(e.x+42,e.y+68,e.x+30,e.y+80);
+  e.m.split('\n').forEach((l,k)=>pcText(pcGlitch(l,k+e.x),e.x+66,e.y+66+k*20,14,'#111'));pcButton(e.x+w-96,e.y+h-40,80,28,'OK',()=>{PC.errs.splice(PC.errs.indexOf(e),1);});
+  if(Math.random()<0.03){ctx.save();ctx.globalAlpha=0.5;ctx.drawImage(ctx.canvas,e.x,e.y,w,h,e.x+(Math.random()-0.5)*14,e.y,w,h);ctx.restore();}}}
