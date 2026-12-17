@@ -1,1 +1,1 @@
-v35.5: face gear sits on the face (kept inside the head), bandana triangle and mask ties swing with physics
+v35.6: mask is a cloth mask over the lower half of the face, kept inside the head
