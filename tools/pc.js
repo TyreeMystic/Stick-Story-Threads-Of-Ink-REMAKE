@@ -1,5 +1,5 @@
 // ===================== v33.8: THE HOME PC (InkOS) =====================
-// A desk with a computer in the hall (also "Use the PC" in the home menu). It boots into a Windows-like desktop with apps:
+// A computer in Blue's house (the workshop's Index desk, or the hall before the workshop exists), and in Part 4 in Blue's hideout and the cabin workshop. It boots into a Windows-like desktop with apps:
 //  Lore     — everything you've learned: the story so far, the people you've met and the places you've been (only what you've played)
 //  Notepad  — .txt files to jot things down; saved with your game
 //  Paint    — brushes, eraser, bucket fill, undo; save paintings to the Gallery
@@ -34,14 +34,17 @@ function pcIcon(kind,x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s/48,s/48);c
  else if(kind==='notepad'){ctx.fillStyle='#fff';ctx.fillRect(9,6,30,38);ctx.fillStyle='#7fb2e8';ctx.fillRect(9,6,30,7);stroke('#456',2);ctx.strokeRect(9,6,30,38);stroke('#9ab',1.5);for(let i=0;i<5;i++)line(13,19+i*5,35,19+i*5);stroke('#333',3);line(30,40,42,22);}
  else if(kind==='paint'){ctx.fillStyle='#e8c89a';ctx.beginPath();ctx.ellipse(24,26,20,16,-0.3,0,TAU);ctx.fill();stroke('#6a4a2a',2);ctx.stroke();ctx.fillStyle='#fff';circ(30,33,4,true);for(const [px,py,c] of [[13,22,'#e8141c'],[20,15,'#f7d21a'],[29,15,'#1e9bff'],[35,22,'#58d854']]){ctx.fillStyle=c;circ(px,py,4.5,true);}stroke('#5a3a1a',3);line(26,30,44,4);}
  else if(kind==='gallery'){ctx.fillStyle='#b8863a';ctx.fillRect(4,8,40,32);ctx.fillStyle='#9fd0ff';ctx.fillRect(9,13,30,22);ctx.fillStyle='#3a8a3a';ctx.beginPath();ctx.moveTo(9,35);ctx.lineTo(19,22);ctx.lineTo(27,30);ctx.lineTo(32,25);ctx.lineTo(39,35);ctx.fill();ctx.fillStyle='#fff6a0';circ(32,18,3,true);stroke('#5a3a1a',2);ctx.strokeRect(4,8,40,32);}
+ else if(kind==='index'){ctx.fillStyle='#1c2d8f';ctx.fillRect(8,6,32,38);ctx.fillStyle='#f4ead4';ctx.fillRect(12,10,24,30);stroke('#1c2d8f',2);for(let i=0;i<4;i++)line(15,15+i*6,33,15+i*6);stroke('#f7d21a',4);circ(34,32,7);line(39,37,45,43);}
  else if(kind==='start'){ctx.fillStyle='#f7d21a';ctx.beginPath();ctx.moveTo(24,4);ctx.lineTo(44,24);ctx.lineTo(24,44);ctx.lineTo(4,24);ctx.closePath();ctx.fill();ctx.fillStyle='#1c2d8f';ctx.beginPath();ctx.moveTo(24,14);ctx.lineTo(34,24);ctx.lineTo(24,34);ctx.lineTo(14,24);ctx.closePath();ctx.fill();}
  else if(kind==='power'){stroke('#c33',4);ctx.beginPath();ctx.arc(24,26,14,-1.1,4.25);ctx.stroke();line(24,6,24,24);}
  ctx.restore();}
-const PC_APPS=[['lore','Lore'],['notepad','Notepad'],['paint','Paint'],['gallery','Gallery']];
+const PC_APPS0=[['lore','Lore'],['notepad','Notepad'],['paint','Paint'],['gallery','Gallery'],['index','Index']];
+let PC_APPS=PC_APPS0;
+function pcApps(){return PC_APPS0.filter(a=>a[0]!=='index'||(G.hub&&G.hub.room&&/workshop/.test(G.hub.room)));}
 // ---- open / close ----
 function pcOpen(){const h=G.hub;if(!h)return;h.pc={t:0,boot:70};PC.app=null;PC.start=false;PC.cx=W/2;PC.cy=H/2;PC.keys=[];PC.mouseClick=false;PC.lore.data=null;SFX.select();}
 function pcClose(){const h=G.hub;if(!h)return;pcSaveNote();h.pc=null;PC.app=null;Input.prev=Object.assign({},Input.held);SFX.select&&SFX.select();}
-function pcLaunch(app){PC.app=app;PC.start=false;if(app==='lore')PC.lore.data=pcLore();if(app==='paint')pcPaintInit();if(app==='notepad'){pcNotes();}SFX.select();}
+function pcLaunch(app){if(app==='index'){const h=G.hub;pcSaveNote();h.pc=null;PC.app=null;h.idx={tab:0,sel:0,t:0};h.pcBack=true;SFX.select();return;}PC.app=app;PC.start=false;if(app==='lore')PC.lore.data=pcLore();if(app==='paint')pcPaintInit();if(app==='notepad'){pcNotes();}SFX.select();}
 // ===================== LORE =====================
 function pcCapOf(i){for(const nm of CH_CUTS[i]||[]){const sc=S[nm];if(!Array.isArray(sc))continue;for(const st of sc)if(st[0]==='cap'&&st[2])return st[2];}return null;}
 function pcName(id){const K=CAST[id]||{},C=CHARS[id]||{};return C.name||K.name||null;}
@@ -188,7 +191,7 @@ function pcWallpaper(){const g=ctx.createLinearGradient(0,0,0,H);g.addColorStop(
  ctx.globalAlpha=0.12;ctx.font=`900 120px ${FONT}`;ctx.textAlign='center';ctx.fillStyle='#fff';ctx.fillText('STICK STORY',W/2,H*0.42);ctx.font=`900 36px ${FONT}`;ctx.fillText('THREADS OF INK',W/2,H*0.42+56);
  ctx.globalAlpha=0.9;stroke('#f7d21a',7);const sx=W*0.78,sy=H-170;circ(sx,sy-58,11);line(sx,sy-47,sx,sy-12);line(sx,sy-12,sx-10,sy+12);line(sx,sy-12,sx+10,sy+12);line(sx,sy-38,sx-14,sy-24);line(sx,sy-38,sx+14,sy-26);
  stroke('#1c2d8f',5);ctx.beginPath();ctx.moveTo(sx-6,sy-48);ctx.quadraticCurveTo(sx-30,sy-52+Math.sin(G.t*0.05)*4,sx-48,sy-44);ctx.stroke();ctx.restore();}
-function pcDraw(){const h=G.hub,st=h.pc;PC.btns=[];ctx.save();
+function pcDraw(){const h=G.hub,st=h.pc;PC.btns=[];PC_APPS=pcApps();ctx.save();
  if(st.boot>0){ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);const k=1-st.boot/70;pcIcon('start',W/2-36,H/2-80,72);pcText('InkOS',W/2,H/2+24,30,'#fff','center','300');
   for(let i=0;i<5;i++){ctx.globalAlpha=0.3+0.7*((Math.floor(G.t/6)-i)%5===0?1:0.2);ctx.fillStyle='#fff';circ(W/2-40+i*20,H/2+80,4,true);}ctx.restore();return;}
  pcWallpaper();
@@ -234,21 +237,23 @@ function pcUpdate(){const h=G.hub,st=h.pc;st.t++;if(PC.gal.msgT>0)PC.gal.msgT--;
  PC.wheel=0;}
 // ---- hook into the house ----
 {const _uh=updHub;updHub=function(){const h=G.hub;if(h&&h.pc){G.t++;boilFrame=Math.floor(G.t/5);pcUpdate();return;}
-  if(h&&pcOn()&&!h.say&&!h.menu&&!(h.fade>0)){const nr=hubNear();if(nr&&nr.kind==='door'&&nr.d.to==='__pc'&&(pressed('up')||pressed('confirm')||pressed('attack'))){pcOpen();return;}}
+  if(h&&h.pcBack&&!h.idx){h.pcBack=false;pcOpen();h.pc.boot=0;return;}
+  if(h&&pcOn()&&!h.say&&!h.menu&&!h.idx&&!(h.fade>0)){const nr=hubNear();if(nr&&nr.kind==='door'&&(nr.d.to==='__pc'||nr.d.indexPc)&&(pressed('up')||pressed('confirm')||pressed('attack'))){pcOpen();return;}}
   const before=h&&h.cast?h.cast.map(c=>c.talk|0):null;const r=_uh.apply(this,arguments);
   if(h&&before&&h.say&&pcOn())h.cast.forEach((c,i)=>{if((c.talk|0)!==before[i])pcComment(c);});
   return r;};}
-{const _dh=drawHub;drawHub=function(){const r=_dh.apply(this,arguments);const h=G.hub;if(h&&h.pc){ctx.save();ctx.setTransform(1,0,0,1,0,0);pcDraw();ctx.restore();}return r;};}
-{const _hm=hubMenuItems;hubMenuItems=function(){const it=_hm();if(!pcOn())return it;const k=Math.max(0,it.findIndex(x=>/Chapter select/.test(x.label)));it.splice(k,0,{label:'Use the PC',act:()=>{G.hub.menu=null;pcOpen();}});return it;};}
-// the desk: in the hall (or the first hall-like room this house has)
-function pcRoomKey(){const h=G.hub;return h&&hubPartOf(h.next|0)===3?'b_hall':'hall';}
-{const _hr=hubRoom;hubRoom=function(){const R=_hr.apply(this,arguments);const h=G.hub;
-  if(R&&h&&h.room===pcRoomKey()&&R.doors){const has=R.doors.find(d=>d.to==='__pc');
-   if(pcOn()&&!has){const blocks=(R.doors||[]).map(d=>[d.x-110,d.x+110]).concat((R.props||[]).filter(p=>!['window','poster','frame','lights','map','board','notes','rug','pendant'].includes(p[0])).map(p=>[p[1]-90,p[1]+90]));let x=null;for(let t=300;t<(R.w||1280)-200;t+=20){if(!blocks.some(b=>t>b[0]&&t<b[1])){x=t;break;}}
-    if(x==null)x=380;R.doors.push({x,to:'__pc',kind:'pc',label:'Use PC'});}
-   else if(!pcOn()&&has)R.doors.splice(R.doors.indexOf(has),1);}
+{const _dh=drawHub;drawHub=function(){const _t=text;if(pcOn())text=function(s,...a){if(typeof s==='string')s=s.replace('Open the Index','Use PC');return _t(s,...a);};let r;try{r=_dh.apply(this,arguments);}finally{text=_t;}const h=G.hub;if(h&&h.pc){ctx.save();ctx.setTransform(1,0,0,1,0,0);pcDraw();ctx.restore();}return r;};}
+// (no menu entry: the PC lives in Blue's house and in the workshop, where the Index desk was)
+// where the PC is: Blue's house (the base) has one — in the workshop where the Index desk was once that room exists, in the hall before that.
+// In Part 4: Blue's hideout (on the desk in the living room) and the cabin workshop (where the Index was). Using the Index desk opens the PC; the Index is an app inside it.
+function pcPart4(){const h=G.hub;return h&&hubPartOf(h.next|0)===3;}
+function pcHasWorkshop(){return typeof clRoom==='function'&&!!clRoom('workshop');}
+{const _hr=hubRoom;hubRoom=function(){let R=_hr.apply(this,arguments);const h=G.hub;if(!R||!h||!pcOn()||!R.doors)return R;
+  if(h.room==='hall'&&!pcPart4()&&!R.doors.some(d=>d.indexPc)&&!pcHasWorkshop()){if(!R.doors.some(d=>d.to==='__pc')){const blocks=(R.doors||[]).map(d=>[d.x-110,d.x+110]).concat((R.props||[]).filter(p=>!['window','poster','frame','lights','map','board','notes','rug','pendant'].includes(p[0])).map(p=>[p[1]-90,p[1]+90]));let x=null;for(let t=300;t<(R.w||1280)-200;t+=20){if(!blocks.some(b=>t>b[0]&&t<b[1])){x=t;break;}}R.doors.push({x:x==null?380:x,to:'__pc',kind:'pc',label:'Use PC'});}}
+  for(const d of R.doors)if(d.indexPc)d.label='Use PC';
+  if(h.room==='b_living'&&pcPart4()){const dk=(R.props||[]).find(o=>o[0]==='desk');if(dk){if(!R.__pcv)R.__pcv=Object.assign({},R,{props:R.props.filter(o=>o!==dk),doors:R.doors.concat([{x:dk[1],to:'__pc',kind:'pc',label:'Use PC'}])});return R.__pcv;}}
   return R;};}
-{const _dd=drawDoor;drawDoor=function(d,base,near){if(d.kind!=='pc')return _dd.apply(this,arguments);const x=d.x;ctx.save();
+{const _dd=drawDoor;drawDoor=function(d,base,near){if(!(d.kind==='pc'||(d.indexPc&&pcOn())))return _dd.apply(this,arguments);const x=d.x;ctx.save();
   // chair
   ctx.fillStyle='#2a2a34';ctx.fillRect(x+44,base-74,40,10);ctx.fillRect(x+76,base-130,10,60);stroke('#111',3);ctx.strokeRect(x+44,base-74,40,10);ctx.strokeRect(x+76,base-130,10,60);line(x+64,base-64,x+64,base-12);line(x+48,base-6,x+80,base-6);
   // desk
@@ -293,5 +298,5 @@ function pcComment(c){const h=G.hub,s=G.save;if(!s.hung||!s.hung.length)return;
   const cyc=()=>{s.pc=(s.pc||'on')==='on'?'off':'on';saveGame();};
   let at=-1;for(let i=out.length-1;i>=0;i--)if(out[i].group==='GAMEPLAY'){at=i+1;break;}if(at<0)at=out.length;
   out.splice(at,0,{name:'Home PC',label:'Home PC: '+N[s.pc||'on'],value:N[s.pc||'on'],adj:cyc,act:cyc,group:'GAMEPLAY'});
-  if(typeof SET_TIPS!=='undefined')SET_TIPS['Home PC']='On: a computer in the hall (and "Use the PC" in the home menu) with Lore, Notepad, Paint and a Gallery. Hang paintings on the walls and people will talk about them. Off: no PC.';
+  if(typeof SET_TIPS!=='undefined')SET_TIPS['Home PC']='On: the Index desk becomes a PC (Lore, Notepad, Paint, Gallery, and the Index as an app). Hang paintings on the walls and people will talk about them. Off: no PC.';
   return out;};}
