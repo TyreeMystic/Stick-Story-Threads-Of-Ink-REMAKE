@@ -1,1 +1,1 @@
-v34.3: 7 more charms: Long Dash, Iron Skin, and five legendary ones that are very hard to get: Ink Storm (S on 15 chapters), Overcharge (S on 25), Quiet Heart (Pacifist on 10), Ink Crown (SS on 10), Phoenix (SS on 20)
+v34.4: Boss Rush: after you finish the game, an ink door in the living room runs every boss fight back to back; saves after each boss, health carries over (+2 per win), retry a boss when you fall, best time kept
