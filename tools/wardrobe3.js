@@ -33,18 +33,18 @@ function wd3Hip(r){const nx=r.neck[0],ny=r.neck[1],hx=r.hip[0],hy=r.hip[1];const
 function wd3Draw(id,r,f,st,vx){const w=wdWorn(id);if(!w||!r||!r.eF)return;const k=wdKey(id),s=r.hr/10.5,lw=r.lw||7*s;ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
  try{const H=wd3Hip(r),c=H.c,half=lw*0.62;
   if(w.waist==='belt'){// a thin band around the hip, tiny buckle, strap end dangling
-   const a=[c[0]-H.px*half,c[1]-H.py*half],b=[c[0]+H.px*half,c[1]+H.py*half];stroke('#111',2.6*s+2*s*0.6);line(a[0],a[1],b[0],b[1]);stroke('#4a2e18',2.6*s);line(a[0],a[1],b[0],b[1]);
+   const a=[c[0]-H.px*half,c[1]-H.py*half],b=[c[0]+H.px*half,c[1]+H.py*half];stroke('#111',2.6*s+2*s*0.6);line(a[0],a[1],b[0],b[1]);stroke(wd3C(k,'waist','#4a2e18'),2.6*s);line(a[0],a[1],b[0],b[1]);
    const bx=c[0]+H.px*f*half*0.15,by=c[1]+H.py*f*half*0.15;ctx.fillStyle='#e8c040';ctx.strokeStyle='#111';ctx.lineWidth=1*s;ctx.beginPath();ctx.rect(bx-1.8*s,by-1.8*s,3.6*s,3.6*s);ctx.fill();ctx.stroke();
-   const t=accRope(st,'_w3strap',4,2.6*s);t.update(bx+f*1.5*s,by+1*s,-vx*0.3-f*0.15);ribbon(t.p,2.2*s,1.4*s,'#4a2e18');}
+   const t=accRope(st,'_w3strap',4,2.6*s);t.update(bx+f*1.5*s,by+1*s,-vx*0.3-f*0.15);ribbon(t.p,2.2*s,1.4*s,wd3C(k,'waist','#4a2e18'));}
   else if(w.waist==='pouch'){// a small pouch hanging off the side, swinging
    const ax=c[0]-H.px*f*half*0.9,ay=c[1]-H.py*f*half*0.9;stroke('#4a2e18',2*s);line(c[0]-H.px*half,c[1]-H.py*half,c[0]+H.px*half,c[1]+H.py*half);
-   const sw=wdSwing(st,'_w3pch',ax,ay,0.1,0.86);ctx.save();ctx.translate(ax,ay);ctx.rotate(sw);ctx.fillStyle='#8a5a2a';ctx.beginPath();ctx.ellipse(0,5*s,3.8*s,4.4*s,0,0,TAU);ctx.fill();wdOut(1*s);ctx.stroke();ctx.fillStyle='#6a4018';ctx.beginPath();ctx.ellipse(0,2*s,3.9*s,1.8*s,0,0,TAU);ctx.fill();ctx.restore();}
+   const sw=wdSwing(st,'_w3pch',ax,ay,0.1,0.86);ctx.save();ctx.translate(ax,ay);ctx.rotate(sw);const pc=wd3C(k,'waist','#8a5a2a');ctx.fillStyle=pc;ctx.beginPath();ctx.ellipse(0,5*s,3.8*s,4.4*s,0,0,TAU);ctx.fill();wdOut(1*s);ctx.stroke();ctx.fillStyle=shade(pc,-0.25);ctx.beginPath();ctx.ellipse(0,2*s,3.9*s,1.8*s,0,0,TAU);ctx.fill();ctx.restore();}
   else if(w.waist==='chainw'){// a chain hanging in a loop from the belt line, swinging
    const a=[c[0]-H.px*half,c[1]-H.py*half],b=[c[0]+H.px*f*half*0.2+H.ux*1*s,c[1]+H.py*f*half*0.2];const sw=wdSwing(st,'_w3chn',c[0],c[1],0.08,0.88);
    ctx.fillStyle='#c0c4cc';for(let i=0;i<=8;i++){const u=i/8,sag=Math.sin(u*Math.PI)*(5+Math.abs(sw)*4)*s;circ(a[0]+(b[0]-a[0])*u+sw*sag*0.8,a[1]+(b[1]-a[1])*u+sag,1.05*s,true);}}
   else if(w.waist==='sash'){}// the knot is drawn by the base gear, the tails are ropes already
   // bow tie and bandana: a bit of flutter
-  if(w.neck==='bandana'){const nx=r.neck[0],ny=r.neck[1];const t=accRope(st,'_w3band',3,3.2*s);t.update(nx-f*4*s,ny+2*s,-vx*0.35-f*0.6);ribbon(t.p,3*s,1.2*s,wd2Col(k));}
+  if(w.neck==='bandana'){const nx=r.neck[0],ny=r.neck[1];const t=accRope(st,'_w3band',3,3.2*s);t.update(nx-f*4*s,ny+2*s,-vx*0.35-f*0.6);ribbon(t.p,3*s,1.2*s,wd3C(k,'neck',wd2Col(k)));}
   // loose ends on wraps
   if(w.arms==='wraps'){const E=[r.eF[2],r.eF[3]];const t=accRope(st,'_w3wrap',3,2.6*s);t.update(E[0],E[1],-vx*0.3-f*0.3);ribbon(t.p,1.8*s,1*s,'#f4f0e4');}
   if(w.legs==='legwraps'){const K=[r.kF[0],r.kF[1]];const t=accRope(st,'_w3lw',3,2.8*s);t.update(K[0],K[1]+3*s,-vx*0.3-f*0.3);ribbon(t.p,1.8*s,1*s,'#f4f0e4');}
@@ -72,3 +72,49 @@ function wd3Draw(id,r,f,st,vx){const w=wdWorn(id);if(!w||!r||!r.eF)return;const 
 {const _dh=drawHub;drawHub=function(){const r=_dh.apply(this,arguments);const h=G.hub;try{if(h&&h.wd){const W=h.wd;const k=wdKey(W.who||'');const cur=(G.save.wardrobe||{})[k]||{};const rows=wdRows().concat(['done']);const sl=rows[W.row];const v=cur[sl];
    if(v&&sl!=='weapon'&&wdAchLocked(k,v)){const info=wdAchInfo(k,v);if(info){ctx.save();ctx.setTransform(1,0,0,1,0,0);const x0=W_()*0.56,yy=228+8*52+8;ctx.fillStyle='rgba(20,16,30,0.95)';ctx.fillRect(x0-20,yy-22,560,74);
      text('🔒 Earn the achievement "'+info.name+'" to wear this',x0,yy,16,'#ffe28a','left',FONT,'900');text(info.desc+(info.pr?'   ('+Math.min(info.pr[0],info.pr[1])+'/'+info.pr[1]+')':''),x0,yy+26,15,'#ccc','left',FONT,'700');ctx.restore();}}}}catch(e){}return r;};}
+
+// ===================== v35.2: COLOUR WHEEL + NO-OUTLINE GEAR =====================
+// Scarves, bandanas, sashes, belts, pouches, backpacks, capes and the scarf tail can be any colour: in the wardrobe, highlight
+// the row and press the Tool key (L / Y on a pad) for a colour wheel. New wardrobe row OUTLINE: turn the black outline on that
+// character's gear off.
+const WD3_COLOURABLE={neck:['scarf','bandana'],waist:['sash','belt','pouch'],back:['pack','cape','scarf2']};
+function wd3Cur(k){const S=G.save.wardrobe||{};return S[k]||{};}
+function wd3C(k,slot,def){const c=wd3Cur(k);const v=c._col&&c._col[slot];return v||def;}
+function wd3Colourable(k,slot){const c=wd3Cur(k);const it=c[slot];return !!(it&&WD3_COLOURABLE[slot]&&WD3_COLOURABLE[slot].includes(it));}
+{const _wb=wdBack;wdBack=function(n,col,r,f,s,o,vx){const k=WD3_K;if(k){const c=wd3Cur(k);if(c._col&&c._col.back&&WD3_COLOURABLE.back.includes(n.replace('tail','')))arguments[1]=c._col.back;}return _wb.apply(this,arguments);};}
+let WD3_K=null,WD3_NOOUT=false;
+{const _p=wdDrawPart;wdDrawPart=function(id){const k=wdKey(id),ok=WD3_K,on=WD3_NOOUT;WD3_K=k;WD3_NOOUT=wd3Cur(k).outline==='off';try{return _p.apply(this,arguments);}finally{WD3_K=ok;WD3_NOOUT=on;}};}
+{const _st=stroke;stroke=function(c,w){if(WD3_NOOUT&&(c==='#111'||c==='#111111'||c==='#04050d'||c==='#16110c'||c==='#222'))return _st.call(this,'rgba(0,0,0,0)',w);return _st.apply(this,arguments);};}
+{const _o=wdOpts;wdOpts=function(k,slot){if(slot==='outline')return [null,'off'];return _o.apply(this,arguments);};}
+{const _l=wd2Label;wd2Label=function(k,sl,v){if(sl==='outline')return v==='off'?'Off — no black outline on gear':'On';let s=_l.apply(this,arguments);if(v&&WD3_COLOURABLE[sl]&&WD3_COLOURABLE[sl].includes(v)){const c=wd3Cur(k)._col;if(c&&c[sl])s+='  ●';}return s;};}
+// the wheel
+function wd3HSL(h,l){return hslHex(h,l===0?0:0.78,[0.22,0.34,0.46,0.58,0.7,0.84][l]);}
+function hslHex(h,s,l){const a=s*Math.min(l,1-l),f=n=>{const k=(n+h/30)%12;const c=l-a*Math.max(-1,Math.min(k-3,9-k,1));return Math.round(255*c).toString(16).padStart(2,'0');};return '#'+f(0)+f(8)+f(4);}
+{const _uh=updHub;updHub=function(){const h=G.hub;
+  if(h&&h.wd&&h.wdc){const C=h.wdc;G.t++;const cur=wd3Cur(h.wd.who);cur._col=cur._col||{};
+   if(pressed('left')){C.hue=(C.hue+345)%360;C.grey=false;}if(pressed('right')){C.hue=(C.hue+15)%360;C.grey=false;}
+   if(pressed('up'))C.l=Math.min(5,C.l+1);if(pressed('down'))C.l=Math.max(0,C.l-1);
+   const ck=takeClick();if(ck){const dx=ck.x-C.cx,dy=ck.y-C.cy,d=Math.hypot(dx,dy);if(d>C.r0&&d<C.r1){C.hue=Math.round(((Math.atan2(dy,dx)*180/Math.PI+90+360)%360)/15)*15;C.grey=false;}
+    else if(C.bars)for(let i=0;i<C.bars.length;i++){const b=C.bars[i];if(ck.x>=b.x&&ck.x<=b.x+b.w&&ck.y>=b.y&&ck.y<=b.y+b.h){C.l=i;}}
+    if(C.reset&&ck.x>=C.reset.x&&ck.x<=C.reset.x+C.reset.w&&ck.y>=C.reset.y&&ck.y<=C.reset.y+C.reset.h){delete cur._col[C.slot];h.wdc=null;saveGame();SFX.select();return;}
+    if(C.grey&&false){}}
+   if(pressed('tool')){C.grey=!C.grey;}
+   cur._col[C.slot]=C.grey?['#111111','#3a3a40','#6a6a72','#9a9aa2','#cfcfd6','#ffffff'][C.l]:wd3HSL(C.hue,C.l);
+   if(pressed('confirm')||pressed('attack')||pressed('jump')){h.wdc=null;saveGame();SFX.select();return;}
+   if(pressed('back')||pressed('pause')){if(C.prev)cur._col[C.slot]=C.prev;else delete cur._col[C.slot];h.wdc=null;SFX.blip();return;}
+   return;}
+  if(h&&h.wd&&!h.wdc&&pressed('tool')){const rows=wdRows();const sl=rows[h.wd.row];if(sl&&wd3Colourable(h.wd.who,sl)){const cur=wd3Cur(h.wd.who);h.wdc={slot:sl,hue:0,l:3,prev:cur._col&&cur._col[sl],grey:false};SFX.select();return;}}
+  return _uh.apply(this,arguments);};}
+{const _dh=drawHub;drawHub=function(){const r=_dh.apply(this,arguments);const h=G.hub;if(!h||!h.wd)return r;ctx.save();ctx.setTransform(1,0,0,1,0,0);
+  try{const rows=wdRows();const sl=rows[h.wd.row];
+   if(!h.wdc&&sl&&wd3Colourable(h.wd.who,sl)){const x0=W_()*0.56;text('['+keyName('tool')+'] colour',x0+430,228+Math.min(h.wd.row,4)*52,15,'#ffe28a','left',FONT,'900');}
+   if(h.wdc){const C=h.wdc;const cx=W*0.3,cy=H*0.5,r0=70,r1=130;C.cx=cx;C.cy=cy;C.r0=r0;C.r1=r1;
+    ctx.fillStyle='rgba(6,6,12,0.85)';ctx.beginPath();ctx.roundRect?ctx.roundRect(cx-170,cy-200,340,420,18):ctx.rect(cx-170,cy-200,340,420);ctx.fill();
+    text('COLOUR — '+(WD_NAMES[wd3Cur(h.wd.who)[sl]]||''),cx,cy-176,18,'#fff','center',FONT,'900');
+    for(let a=0;a<360;a+=15){const a0=(a-90-7.5)*Math.PI/180,a1=(a-90+7.5)*Math.PI/180;ctx.fillStyle=wd3HSL(a,C.l===0?3:C.l);ctx.beginPath();ctx.arc(cx,cy,r1,a0,a1);ctx.arc(cx,cy,r0,a1,a0,true);ctx.closePath();ctx.fill();}
+    const sa=(C.hue-90)*Math.PI/180;if(!C.grey){stroke('#fff',4);ctx.beginPath();ctx.arc(cx+Math.cos(sa)*(r0+r1)/2,cy+Math.sin(sa)*(r0+r1)/2,(r1-r0)/2+3,0,TAU);ctx.stroke();}
+    const col=wd3Cur(h.wd.who)._col[C.slot];ctx.fillStyle=col;circ(cx,cy,r0-10,true);stroke('#fff',2);circ(cx,cy,r0-10);
+    C.bars=[];for(let i=0;i<6;i++){const bx=cx-150+i*50,by=cy+148;ctx.fillStyle=C.grey?['#111111','#3a3a40','#6a6a72','#9a9aa2','#cfcfd6','#ffffff'][i]:wd3HSL(C.hue,i);ctx.fillRect(bx,by,44,26);if(i===C.l){stroke('#fff',3);ctx.strokeRect(bx-2,by-2,48,30);}C.bars.push({x:bx,y:by,w:44,h:26});}
+    C.reset={x:cx-50,y:cy+184,w:100,h:24};ctx.fillStyle='rgba(255,255,255,0.1)';ctx.fillRect(C.reset.x,C.reset.y,100,24);text('Reset',cx,cy+196,14,'#ddd','center',FONT,'800');
+    text('◀▶ colour  ▲▼ light  ['+keyName('tool')+'] '+(C.grey?'colours':'greys')+'  ['+keyName('confirm')+'] done',cx,cy-150,12,'#aaa','center',FONT,'700');}}catch(e){}
+  ctx.restore();return r;};}

@@ -220,12 +220,12 @@ function wdOpts(k,slot){if(slot==='weapon')return [null].concat(Object.keys(WP).
   ctx.save();ctx.fillStyle='rgba(0,0,0,0.72)';ctx.fillRect(0,0,W_(),H);
   // the character, big, wearing it
   const px=W_()*0.3,py=H*0.78;ctx.fillStyle='rgba(255,255,255,0.06)';ctx.beginPath();ctx.ellipse(px,py+6,150,24,0,0,Math.PI*2);ctx.fill();
-  const _prev=()=>{
-  const E=behindPush({x:px,minA:0.5,fn:(rb)=>{if(wdPoleOf(k))accBackPole(rb,1,3.2);wdDrawBehind(k,rb,1,W.O,0);}});
-  const r=wdWithoutPole(k,()=>drawStick({x:px,y:py,pose:idlePose(G.t),facing:1,color:col,scale:3.2,seed:3,outline:K.outline}));behindDrop(E);
-  try{W.O.ch=CHARS[k]?k:null;if(W.O.ch)wdWithoutPole(k,()=>_wdBase(W.O,r,1,0));else if(K.scarfC)accScarf(W.O,r,1,K.scarfC,0,true,3.2);}catch(e){}
+  const PK=3.2/1.15;const _prev=()=>{ctx.save();ctx.translate(px,py);ctx.scale(PK,PK);ctx.translate(-px,-py);try{  // drawn at in-game size, then enlarged: gear looks exactly like it will in the game
+  const E=behindPush({x:px,minA:0.5,fn:(rb)=>{if(wdPoleOf(k))accBackPole(rb,1,1.15);wdDrawBehind(k,rb,1,W.O,0);}});
+  const r=wdWithoutPole(k,()=>drawStick({x:px,y:py,pose:idlePose(G.t),facing:1,color:col,scale:1.15,seed:3,outline:K.outline}));behindDrop(E);
+  try{W.O.ch=CHARS[k]?k:null;if(W.O.ch)wdWithoutPole(k,()=>_wdBase(W.O,r,1,0));else if(K.scarfC)accScarf(W.O,r,1,K.scarfC,0,true,1.15);}catch(e){}
   wdDraw(k,r,1,W.O,0);
-  };if(typeof wd2Styled==='function')wd2Styled(k,()=>wd2Without(k,_prev));else _prev();
+  }finally{ctx.restore();}};if(typeof wd2Styled==='function')wd2Styled(k,()=>wd2Without(k,_prev));else _prev();
   // the choices
   const x0=W_()*0.56;brushText(name.toUpperCase()+"'S WARDROBE",x0,150,44,col,'left','#000');
   const rows=wdRows().concat(['done']);const RH=52,VIS=8;const top=Math.max(0,Math.min(W.row-4,rows.length-VIS));

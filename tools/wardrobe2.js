@@ -6,7 +6,7 @@
 // • LOOK: each character's own art style (Classic, Thick, Neon, Shadow, Pixel, 8-bit) and run animation
 //   (Alan Becker, Original, Ninja, Bouncy, Cool, Sprinter). Enemies are never affected. Accessories follow the style.
 //   These used to be the "Art style" and "Movement animation" settings; those settings rows are gone (their old value is the default).
-const WD2_ROWS=['head','face','neck','arms','waist','back','legs','feet','jump','weapon','style','anim'];
+const WD2_ROWS=['head','face','neck','arms','waist','back','legs','feet','jump','weapon','outline','style','anim'];
 const WD2_ITEMS={
  neck:['scarf','bowtie','medal','chain','bandana'],
  arms:['wristbands','gauntlets','armbands','bracelets','wraps'],
@@ -86,16 +86,16 @@ function wd2Draw(id,r,f,st,vx,behind,o){const w=wdWorn(id);if(!w||!r.eF)return;c
  try{
  if(behind){
   if(w.neck==='scarf'){}                                                                  // drawn by accScarf (wrap + tail) in front
-  if(w.waist==='sash'){const t=accRope(st,'_w2sash',6,5.5*s);t.update(hx-f*4*s,hy-2*s,-vx*0.3-f*0.5);ribbon(t.p,5*s,2*s,'#d8141c');}
+  if(w.waist==='sash'){const t=accRope(st,'_w2sash',6,5.5*s);t.update(hx-f*4*s,hy-2*s,-vx*0.3-f*0.5);ribbon(t.p,5*s,2*s,wd3C(k,'waist','#d8141c'));}
   if(w.waist==='tail'){const t=accRope(st,'_w2tail',7,5*s);t.update(hx-f*5*s,hy-3*s,-vx*0.25-f*0.9);ribbon(t.p,4.2*s,2*s,(CHARS[k]||{}).color||c1);ctx.fillStyle=shade((CHARS[k]||{}).color||c1,-0.3);const e=t.p[t.p.length-1];if(e)circ(e.x,e.y,3.2*s,true);}
   if(w.back==='pole')accBackPole(r,f,s);
   ctx.restore();return;}
  // NECK
- if(w.neck==='scarf')accScarf(st._w2sc||(st._w2sc={}),r,f,'#1c2d8f',vx,true,s);
+ if(w.neck==='scarf')accScarf(st._w2sc||(st._w2sc={}),r,f,wd3C(k,'neck','#1c2d8f'),vx,true,s);
  else if(w.neck==='bowtie'){const x=nx+f*2*s,y=ny+5*s;ctx.fillStyle='#d8141c';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-6*s,y-4*s);ctx.lineTo(x-6*s,y+4*s);ctx.closePath();ctx.moveTo(x,y);ctx.lineTo(x+6*s,y-4*s);ctx.lineTo(x+6*s,y+4*s);ctx.closePath();ctx.fill();wdOut(1.2*s);ctx.stroke();ctx.fillStyle='#8a0a0a';circ(x,y,2*s,true);}
  else if(w.neck==='medal'){const m=L(r.neck,r.hip,0.32),sw=wdSwing(st,'_w2med',m[0],m[1],0.1,0.86);const mx=m[0]+f*3*s+Math.sin(sw)*4*s;stroke('#1c2d8f',2*s);line(nx-3*s,ny+2*s,mx,m[1]);line(nx+3*s,ny+3*s,mx,m[1]);ctx.fillStyle='#e8b20a';circ(mx,m[1]+3*s,4.5*s,true);wdOut(1*s);circ(mx,m[1]+3*s,4.5*s);}
  else if(w.neck==='chain'){ctx.fillStyle='#e8c040';for(let i=0;i<7;i++){const a=Math.PI*(0.15+i*0.12);circ(nx+Math.cos(a)*6*s*f,ny+3*s+Math.sin(a)*6*s,1.6*s,true);}}
- else if(w.neck==='bandana'){ctx.fillStyle=c1;ctx.beginPath();ctx.moveTo(nx-f*5*s,ny+1*s);ctx.lineTo(nx+f*7*s,ny+2*s);ctx.lineTo(nx+f*3*s,ny+12*s);ctx.closePath();ctx.fill();wdOut(1.2*s);ctx.stroke();}
+ else if(w.neck==='bandana'){ctx.fillStyle=wd3C(k,'neck',c1);ctx.beginPath();ctx.moveTo(nx-f*5*s,ny+1*s);ctx.lineTo(nx+f*7*s,ny+2*s);ctx.lineTo(nx+f*3*s,ny+12*s);ctx.closePath();ctx.fill();wdOut(1.2*s);ctx.stroke();}
  // ARMS (both)
  for(const [S,E,Hd] of arms){
   if(w.arms==='wristbands')seg(E,Hd,0.72,0.92,lw*0.95,'#ffffff');
@@ -105,7 +105,7 @@ function wd2Draw(id,r,f,st,vx,behind,o){const w=wdWorn(id);if(!w||!r.eF)return;c
   else if(w.arms==='wraps'){stroke('#f4f0e4',lw*0.95);line(...L(E,Hd,0.4),...L(E,Hd,0.95));stroke('rgba(0,0,0,0.35)',1.2*s);for(const u of [0.5,0.62,0.74,0.86]){const p=L(E,Hd,u),dx=Hd[0]-E[0],dy=Hd[1]-E[1],d=Math.hypot(dx,dy)||1;line(p[0]-dy/d*lw*0.45,p[1]+dx/d*lw*0.45,p[0]+dy/d*lw*0.45,p[1]-dx/d*lw*0.45);}}}
  // WAIST
  if(w.waist==='belt'){const dx=hx-nx,dy=hy-ny,d=Math.hypot(dx,dy)||1,px=-dy/d,py=dx/d;const c=L(r.neck,r.hip,0.92);stroke('#3a2410',lw*0.8);line(c[0]-px*lw*0.9,c[1]-py*lw*0.9,c[0]+px*lw*0.9,c[1]+py*lw*0.9);ctx.fillStyle='#e8c040';ctx.fillRect(c[0]-2.6*s,c[1]-2.6*s,5.2*s,5.2*s);}
- else if(w.waist==='sash'){const c=L(r.neck,r.hip,0.9);ctx.fillStyle='#d8141c';circ(c[0]-f*3*s,c[1],3.4*s,true);stroke('#d8141c',lw*0.8);line(c[0]-f*lw,c[1],c[0]+f*lw,c[1]-1*s);}
+ else if(w.waist==='sash'){const c=L(r.neck,r.hip,0.9);ctx.fillStyle=wd3C(k,'waist','#d8141c');circ(c[0]-f*3*s,c[1],3.4*s,true);stroke(wd3C(k,'waist','#d8141c'),lw*0.8);line(c[0]-f*lw,c[1],c[0]+f*lw,c[1]-1*s);}
  else if(w.waist==='pouch'){const c=L(r.neck,r.hip,0.9);ctx.fillStyle='#8a5a2a';ctx.fillRect(c[0]+f*2*s-4*s,c[1],8*s,8*s);wdOut(1.2*s);ctx.strokeRect(c[0]+f*2*s-4*s,c[1],8*s,8*s);}
  else if(w.waist==='chainw'){ctx.fillStyle='#c0c4cc';for(let i=0;i<6;i++){circ(hx+f*(2+i*1.4)*s,hy-2*s+Math.sin(i*0.9)*3*s+i*1.2*s,1.4*s,true);}}
  // LEGS (both)
