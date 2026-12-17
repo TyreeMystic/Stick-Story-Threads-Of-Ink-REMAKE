@@ -1,1 +1,1 @@
-v34.7: Adaptive boss music, more dramatic: quiet muffled opening, drums crash in on first blood, melody at 70%, a new RAGE layer (heavy taiko, snare rolls, low brass) for the last third, deep muffle and heartbeat at low health, victory fanfare when the boss falls and a tape-stop when you do
+v34.8: Trophy shelf: a glass cabinet at the end of the hall with a statue for every boss you beat (bronze, silver or gold by your best rank); pick one to rematch that fight; rematches keep a best time

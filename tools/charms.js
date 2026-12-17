@@ -28,7 +28,7 @@ const CHARMS=[
  {id:'crown',  name:'Ink Crown',   cost:4,col:'#ffd21a',sym:'crown', desc:'+2 max health and attacks do 25% more damage.',   req:['count','SS',10],strong:true},
  {id:'phoenix',name:'Phoenix',     cost:4,col:'#ff8a2a',sym:'phoenix',desc:'Second Wind at every checkpoint, and it heals you to full.',req:['count','SS',20],strong:true},
 ];
-function chDoneCh(i){const R=G.save.ranks||{};return R[i]!=null||i<(G.save.unlocked|0)-1;}
+function chDoneCh(i){const R=G.save.ranks||{},sv=G.save;if(R[i]!=null)return true;if(typeof ESC_I!=='undefined'&&i===ESC_I)return !!sv.escortDone;if(typeof CONT_I!=='undefined'&&i===CONT_I)return !!sv.contDone;if(typeof CARRY_I!=='undefined'&&i===CARRY_I)return !!sv.carryDone;return i<(sv.unlocked|0)-1;}
 function chRankOf(i){const v=(G.save.ranks||{})[i];return typeof v==='string'?v:(v&&v.rank)||null;}
 function chRankCount(min){const R=G.save.ranks||{};let n=0;for(const k in R){const v=R[k];const r=typeof v==='string'?v:(v&&v.rank);if(r&&r!=='P'&&RANKS.indexOf(r)>=RANKS.indexOf(min))n++;}return n;}
 function chPacCount(){const P=G.save.pac||{};return Object.keys(P).filter(k=>P[k]).length;}

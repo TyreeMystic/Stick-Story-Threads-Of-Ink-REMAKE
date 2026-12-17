@@ -13,19 +13,20 @@ function brList(){if(BR_LIST)return BR_LIST;const out=[];for(let i=0;i<CHAPTERS.
 function brBossName(i){try{const n=bossInfo?bossInfo(CHAPTERS[i].boss):null;if(n&&n.name)return n.name;}catch(e){}const b=CHAPTERS[i].boss;return (CHARS[b]||{}).name||(CAST[b]||{}).name||b;}
 function brFmt(f){const s=f/60,m=Math.floor(s/60);return m+':'+String(Math.floor(s%60)).padStart(2,'0')+'.'+String(Math.floor((s%1)*100)).padStart(2,'0');}
 // ---- running a rush ----
-function brLoad(){const R=G.rush,i=brList()[R.k];if(i==null){brFinish();return;}const ch=CHAPTERS[i];
+function brL(){return (G.rush&&G.rush.list)||brList();}
+function brLoad(){const R=G.rush,i=brL()[R.k];if(i==null){brFinish();return;}const ch=CHAPTERS[i];
  G.chIdx=i;G.L=buildLevel(ch);G.preSeen=true;G.ending=false;G.bossStarted=false;const A=G.L.arenaX*TILE;G.checkpoint={x:A+240,y:AR.floor};
  try{runReset();}catch(e){}spawnAll();const p=G.player;if(p){p.x=A+240;p.y=AR.floor-p.h;p.facing=1;if(R.hp!=null){p.hp=clamp(R.hp,1,p.maxHp);}if(R.ink!=null)p.ink=R.ink;}
- G.state='play';G.banner={text:brBossName(i),sub:'BOSS RUSH  ·  '+(R.k+1)+' / '+brList().length,t:0};R.fightT=0;}
+ G.state='play';G.banner={text:brBossName(i),sub:R.list?'REMATCH  ·  Chapter '+dispCh(i+1):'BOSS RUSH  ·  '+(R.k+1)+' / '+brList().length,t:0};R.fightT=0;}
 function brStart(cont){const s=G.save;const ret=G.hub?G.hub.next:(s.unlocked|0);
  if(cont&&s.rush&&s.rush.k<brList().length)G.rush=Object.assign({ret},s.rush);else{G.rush={k:0,t:0,deaths:0,hp:null,ink:null,splits:[],ret};s.rush=brSave();}
  G.hub=null;G.fade={t:0,dur:50,mid:brLoad};SFX.select();}
 function brSave(){const R=G.rush;return {k:R.k,t:R.t,deaths:R.deaths,hp:R.hp,ink:R.ink,splits:(R.splits||[]).slice()};}
-function brWin(){const R=G.rush,p=G.player;R.splits.push(R.fightT||0);R.k++;R.hp=p?Math.min(p.maxHp,p.hp+2):null;R.ink=p?p.ink:null;
+function brWin(){const R=G.rush,p=G.player;if(R.list){const i=R.list[R.k];const tr=G.save.trophy||(G.save.trophy={});const b=CHAPTERS[i].boss;const best=tr[b];if(!best||R.fightT<best)tr[b]=R.fightT;tr.wins=(tr.wins|0)+1;saveGame();G.rushRes={t:0,time:R.fightT||0,deaths:R.deaths,best:!best||R.fightT<best,splits:[],ret:R.ret,rematch:i};G.rush=null;G.state='rushres';AU.play('s_calm');return;}R.splits.push(R.fightT||0);R.k++;R.hp=p?Math.min(p.maxHp,p.hp+2):null;R.ink=p?p.ink:null;
  if(R.k>=brList().length){brFinish();return;}G.save.rush=brSave();saveGame();toast('Saved — next: '+brBossName(brList()[R.k]),'#ffd28a');G.fade={t:0,dur:70,mid:brLoad};}
 function brFinish(){const R=G.rush,s=G.save;s.rush=null;s.rushDone=(s.rushDone|0)+1;const best=s.rushBest;const nb=!best||R.t<best.t;if(nb)s.rushBest={t:R.t,deaths:R.deaths};saveGame();
  G.rushRes={t:0,time:R.t,deaths:R.deaths,best:nb,splits:R.splits.slice(),ret:R.ret};G.rush=null;G.state='rushres';AU.play('s_title');}
-function brQuit(save){const R=G.rush;if(!R)return;if(save){G.save.rush=brSave();saveGame();}const ret=R.ret;G.rush=null;G.state='hub';enterHub(ret,false);}
+function brQuit(save){const R=G.rush;if(!R)return;if(save&&!R.list){G.save.rush=brSave();saveGame();}const ret=R.ret;G.rush=null;G.state='hub';enterHub(ret,false);}
 // boss down → next boss instead of the chapter ending
 {const _cd=chapterDone;chapterDone=function(ci){if(G.rush){brWin();return;}return _cd.apply(this,arguments);};}
 // fall → retry this boss at full health
@@ -38,20 +39,20 @@ function brQuit(save){const R=G.rush;if(!R)return;if(save){G.save.rush=brSave();
   return r;};}
 {const _d=draw;draw=function(){if(G.state==='rushres'){ctx.setTransform(1,0,0,1,0,0);brDrawRes();postFX&&postFX();return;}_d.apply(this,arguments);
   if(G.rush&&(G.state==='play'||G.state==='pause')){ctx.save();ctx.setTransform(1,0,0,1,0,0);const R=G.rush,n=brList().length;
-   ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(W/2-150,H-46,300,36);text('BOSS RUSH  '+(R.k+1)+'/'+n+'   '+brFmt(R.t),W/2,H-28,17,'#ffd28a','center',FONT,'900');ctx.restore();}};}
+   ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(W/2-150,H-46,300,36);text(R.list?'REMATCH   '+brFmt(R.fightT|0):'BOSS RUSH  '+(R.k+1)+'/'+n+'   '+brFmt(R.t),W/2,H-28,17,'#ffd28a','center',FONT,'900');ctx.restore();}};}
 // pause menu in a rush
 {const _pi=pauseItems;pauseItems=function(){if(!G.rush)return _pi.apply(this,arguments);
   return [{label:'Resume',act:()=>{G.state='play';}},{label:'Restart this boss',act:()=>{G.state='play';G.rush.deaths++;G.fade={t:0,dur:40,mid:brLoad};}},
    {label:'Settings',act:()=>{G.state='settings';G.menuSel=0;G.from='pause';}},{label:'Save & quit to the house',act:()=>{brQuit(true);}}];};}
 function brDrawRes(){const r=G.rushRes;ctx.fillStyle='#07080f';ctx.fillRect(0,0,W,H);const k=Math.min(1,r.t/30);ctx.save();ctx.globalAlpha=k;
  const g=ctx.createRadialGradient(W/2,H*0.35,10,W/2,H*0.35,W*0.6);g.addColorStop(0,'rgba(255,200,90,0.25)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
- text('BOSS RUSH COMPLETE',W/2,110,52,'#ffd28a','center',FONT,'900');text(brList().length+' bosses down',W/2,160,20,'#ccc','center',FONT,'700');
+ if(r.rematch!=null){text('REMATCH WON',W/2,110,52,'#ffd28a','center',FONT,'900');text(brBossName(r.rematch)+'  ·  Chapter '+dispCh(r.rematch+1),W/2,160,20,'#ccc','center',FONT,'700');}else{text('BOSS RUSH COMPLETE',W/2,110,52,'#ffd28a','center',FONT,'900');text(brList().length+' bosses down',W/2,160,20,'#ccc','center',FONT,'700');}
  text(brFmt(r.time),W/2,250,72,'#fff','center',FONT,'900');text(r.deaths?r.deaths+' fall'+(r.deaths>1?'s':''):'NO FALLS!',W/2,318,22,r.deaths?'#aaa':'#7aff9a','center',FONT,'900');
- text(r.best?'NEW BEST TIME!':'Best: '+brFmt(G.save.rushBest.t),W/2,360,22,r.best?'#ffd21a':'#9aa','center',FONT,'900');
+ if(r.rematch!=null){const bt=(G.save.trophy||{})[CHAPTERS[r.rematch].boss];text(r.best?'NEW BEST TIME!':'Best: '+brFmt(bt||0),W/2,360,22,r.best?'#ffd21a':'#9aa','center',FONT,'900');}else text(r.best?'NEW BEST TIME!':'Best: '+brFmt(G.save.rushBest.t),W/2,360,22,r.best?'#ffd21a':'#9aa','center',FONT,'900');
  // slowest fights
- const L=brList();const sl=r.splits.map((t,j)=>[t,j]).sort((a,b)=>b[0]-a[0]).slice(0,5);text('Longest fights',W/2,420,16,'#888','center',FONT,'900');
+ const L=brList();const sl=(r.rematch!=null?[]:r.splits).map((t,j)=>[t,j]).sort((a,b)=>b[0]-a[0]).slice(0,5);
  sl.forEach(([t,j],n)=>text(brBossName(L[j])+' (Ch. '+dispCh(L[j]+1)+')   '+brFmt(t),W/2,450+n*26,16,'#ddd','center',FONT,'700'));
- if(r.t>60&&Math.floor(G.t/30)%2===0)text('['+keyName('confirm')+'] back home',W/2,H-50,18,'#fff','center',FONT,'900');ctx.restore();}
+ if(r.rematch==null)text('Longest fights',W/2,420,16,'#888','center',FONT,'900');if(r.t>60&&Math.floor(G.t/30)%2===0)text('['+keyName('confirm')+'] back home',W/2,H-50,18,'#fff','center',FONT,'900');ctx.restore();}
 // ---- the door in the living room ----
 // it stands at the far end of the hall (Blue's hideout hall in Part 4): the hall gets a little longer to fit it
 function brRoomKey(){const h=G.hub;return h&&hubPartOf(h.next|0)===3?'b_hall':'hall';}
