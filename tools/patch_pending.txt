@@ -1,1 +1,1 @@
-v34.4: Boss Rush: after you finish the game, an ink door in the living room runs every boss fight back to back; saves after each boss, health carries over (+2 per win), retry a boss when you fall, best time kept
+v34.5: New Game+ (title screen after beating the game: keep everything, tougher enemies and bosses, starred NG+ ranks; Settings > Gameplay > New Game+ enemies) and the Theater PC app that replays every cutscene you've seen
