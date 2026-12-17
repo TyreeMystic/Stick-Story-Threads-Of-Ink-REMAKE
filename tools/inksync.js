@@ -24,7 +24,7 @@ function isyLoadPeer(cb){if(window.COOP_LOCAL)return coopLoadPeer(cb);if(window.
 function isyNewCode(){const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[Math.floor(Math.random()*A.length)];return s;}
 
 // ---------- the stream the host sends (game picture + game sound) ----------
-function isyStream(){if(ISY.stream)return ISY.stream;const cvs=document.getElementById('c');const st=cvs.captureStream(60);
+function isyStream(){if(ISY.stream)return ISY.stream;if(!ISY.capCv){ISY.capCv=document.createElement('canvas');ISY.capCv.width=1280;ISY.capCv.height=720;}const cvs=ISY.capCv;const st=cvs.captureStream(60);
  try{if(AU.c&&AU.m){ISY.audDest=ISY.audDest||AU.c.createMediaStreamDestination();AU.m.connect(ISY.audDest);for(const t of ISY.audDest.stream.getAudioTracks())st.addTrack(t);}}catch(e){}
  return ISY.stream=st;}
 
@@ -61,13 +61,17 @@ function isyShowVideo(s){if(!ISY.ov){const ov=document.createElement('div');ov.s
   const v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.style.cssText='max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000';
   const tip=document.createElement('div');tip.style.cssText='position:absolute;left:12px;bottom:10px;color:#fff;font:600 13px sans-serif;opacity:0.6;text-shadow:0 0 4px #000';
   ov.appendChild(v);ov.appendChild(tip);document.body.appendChild(ov);ISY.ov=ov;ISY.video=v;ISY.tip=tip;}
- ISY.video.srcObject=s;ISY.video.play().catch(()=>{});try{if(AU.m)AU.m.gain.value=0;}catch(e){}}
+ // the picture starts muted (browsers always allow that); the sound plays on its own element and starts on the first key/click if it has to
+ const v=ISY.video;v.muted=true;v.srcObject=new MediaStream(s.getVideoTracks());const tryV=()=>v.play().catch(()=>{});tryV();
+ const at=s.getAudioTracks();if(at.length){if(!ISY.aud){ISY.aud=document.createElement('audio');ISY.aud.autoplay=true;ISY.ov.appendChild(ISY.aud);}ISY.aud.srcObject=new MediaStream(at);
+  const tryA=()=>ISY.aud&&ISY.aud.play().then(()=>{removeEventListener('keydown',tryA);removeEventListener('pointerdown',tryA);}).catch(()=>{});tryA();addEventListener('keydown',tryA);addEventListener('pointerdown',tryA);}
+ if(!ISY.vWatch)ISY.vWatch=setInterval(()=>{if(!ISY.video){clearInterval(ISY.vWatch);ISY.vWatch=null;return;}if(ISY.video.paused)tryV();},1000);try{if(AU.m)AU.m.gain.value=0;}catch(e){}}
 function isyGuestEnd(msg){if(ISY.role!=='guest')return;isyLeave(true);if(msg){ISY.err=msg;toast(msg,'#ff8a8a');}}
 function isyLeave(quiet){
  if(ISY.role==='host'){for(const cp of ISY.players){try{cp.conn.send({t:'bye'});}catch(e){}setTimeout(()=>{try{cp.conn.close();}catch(e){}},200);}ISY.players=[];}
  try{ISY.call&&ISY.call.close();}catch(e){}try{ISY.conn&&ISY.conn.close();}catch(e){}try{ISY.fast&&ISY.fast.close();}catch(e){}ISY.fast=null;ISY.hud=null;ISY.hudCv=null;
  const pr=ISY.peer;if(pr)setTimeout(()=>{try{pr.destroy();}catch(e){}},300);
- if(ISY.ov){ISY.ov.remove();ISY.ov=null;ISY.video=null;}
+ if(ISY.ov){ISY.ov.remove();ISY.ov=null;ISY.video=null;ISY.aud=null;}
  if(ISY.stream){for(const t of ISY.stream.getVideoTracks())t.stop();ISY.stream=null;}
  if(ISY.role==='guest'){try{if(AU.m)AU.m.gain.value=0.7;}catch(e){}}
  Object.assign(ISY,{role:null,peer:null,conn:null,call:null,status:'',code:quiet?ISY.code:''});}
@@ -194,7 +198,7 @@ function isyDrawEnts(){if(!isyActive()||G.state!=='play')return;
 function isyTag(x,y,t,col){ctx.save();ctx.font=`900 16px ${FONT}`;const w=ctx.measureText(t).width+14;ctx.fillStyle='rgba(0,0,0,0.65)';ctx.beginPath();ctx.roundRect?ctx.roundRect(x-w/2,y-12,w,22,6):ctx.rect(x-w/2,y-12,w,22);ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=col;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x,y);ctx.restore();}
 
 function isyTuneSender(call){try{const pc=call&&call.peerConnection;if(!pc)return;for(const sd of pc.getSenders()){const t=sd.track;if(!t||t.kind!=='video')continue;try{t.contentHint='motion';}catch(e){}
-  const pr=sd.getParameters();pr.degradationPreference='maintain-framerate';pr.encodings=pr.encodings&&pr.encodings.length?pr.encodings:[{}];pr.encodings[0].maxBitrate=ISY.players.length>=2?4500000:7000000;pr.encodings[0].maxFramerate=60;sd.setParameters(pr).catch(()=>{});}}catch(e){}}
+  const pr=sd.getParameters();pr.degradationPreference='balanced';pr.encodings=pr.encodings&&pr.encodings.length?pr.encodings:[{}];pr.encodings[0].maxBitrate=ISY.players.length>=2?5000000:8000000;pr.encodings[0].maxFramerate=60;pr.encodings[0].scaleResolutionDownBy=1;sd.setParameters(pr).catch(()=>{});}}catch(e){}}
 function isyTuneReceiver(call){try{const pc=call&&call.peerConnection;if(!pc)return;for(const r of pc.getReceivers()){try{r.playoutDelayHint=0;}catch(e){}try{r.jitterBufferTarget=0;}catch(e){}}}catch(e){}}
 
 // ---------- each friend's own HUD, on top of the picture ----------
@@ -228,3 +232,6 @@ function pcDrawInkSyncButtons(X,Y,Wd,Hd){pcText('INKSYNC · streams the host\'s 
 {const _ck=pcCoopKeys;pcCoopKeys=function(){if(COOP.joinMode&&COOP.joinKind==='isy'){for(const k of PC.keys)if(k.key==='Enter'){PC.keys=PC.keys.filter(q=>q!==k);COOP.joinMode=false;COOP.joinKind=null;isyJoin(COOP.typed);break;}}return _ck.apply(this,arguments);};}
 {const _ch=coopHost;coopHost=function(){if(ISY.role)isyLeave();return _ch.apply(this,arguments);};}
 {const _cj=coopJoin;coopJoin=function(c){if(COOP.joinKind==='isy'){COOP.joinKind=null;COOP.joinMode=false;return isyJoin(c);}if(ISY.role)isyLeave();return _cj.apply(this,arguments);};}
+
+// the host sends a 1280x720 copy of the screen (much cheaper to encode than a full-size window, so it stays sharp and smooth)
+{const _d=draw;draw=function(){const r=_d.apply(this,arguments);if(ISY.role==='host'&&ISY.capCv&&ISY.players.length){try{const c=ISY.capCv.getContext('2d');c.drawImage(document.getElementById('c'),0,0,1280,720);}catch(e){}}return r;};}

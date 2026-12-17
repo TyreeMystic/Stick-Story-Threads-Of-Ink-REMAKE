@@ -20,12 +20,23 @@ function coopLocalPeerClass(){// same-computer test link: behaves like a tiny Pe
  const bc=window.COOP_PUMP?{postMessage:m=>{(window.__coopOut=window.__coopOut||[]).push(m);},addEventListener:(t,f)=>{(window.__coopL=window.__coopL||[]).push(f);}}:new BroadcastChannel('stickstory-coop');const peers={};
  window.__coopRecv=ms=>{for(const m of ms)for(const f of window.__coopL||[])f({data:m});};
  class LConn{constructor(me,other,label){this.me=me;this.peer=other;this.label=label||'rel';this.open=false;this.h={};}on(e,f){(this.h[e]=this.h[e]||[]).push(f);}emit(e,a){for(const f of this.h[e]||[])f(a);}send(m){bc.postMessage({to:this.peer,from:this.me,lb:this.label,m:JSON.parse(JSON.stringify(m))});}close(){this.open=false;bc.postMessage({to:this.peer,from:this.me,lb:this.label,close:1});this.emit('close');}}
+ const LCALLS={};
+ class LCall{constructor(peer,other,stream,caller,cid,offer){this.peer=other;this.me=peer.id;this.h={};this.cid=cid||('c'+Math.random().toString(36).slice(2,8));LCALLS[this.cid]=this;this.offer=offer;
+   const pc=this.peerConnection=new RTCPeerConnection({iceServers:[]});pc.onicecandidate=e=>{if(e.candidate)this.sig({sig:'ice',c:e.candidate.toJSON()});};
+   pc.ontrack=e=>{if(!this.__s){this.__s=e.streams[0]||new MediaStream([e.track]);setTimeout(()=>this.emit('stream',this.__s),50);}};
+   if(caller){for(const t of stream.getTracks())pc.addTrack(t,stream);pc.createOffer().then(o=>pc.setLocalDescription(o)).then(()=>this.sig({sig:'offer',sdp:pc.localDescription.toJSON()}));}}
+  sig(m){bc.postMessage(Object.assign({to:this.peer,from:this.me,cid:this.cid},m));}
+  answer(){const pc=this.peerConnection;pc.setRemoteDescription(this.offer).then(()=>pc.createAnswer()).then(a=>pc.setLocalDescription(a)).then(()=>this.sig({sig:'answer',sdp:pc.localDescription.toJSON()}));}
+  onSig(d){const pc=this.peerConnection;if(d.sig==='answer')pc.setRemoteDescription(d.sdp);if(d.sig==='ice')pc.addIceCandidate(d.c).catch(()=>{});}
+  on(e,f){(this.h[e]=this.h[e]||[]).push(f);}emit(e,a){for(const f of this.h[e]||[])f(a);}close(){try{this.peerConnection.close();}catch(e){}}}
  class LPeer{constructor(id){this.id=id||('p'+Math.random().toString(36).slice(2,8));this.h={};this.conns={};peers[this.id]=this;
    bc.addEventListener('message',ev=>{const d=ev.data;if(d.to!==this.id)return;const key=d.from+'|'+(d.lb||'rel');let c=this.conns[key];
     if(d.hello&&!c){c=new LConn(this.id,d.from,d.lb);this.conns[key]=c;this.emit('connection',c);c.open=true;bc.postMessage({to:d.from,from:this.id,lb:d.lb,ok:1});setTimeout(()=>c.emit('open'),0);return;}
+    if(d.sig){const cl=LCALLS[d.cid];if(d.sig==='offer'&&!cl){const nc=new LCall(this,d.from,null,false,d.cid,d.sdp);this.emit('call',nc);return;}if(cl)cl.onSig(d);return;}
     if(d.ok&&c){c.open=true;c.emit('open');return;}if(d.close&&c){c.open=false;c.emit('close');return;}if(c&&d.m)c.emit('data',d.m);});
    setTimeout(()=>this.emit('open',this.id),0);}
   on(e,f){(this.h[e]=this.h[e]||[]).push(f);}emit(e,a){for(const f of this.h[e]||[])f(a);}
+  call(id,stream){const c=new LCall(this,id,stream,true);return c;}
   connect(id,o){const lb=(o&&o.label)||'rel';const c=new LConn(this.id,id,lb);this.conns[id+'|'+lb]=c;bc.postMessage({to:id,from:this.id,lb,hello:1});return c;}destroy(){}reconnect(){}}
  return LPeer;}
 function coopLoadPeer(cb){if(window.COOP_LOCAL){if(!window.Peer||!window.Peer.__local){window.Peer=coopLocalPeerClass();window.Peer.__local=true;}return cb();}if(window.Peer)return cb();if(COOP.loading)return;COOP.loading=true;
@@ -176,7 +187,7 @@ function coopSnap(){const sn={t:'snap',seq:(COOP.seq=(COOP.seq||0)+1),kf:COOP.kf
 {const _bl=brLoad;brLoad=function(){if(COOP.role==='guest'&&COOP.conn&&!COOP.netCall){toast('Only the host can start Boss Rush in co-op','#ffd23a');return;}if(COOP.role==='host')COOP.lvl++;return _bl.apply(this,arguments);};}
 
 // ---------- guest: follow the host and mirror the world ----------
-function coopOnSnap(sn){if(COOP.role!=='guest')return;COOP.lastSnap=sn;COOP.hostFF=!!sn.ff;
+function coopOnSnap(sn){if(COOP.role!=='guest')return;coopGap(performance.now());COOP.lastSnap=sn;COOP.hostFF=!!sn.ff;
  for(const k in sn.P){const sl=+k;if(sl===COOP.slot)continue;coopGhostState(sl,sn.P[k]);}
  for(const k in COOP.ghosts)if(!(k in sn.P))delete COOP.ghosts[k];
  // follow the host to the hub / a mission
@@ -206,13 +217,16 @@ function coopMerge(cur,list){const by={};for(const o of cur)if(o.__nid)by[o.__ni
 function coopSetRep(e,f,now){const x=f.x,y=f.y;delete f.x;delete f.y;delete f.__mk;if(e.__predHp&&G.t-e.__predHp<20&&typeof f.hp==='number'&&f.hp>e.hp)delete f.hp;coopApply(e,f);e.__rep=true;
  if(x!=null){const B=e.__buf||(e.__buf=[]);B.push({tm:now,x,y});if(B.length>8)B.shift();if(!e.__seenB||Math.abs(e.x-x)>240){e.x=x;e.y=y;e.__seenB=true;}}}
 // draw others ~0.1 s in the past, blending between updates (smooth even when packets come unevenly)
-const COOP_DELAY=110;
+let COOP_DELAY=70;const COOP_GAPS=[];
+function coopGap(now){if(COOP.__lastRx){const g=now-COOP.__lastRx;if(g>0&&g<1000){COOP_GAPS.push(g);if(COOP_GAPS.length>40)COOP_GAPS.shift();const sorted=COOP_GAPS.slice().sort((a,b)=>a-b);const p90=sorted[Math.floor(sorted.length*0.9)]||40;COOP_DELAY=clamp(p90*1.25,35,160);}}COOP.__lastRx=now;}
 function coopInterp(o){coopInterpRaw(o);if(o.__kx){o.x+=o.__kx*0.25;o.__kx*=0.75;if(Math.abs(o.__kx)<0.5)o.__kx=0;}}
 function coopInterpRaw(o){const B=o.__buf;if(!B||!B.length)return;
  if(COOP.role==='host'&&o.__ghost!=null){const L=B[B.length-1];o.x+=(L.x-o.x)*0.5;o.y+=(L.y-o.y)*0.5;return;}// the host plays against your newest positionconst rt=performance.now()-COOP_DELAY;let a=null,b=null;
  for(let i=B.length-1;i>=0;i--){if(B[i].tm<=rt){a=B[i];b=B[i+1]||null;break;}}
  if(!a){const p=B[0];o.x+=(p.x-o.x)*0.3;o.y+=(p.y-o.y)*0.3;return;}
- if(!b){const last=B[B.length-1];o.x+=(last.x-o.x)*0.3;o.y+=(last.y-o.y)*0.3;return;}
+ if(!b){// late update: keep going the way it was moving, for a short while
+  const last=B[B.length-1],prev=B[B.length-2];if(prev&&last.tm>prev.tm){const ah=Math.min(rt-last.tm,120);const vx=(last.x-prev.x)/(last.tm-prev.tm),vy=(last.y-prev.y)/(last.tm-prev.tm);const tx=last.x+vx*ah,ty=last.y+vy*ah;o.x+=(tx-o.x)*0.5;o.y+=(ty-o.y)*0.5;}
+  else{o.x+=(last.x-o.x)*0.3;o.y+=(last.y-o.y)*0.3;}return;}
  const k=clamp((rt-a.tm)/Math.max(1,b.tm-a.tm),0,1);o.x=a.x+(b.x-a.x)*k;o.y=a.y+(b.y-a.y)*k;}
 // a friend's copy: enemies don't think for themselves, they glide to where the host says.
 // the host's copy: enemies chase the nearest player, and kills count for whoever landed the last hit
@@ -331,7 +345,7 @@ function coopMyCos(){try{return JSON.parse(JSON.stringify(G.save.wardrobe||{}));
   if(COOP.role==='host'&&COOP.players.length){
    const inLvl=(G.state==='play'||G.state==='pause')&&G.L;
    if(inLvl&&(++COOP.kfT>=60||COOP.kfLvl!==COOP.lvl)){COOP.kfT=0;COOP.kfLvl=COOP.lvl;const kf=coopKeyframe();coopBroadcast(kf);}
-   if(++COOP.snapT>=3){COOP.snapT=0;const sn=coopSnap();for(const cp of COOP.players)coopFastTo(cp,sn);}}
+   if(++COOP.snapT>=2){COOP.snapT=0;const sn=coopSnap();for(const cp of COOP.players)coopFastTo(cp,sn);}}
   if(coopActive()&&G.t%60===0){const c=JSON.stringify(coopMyCos());if(c!==COOP.cosSent){COOP.cosSent=c;const m={t:'cos',from:COOP.slot,w:JSON.parse(c)};if(COOP.role==='host')coopBroadcast(m);else coopToHost(m);}}};}
 // draw someone else's character in THEIR outfit
 function coopCosMap(slot,ch){const c=COOP.cos[slot];const map=Object.assign({},G.save.wardrobe||{});const k=wdKey(ch);if(c&&c[k])map[k]=c[k];else delete map[k];return map;}
