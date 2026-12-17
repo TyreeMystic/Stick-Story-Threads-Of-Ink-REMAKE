@@ -6,6 +6,7 @@ const fs = require('fs');
 const { pathToFileURL } = require('url');
 
 const BUILD = require('./build.json').build;
+const APPREV = require('./build.json').app || 0;
 const FEED = 'https://github.com/TyreeMystic/Stick-Story-Threads-Of-Ink-REMAKE/releases/download/latest/';
 const BUNDLED = path.join(__dirname, '..', 'game', 'index.html');
 
@@ -84,6 +85,35 @@ function makeShortcut(force) {
   } catch (e) { return false; }
 }
 ipcMain.handle('app:shortcut', () => makeShortcut(true));
+
+// Full app updates (new icon, bundled music/video, app code): download the new installer or portable .exe and swap it in.
+ipcMain.handle('app:check', async () => {
+  const j = JSON.parse(await getText(FEED + 'version.json'));
+  return { current: APPREV, latest: j.app | 0, portable: !!process.env.PORTABLE_EXECUTABLE_FILE };
+});
+ipcMain.handle('app:update', async () => {
+  try {
+    const portable = process.env.PORTABLE_EXECUTABLE_FILE;
+    const name = portable ? 'StickStory.exe' : 'StickStory-Setup.exe';
+    const r = await net.fetch(FEED + name + '?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return false;
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length < 20e6) return false;
+    const tmp = path.join(app.getPath('temp'), 'StickStory-update-' + Date.now() + '.exe');
+    fs.writeFileSync(tmp, buf);
+    const { spawn } = require('child_process');
+    if (portable) {
+      // wait for this app to close, copy the new .exe over the old one, start it again
+      const bat = path.join(app.getPath('temp'), 'stickstory-update.bat');
+      fs.writeFileSync(bat, `@echo off\r\nping 127.0.0.1 -n 3 > nul\r\n:retry\r\ncopy /Y "${tmp}" "${portable}" > nul || (ping 127.0.0.1 -n 2 > nul & goto retry)\r\nstart "" "${portable}"\r\ndel "${tmp}"\r\n`);
+      spawn('cmd.exe', ['/c', bat], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    } else {
+      spawn(tmp, [], { detached: true, stdio: 'ignore' }).unref();
+    }
+    setTimeout(() => app.quit(), 600);
+    return true;
+  } catch (e) { return false; }
+});
 
 app.whenReady().then(() => {
   if (process.platform === 'win32') app.setAppUserModelId('com.tyreemystic.stickstory');

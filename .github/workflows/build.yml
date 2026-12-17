@@ -13,6 +13,8 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -22,12 +24,13 @@ jobs:
       - name: Stamp build number
         shell: bash
         run: |
-          echo "{\"build\": ${{ github.run_number }}}" > app/build.json
+          APPREV=$(git log -1 --format=%ct -- app build package.json music)
+          echo "{\"build\": ${{ github.run_number }}, \"app\": ${APPREV:-0}}" > app/build.json
           python tools/build_game.py
           mkdir -p out
           cp game/index.html out/index.html
           cp tools/ExportSave.html out/ExportSave.html
-          echo "{\"build\": ${{ github.run_number }}}" > out/version.json
+          echo "{\"build\": ${{ github.run_number }}, \"app\": ${APPREV:-0}}" > out/version.json
       - name: Build the .exe
         shell: bash
         run: |
