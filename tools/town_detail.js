@@ -87,7 +87,7 @@ townDraw=function(R,camx){const base=HUB_FLOOR,sky=R.sky,paper=sky==='paper',C=t
   tdRect(x-36,base-170,72,170,'#5a6270',4);ctx.fillStyle='#888';for(const [a,b] of [[-28,-160],[28,-160],[-28,-10],[28,-10],[-28,-85],[28,-85]])circ(x+a,base+b,3,true);
   tdRect(x+44,base-110,18,26,'#222',2);if(!paper){ctx.fillStyle=(t>>5)%2?'#3aff6a':'#1a8a3a';circ(x+53,base-104,2.5,true);}
   // "BASE" bolted over the old house sign, team symbol sprayed on the wall
-  tdRect(x-80,T+8,160,30,'#f4f0e4',3);text("BLUE'S HOUSE",x,T+23,16,'#999','center',FONT,'900');ctx.save();ctx.translate(x,T+24);ctx.rotate(-0.05);tdRect(-58,-17,116,34,'#1c2d8f',3);text('THE BASE',0,1,20,paper?'#111':'#fff','center',FONT,'900');ctx.restore();
+  tdRect(x-80,T+8,160,30,'#f4f0e4',3);text("BLUE'S HOUSE",x,T+23,18,'#111','center',FONT,'900');
   if(!paper){ctx.save();ctx.globalAlpha=0.8;stroke('#1e9bff',6);ctx.beginPath();ctx.moveTo(L+190,T+230);ctx.lineTo(L+176,T+258);ctx.lineTo(L+196,T+258);ctx.lineTo(L+180,T+290);ctx.stroke();stroke('#ffd21a',4);ctx.beginPath();ctx.arc(L+186,T+262,30,0,Math.PI*2);ctx.stroke();ctx.restore();}
   // sandbags by the garage, chain-link fence section
   for(let i=0;i<5;i++){ctx.fillStyle=tdP('#b8a070');ctx.beginPath();ctx.ellipse(gx+gw+26+(i%3)*28+(i>2?14:0),base-10-(i>2?18:0),16,10,0,0,Math.PI*2);ctx.fill();stroke(TD_OL,2);ctx.stroke();}
