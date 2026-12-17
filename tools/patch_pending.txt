@@ -1,1 +1,1 @@
-v36.2: softer fire glow (Orange's fire moves, Sombra's meteors, fire bursts) with lightning kept bright; speed tweaks: reused lighting filters and fewer screen read-backs (settings: Fire glow, Speed tweaks)
+v36.3: fire glow set between the old bright look and the v36.2 soft look

@@ -48,6 +48,6 @@ EDITS.append(("return {head,hand:[eF[2],eF[3]],neck,hip,hr,foot:[kF[2],kF[3]]};"
 EDITS.append(("ctx.fillStyle=c;ctx.globalAlpha=Math.min(1,k*2);circ(p.x,p.y,p.size*(k>0.8?(1-k)*5:k*1.2),true);break;}",
               "ctx.fillStyle=c;ctx.globalAlpha=Math.min(1,k*2)*(typeof fireSoftA==='function'?fireSoftA():1);circ(p.x,p.y,p.size*(k>0.8?(1-k)*5:k*1.2)*(typeof fireSoftS==='function'?fireSoftS():1),true);break;}"))
 EDITS.append(("case 'meteor':ctx.save();ctx.shadowColor=o.color;ctx.shadowBlur=30;",
-              "case 'meteor':ctx.save();ctx.shadowColor=o.color;ctx.shadowBlur=(typeof fireSoftOn==='function'&&fireSoftOn())?10:30;"))
+              "case 'meteor':ctx.save();ctx.shadowColor=o.color;ctx.shadowBlur=(typeof fireSoftOn==='function'&&fireSoftOn())?20:30;"))
 EDITS.append(("circ(o.x,o.y,o.r,true);ctx.fillStyle='#fff';circ(o.x,o.y,o.r*0.5,true);ctx.restore();fireP(o.x+rand(-10,10),o.y-o.r,0,-2,16);break;",
-              "{const SF=typeof fireSoftOn==='function'&&fireSoftOn();if(SF)ctx.globalAlpha*=0.8;circ(o.x,o.y,SF?o.r*0.85:o.r,true);ctx.fillStyle=SF?'#ffd49a':'#fff';circ(o.x,o.y,o.r*(SF?0.38:0.5),true);}ctx.restore();fireP(o.x+rand(-10,10),o.y-o.r,0,-2,16);break;"))
+              "{const SF=typeof fireSoftOn==='function'&&fireSoftOn();if(SF)ctx.globalAlpha*=0.92;circ(o.x,o.y,SF?o.r*0.93:o.r,true);ctx.fillStyle=SF?'#ffeccc':'#fff';circ(o.x,o.y,o.r*(SF?0.45:0.5),true);}ctx.restore();fireP(o.x+rand(-10,10),o.y-o.r,0,-2,16);break;"))

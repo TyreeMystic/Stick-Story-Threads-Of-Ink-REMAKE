@@ -132,7 +132,7 @@ drawLighting=function(){const g=GFX();if(g.light==='off')return;if(g.light==='cl
  lc.globalCompositeOperation='destination-out';lc.filter='blur(3px)';lc.drawImage(LT,0,0);lc.filter='none';
  // small sparks, fire and slashes still punch little holes (cheap)
  const hole=(x,y,r,s)=>{const [sx,sy]=w2s(x,y);const X=sx/2,Y=sy/2,R=r*(G.cam.z||1)/2;if(!isFinite(X)||!isFinite(Y)||R<=0)return;if(X<-R||X>LC.width+R||Y<-R||Y>LC.height+R)return;const gr=lc.createRadialGradient(X,Y,0,X,Y,R);gr.addColorStop(0,`rgba(0,0,0,${s})`);gr.addColorStop(1,'rgba(0,0,0,0)');lc.fillStyle=gr;lc.fillRect(X-R,Y-R,R*2,R*2);};
- let n=0;for(const q of G.parts){if(n>40)break;if(q.type==='fire'||q.type==='spark'||q.type==='star'||q.type==='boltp'){hole(q.x,q.y2||q.y,q.type==='boltp'?260:(q.type==='fire'&&typeof fireSoftOn==='function'&&fireSoftOn()?45:90),q.type==='fire'&&typeof fireSoftOn==='function'&&fireSoftOn()?0.35:0.6);n++;}}
+ let n=0;for(const q of G.parts){if(n>40)break;if(q.type==='fire'||q.type==='spark'||q.type==='star'||q.type==='boltp'){hole(q.x,q.y2||q.y,q.type==='boltp'?260:(q.type==='fire'&&typeof fireSoftOn==='function'&&fireSoftOn()?68:90),q.type==='fire'&&typeof fireSoftOn==='function'&&fireSoftOn()?0.48:0.6);n++;}}
  for(const s of G.slashes)hole(s.x||p.cx,s.y||p.cy,140,0.5);
  ctx.drawImage(LC,0,0,W,H);
  // coloured glow that the walls also block
