@@ -1,1 +1,1 @@
-v38.9: fixed the big co-op lag for whoever joins: a typo in v38.3 made the smoothing code crash every frame on the joiner's game, so the host and enemies only moved when they were far off (and the rest of the frame got cut short). Smoothing can no longer crash a frame
+v39.0: online: everyone is told when a player joins or leaves (a connection silent for 8 seconds counts as left), ping shows at the top of the screen (Settings: Show ping), when everyone else leaves the host goes back to single player, and the pause and house menus have Leave co-op (End co-op for the host)

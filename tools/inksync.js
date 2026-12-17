@@ -43,7 +43,7 @@ function isyOnConn(conn){
   const cp={conn,slot,held:{},acc:{},prev:{},name:'P'+(slot+1),ent:null,hw:null,joinT:G.t};ISY.players.push(cp);
   conn.send({t:'hi',slot,max:ISY.max});toast(cp.name+' joined co-op',ISY_COLS[slot]);SFX.bell&&SFX.bell();
   try{const call=ISY.peer.call(conn.peer,isyStream());cp.call=call;setTimeout(()=>isyTuneSender(call),800);setTimeout(()=>isyTuneSender(call),3000);}catch(e){}
-  conn.on('data',d=>{if(!d)return;if(d.t==='in'){cp.held=d.h||{};for(const k in cp.held)if(cp.held[k])cp.acc[k]=true;}});
+  conn.on('data',d=>{if(!d)return;cp.lastRx=performance.now();if(d.t==='pong'){cp.ping=performance.now()-d.ts;return;}if(d.t==='ping'){try{conn.send({t:'pong',ts:d.ts});}catch(e){}return;}if(d.t==='in'){cp.held=d.h||{};for(const k in cp.held)if(cp.held[k])cp.acc[k]=true;}});
   conn.on('close',()=>isyDrop(cp));conn.on('error',()=>isyDrop(cp));});}
 function isyDrop(cp){const i=ISY.players.indexOf(cp);if(i<0)return;ISY.players.splice(i,1);toast(cp.name+' left co-op','#aaa');}
 
@@ -55,7 +55,7 @@ function isyJoin(code){if(COOP.role)coopLeave();isyLeave(true);code=(code||'').t
   pr.on('call',call=>{ISY.call=call;call.answer();call.on('stream',s=>{isyShowVideo(s);isyTuneReceiver(call);setTimeout(()=>isyTuneReceiver(call),1500);});});
   pr.on('open',()=>{const conn=pr.connect(ISY_PFX+code,{reliable:true,serialization:'json',label:'rel'});ISY.conn=conn;ISY.fast=pr.connect(ISY_PFX+code,{reliable:false,serialization:'json',label:'fast'});
    conn.on('open',()=>{ISY.status='Joined! Waiting for the picture...';});
-   conn.on('data',d=>{if(!d)return;if(d.t==='hud'){ISY.hud=d;return;}if(d.t==='full')isyGuestEnd('That room is full.');if(d.t==='hi'){ISY.slot=d.slot;ISY.status='Joined as P'+(d.slot+1);}if(d.t==='bye')isyGuestEnd('The host ended co-op.');});
+   conn.on('data',d=>{if(!d)return;ISY.lastRx=performance.now();if(d.t==='ping'){try{conn.send({t:'pong',ts:d.ts});}catch(e){}return;}if(d.t==='pong'){ISY.ping=performance.now()-d.ts;return;}if(d.t==='hud'){ISY.hud=d;return;}if(d.t==='full')isyGuestEnd('That room is full.');if(d.t==='hi'){ISY.slot=d.slot;ISY.status='Joined as P'+(d.slot+1);}if(d.t==='bye')isyGuestEnd('The host ended co-op.');});
    conn.on('close',()=>isyGuestEnd('Lost the host.'));});});}
 function isyShowVideo(s){if(!ISY.ov){const ov=document.createElement('div');ov.style.cssText='position:fixed;left:0;top:0;width:100vw;height:100vh;background:#000;z-index:50;display:flex;align-items:center;justify-content:center';
   const v=document.createElement('video');v.autoplay=true;v.playsInline=true;v.style.cssText='max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;background:#000';
