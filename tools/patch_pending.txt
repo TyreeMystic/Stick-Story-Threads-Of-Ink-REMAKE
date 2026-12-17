@@ -1,1 +1,1 @@
-v35.6: mask is a cloth mask over the lower half of the face, kept inside the head
+v35.7: cap is bigger and fits the head; hats sit higher so the head no longer pokes through

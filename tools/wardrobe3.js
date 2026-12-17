@@ -22,6 +22,10 @@ function wdAchInfo(k,item){const id=wdAchFor(k,item);const a=id&&typeof ACH!=='u
   const sw=wdSwing(O,'_hatW',X,Y-hr,0.16,0.8);const by=wdSwing(O,'_hatB',Y,X,0.2,0.75);// a wobble, and a little hop when the head moves up/down
   ctx.save();ctx.translate(X,Y-hr*0.5);ctx.rotate(sw*0.32);ctx.translate(-X,-(Y-hr*0.5)-by*hr*0.12);
   if(n==='halo'){ctx.restore();ctx.save();const bob=Math.sin(G.t*0.06)*hr*0.12+sw*hr*0.3;ctx.strokeStyle=col;ctx.lineWidth=2.6*s;ctx.globalAlpha*=0.95;ctx.shadowColor=col;ctx.shadowBlur=10*s;ctx.beginPath();ctx.ellipse(X+sw*hr*0.5,Y-hr*1.75+bob,hr*0.85,hr*0.24,sw*0.3,0,TAU);ctx.stroke();ctx.restore();return;}
+  // sit hats on the head's outer edge (the ring is thick), cap a bit bigger
+  const UP={cap:0.16,beanie:0.14,tophat:0.16,cowboy:0.16,wizard:0.14,party:0.12,crown:0.14,helmet:0.1,strawhat:0.14,catears:0.08,horns:0.06}[n]||0;
+  if(n==='cap'){ctx.translate(X,Y);ctx.scale(1.2,1.2);ctx.translate(-X,-Y);}
+  if(UP)ctx.translate(0,-UP*hr);
   try{return _wh.apply(this,arguments);}finally{ctx.restore();}};}
 {const _wf=wdFace;wdFace=function(n,col,r,f,s){const O=WD_O;if(!O||!r||!r.head)return _wf.apply(this,arguments);const sw=wdSwing(O,'_faceW',r.head[0],r.head[1],0.3,0.7);
   ctx.save();
