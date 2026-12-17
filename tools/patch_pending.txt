@@ -1,1 +1,1 @@
-v36.0: enemies that fall into pits or die on spikes/lava without you hitting them no longer count as kills, so P rank stays possible (setting: Kills count)
+v36.1: ending fixed (no tower line, Violet no longer says Yellow came back), the last scene now matches the final menu with Yellow sitting in the rain, and the Final Heroes banner is blue like Yellow's scarf
