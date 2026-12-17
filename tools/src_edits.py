@@ -27,17 +27,17 @@ EDITS += [
 ]
 # v31.1: the scarf wraps around the neck and its tail flows from the BACK of that wrap
 EDITS.append(("o.scarf.update(r.neck[0]-f*3,r.neck[1]+3,",
-              "o.scarf.update(r.neck[0]-f*7,r.neck[1]+3,"))
+              "o.scarf.update(r.neck[0]-f*(scNew()?7:3),r.neck[1]+3,"))
 EDITS.append(("if(C.scarfLen>8){stroke(C.scarf,9);line(r.neck[0]-7,r.neck[1]+3,r.neck[0]+7,r.neck[1]+5);}",
-              "{stroke(C.scarf,C.scarfLen>8?9:7);line(r.neck[0]-f*7,r.neck[1]+3,r.neck[0]+f*6,r.neck[1]+5);}"))
+              "if(scNew()){stroke(C.scarf,C.scarfLen>8?9:7);line(r.neck[0]-f*7,r.neck[1]+3,r.neck[0]+f*6,r.neck[1]+5);}else if(C.scarfLen>8){stroke(C.scarf,9);line(r.neck[0]-7,r.neck[1]+3,r.neck[0]+7,r.neck[1]+5);}"))
 EDITS.append(("a.scarf.update(a.band?r.head[0]-a.facing*r.hr*0.9:r.neck[0],",
-              "a.scarf.update(a.band?r.head[0]-a.facing*r.hr*0.9:r.neck[0]-a.facing*7,"))
+              "a.scarf.update(a.band?r.head[0]-a.facing*r.hr*0.9:r.neck[0]-a.facing*(scNew()?7:0),"))
 EDITS.append(("a.scarf.draw(a.band||'#7fd0ff',a.band?5:7);}",
-              "a.scarf.draw(a.band||'#7fd0ff',a.band?5:7);if(!a.band){stroke('#7fd0ff',7);line(r.neck[0]-a.facing*7,r.neck[1]+3,r.neck[0]+a.facing*6,r.neck[1]+5);}}"))
+              "a.scarf.draw(a.band||'#7fd0ff',a.band?5:7);if(!a.band&&scNew()){stroke('#7fd0ff',7);line(r.neck[0]-a.facing*7,r.neck[1]+3,r.neck[0]+a.facing*6,r.neck[1]+5);}}"))
 EDITS.append(("ax=a.band?r.head[0]-a.facing*r.hr*0.9:r.neck[0],",
-              "ax=a.band?r.head[0]-a.facing*r.hr*0.9:r.neck[0]-a.facing*7,"))
+              "ax=a.band?r.head[0]-a.facing*r.hr*0.9:r.neck[0]-a.facing*(scNew()?7:0),"))
 EDITS.append(("a.scarf.draw(col,a.scarfC?9:a.band?5:7);if(a.scarfC){stroke(col,9);line(r.neck[0]-7,r.neck[1]+3,r.neck[0]+7,r.neck[1]+5);}",
-              "a.scarf.draw(col,a.scarfC?9:a.band?5:7);if(!a.band){stroke(col,a.scarfC?9:7);line(r.neck[0]-a.facing*7,r.neck[1]+3,r.neck[0]+a.facing*6,r.neck[1]+5);}"))
+              "a.scarf.draw(col,a.scarfC?9:a.band?5:7);if(!a.band&&scNew()){stroke(col,a.scarfC?9:7);line(r.neck[0]-a.facing*7,r.neck[1]+3,r.neck[0]+a.facing*6,r.neck[1]+5);}else if(a.scarfC){stroke(col,9);line(r.neck[0]-7,r.neck[1]+3,r.neck[0]+7,r.neck[1]+5);}"))
 # v31.5: guns look like guns (slide, barrel, grip, trigger guard), not a grey stick
 EDITS.append(("if(o.weapon==='gun'){stroke('#3a3a3a',lw*0.9);const dx=eF[2]-eF[0],dy=eF[3]-eF[1],d=Math.hypot(dx,dy)||1;line(eF[2],eF[3],eF[2]+dx/d*16*s,eF[3]+dy/d*16*s);}",
-              "if(o.weapon==='gun'){if(typeof drawGun==='function')drawGun(eF,s,lw);else{stroke('#3a3a3a',lw*0.9);const dx=eF[2]-eF[0],dy=eF[3]-eF[1],d=Math.hypot(dx,dy)||1;line(eF[2],eF[3],eF[2]+dx/d*16*s,eF[3]+dy/d*16*s);}}"))
+              "if(o.weapon==='gun'){if(typeof drawGun==='function'&&!(G.save&&G.save.set.gunLook==='old'))drawGun(eF,s,lw);else{stroke('#3a3a3a',lw*0.9);const dx=eF[2]-eF[0],dy=eF[3]-eF[1],d=Math.hypot(dx,dy)||1;line(eF[2],eF[3],eF[2]+dx/d*16*s,eF[3]+dy/d*16*s);}}"))

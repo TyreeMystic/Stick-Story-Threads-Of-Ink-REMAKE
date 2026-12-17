@@ -10,7 +10,7 @@ _sp = importlib.util.spec_from_file_location("src_edits", root / "tools" / "src_
 for a, b in _m.EDITS:
     assert src.count(a) == 1, "source edit must match once: " + a[:60]
     src = src.replace(a, b)
-PATCHES = ["remaster.js", "fixes.js", "lighting2.js", "chapters.js", "pathlight.js", "safety.js", "settings_ui.js", "updates_patch.js","cinema.js","logofonts.js","logo.js","menus.js","animation.js","movement.js","acting.js","fights.js","enemyanim.js","gun.js","clouds.js","wind.js","gameplay2.js","music2.js"]
+PATCHES = ["remaster.js", "fixes.js", "lighting2.js", "chapters.js", "pathlight.js", "safety.js", "settings_ui.js", "updates_patch.js","cinema.js","logofonts.js","logo.js","menus.js","animation.js","movement.js","acting.js","fights.js","enemyanim.js","gun.js","classic.js","intro.js","clouds.js","wind.js","gameplay2.js","music2.js"]
 PATCHES = [f for f in PATCHES if (root / "tools" / f).exists()]
 import json, os, subprocess
 _mt = root / "music" / "tracks.json"

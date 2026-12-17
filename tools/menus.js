@@ -122,7 +122,7 @@ function drawFinalScene(t,introK){const camY=(1-introK)*1600;fsLightning();const
  for(let i=0;i<26;i++){const x=((i*173+t*(3+hash(i)*3))%(W+80))-40,y=(hash(i*7)*H+Math.sin(t*0.02+i)*30)%H;ctx.fillStyle=`rgba(200,210,240,${0.1+hash(i*3)*0.15})`;ctx.fillRect(x,y,3+hash(i)*5,1.4);}
  if(f>0.02){ctx.fillStyle=`rgba(210,220,255,${f*0.22})`;ctx.fillRect(0,0,W,H);}
  const v=ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.95);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,'rgba(0,0,0,0.6)');ctx.fillStyle=v;ctx.fillRect(0,0,W,H);}
-{const _ms=drawMenuScene;drawMenuScene=function(t,introK){if(sceneKind()===4)return drawFinalScene(t,introK);return _ms(t,introK);};}
+{const _ms=drawMenuScene;drawMenuScene=function(t,introK){if(sceneKind()===4&&G.save.set.endMenu!=='old')return drawFinalScene(t,introK);return _ms(t,introK);};}
 drawTitleScene=function(){drawMenuScene(G.t,1);};
 // the logo sat on top of the menu buttons in the ending menu — put it where it lives everywhere else
 {const _dl=drawLogoNew;drawLogoNew=function(cx,cy,sc,t,a){if(cx===420&&cy===175&&sceneKind()===4){cx=W/2+230;cy=190;sc=0.66;}return _dl(cx,cy,sc,t,a);};}

@@ -94,7 +94,7 @@ app.whenReady().then(() => {
       const u = new URL(req.url);
       if (u.pathname.startsWith('/music/')) {
         const f = path.join(__dirname, '..', 'music', path.basename(decodeURIComponent(u.pathname)));
-        if (fs.existsSync(f)) return new Response(fs.readFileSync(f), { headers: { 'content-type': 'audio/ogg' } });
+        if (fs.existsSync(f)) return new Response(fs.readFileSync(f), { headers: { 'content-type': /\.mp4$/i.test(f) ? 'video/mp4' : 'audio/ogg' } });
         return new Response('', { status: 404 });
       }
     } catch (e) {}
