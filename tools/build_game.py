@@ -41,3 +41,11 @@ _k = _g.rfind("</script>")
 assert _k > 0
 _out.write_text(_g[:_k] + "\n" + _exp + "\n" + _g[_k:], encoding="utf-8")
 print("experimental build: game/index.html + experimental_saves.js")
+
+# ---- the fake Spotify app: experimental only, the song is embedded in the file so it needs no internet
+_fs = (root / "tools" / "fake_spotify.js").read_text(encoding="utf-8")
+_g = _out.read_text(encoding="utf-8")
+_k = _g.rfind("</script>")
+assert _k > 0
+_out.write_text(_g[:_k] + "\n" + _fs + "\n" + _g[_k:], encoding="utf-8")
+print("experimental build: + fake_spotify.js")
