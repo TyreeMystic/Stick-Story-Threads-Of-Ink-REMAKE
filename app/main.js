@@ -86,6 +86,16 @@ function makeShortcut(force) {
 }
 ipcMain.handle('app:shortcut', () => makeShortcut(true));
 
+// Open a web link in the player's own browser (the TyreeMystic app on the house PC uses this).
+ipcMain.handle('app:openlink', async (e, url) => {
+  try {
+    const u = new URL(String(url));
+    if (u.protocol !== 'https:' && u.protocol !== 'http:') return false;
+    await shell.openExternal(u.toString());
+    return true;
+  } catch (err) { return false; }
+});
+
 // Full app updates (new icon, bundled music/video, app code): download the new installer or portable .exe and swap it in.
 ipcMain.handle('app:check', async () => {
   const j = JSON.parse(await getText(FEED + 'version.json'));

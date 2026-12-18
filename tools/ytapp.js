@@ -5,11 +5,17 @@ const YT_URL='https://www.youtube.com/@TyreeMystic';
 const YT_VIDEOS=YT_URL+'/videos';
 const YT_SHORTS=YT_URL+'/shorts';
 const YT_HANDLE='@TyreeMystic';
+let YT_SAID='';
+// Opens the link in the player's own web browser — never inside the game window.
 function ytOpen(url){
-  let ok=false;
-  try{const w=window.open(url,'_blank','noopener');ok=!!w;}catch(e){ok=false;}
-  if(!ok){try{location.href=url;}catch(e){}}
   if(typeof SFX!=='undefined'&&SFX.select)SFX.select();
+  // in the desktop app, hand the link to Windows so it opens in the real browser
+  try{
+    if(window.stickApp&&stickApp.openLink){stickApp.openLink(url).catch(()=>{});YT_SAID='Opening in your browser…';return;}
+  }catch(e){}
+  // in a plain browser, a new tab (never the game's own window)
+  try{const w=window.open(url,'_blank','noopener');if(w)return;}catch(e){}
+  try{window.top.location.href=url;}catch(e){}
 }
 // the channel's red play button
 function ytIcon(x,y,s){ctx.save();ctx.translate(x,y);ctx.scale(s/48,s/48);
@@ -57,7 +63,7 @@ function pcDrawYt(X,Y,Wd,Hd){
   const uy=Y+Hd-104;
   pcRect(X+24,uy,Wd-48,56,'#12141b','#23262f');
   pcText('youtube.com/'+YT_HANDLE,X+46,uy+28,16,'#c9ccd4','left','600');
-  pcText('Opens in your browser',X+Wd-46,uy+28,12,'#5d6274','right');
+  pcText(YT_SAID||'Opens in your browser',X+Wd-46,uy+28,12,YT_SAID?'#7dffb0':'#5d6274','right');
   pcText('Esc closes the app  ·  Enter opens the channel',X+Wd/2,Y+Hd-28,12,'#5d6274','center');
   if(PC.keys&&PC.keys.length)for(const k of PC.keys){if(k.key==='Enter'||k.key===' '){ytOpen(YT_URL);break;}}
 }
@@ -70,7 +76,7 @@ function pcDrawYt(X,Y,Wd,Hd){
   if(typeof PC_APPS0!=='undefined'&&!PC_APPS0.some(a=>a[0]==='yt'))PC_APPS0.splice(Math.max(0,PC_APPS0.length-1),0,['yt','TyreeMystic']);
   if(typeof pcLaunch==='function'){
     const _l=pcLaunch;
-    pcLaunch=function(app){if(app==='yt')PC.yt={t:0};return _l(app);};
+    pcLaunch=function(app){if(app==='yt'){PC.yt={t:0};YT_SAID='';}return _l(app);};
   }
   if(typeof pcDraw==='function'){
     // pcDraw picks the app screen inside itself, so hook the app's own draw into PC.app==='yt'
