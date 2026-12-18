@@ -36,23 +36,23 @@ jobs:
         run: |
           npm install --no-audit --no-fund
           npx electron-builder --win nsis portable --x64 --publish never
-          cp dist/StickStory.exe out/StickStory.exe
-          cp dist/StickStory-Setup.exe out/StickStory-Setup.exe
+          cp dist/StickStory-EXPERIMENTAL.exe out/StickStory-EXPERIMENTAL.exe
+          cp dist/StickStory-EXPERIMENTAL-Setup.exe out/StickStory-EXPERIMENTAL-Setup.exe
       - name: Publish
         uses: softprops/action-gh-release@v2
         with:
           tag_name: experimental
           name: Stick Story EXPERIMENTAL (build ${{ github.run_number }})
           body: |
-            **StickStory-Setup.exe** (recommended): installs Stick Story with its icon, a desktop shortcut and a Start menu entry.
-            **StickStory.exe**: the same game with no install (Windows shows a plain icon for this one).
+            **StickStory-EXPERIMENTAL-Setup.exe** (recommended): installs Stick Story with its icon, a desktop shortcut and a Start menu entry.
+            **StickStory-EXPERIMENTAL.exe**: the same game with no install (Windows shows a plain icon for this one).
             Played the browser version? Open **ExportSave.html** in that same browser, then in the app use Settings > Import save.
             The game updates itself: when a newer build is out, a small green "Update now" shows next to the version number on the title screen (also in Settings > Updates).
           prerelease: true
           make_latest: false
           files: |
-            out/StickStory-Setup.exe
-            out/StickStory.exe
+            out/StickStory-EXPERIMENTAL-Setup.exe
+            out/StickStory-EXPERIMENTAL.exe
             out/index.html
             out/version.json
             out/ExportSave.html
