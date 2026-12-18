@@ -1,10 +1,11 @@
 // ===================== EXPERIMENTAL MODE (experimental branch only) =====================
-// Press K five times to switch Experimental Mode on. It stays on until you turn it off (K five times again),
-// and it is remembered between launches. It never touches the main menu: it only shows a small tag in the
+// This build is the experimental one, so Experimental Mode is ON out of the box (no keys to press).
+// Press K five times (or Settings > Display) to turn it off; the choice is remembered between launches. It never touches the main menu: it only shows a small tag in the
 // top-LEFT corner, under the mute button, plus a line in Settings > Display so it can always be switched off.
-const EXPMODE={on:false,streak:0,lastT:0,t:0,saved:null};
+const EXPMODE={on:true,streak:0,lastT:0,t:0,saved:null};
 const EXP_KEY='stickstory.experimental';
-(function(){try{EXPMODE.on=localStorage.getItem(EXP_KEY)==='1';}catch(e){}
+// This is the experimental build, so it is ON by default — no key presses needed. K five times (or Settings) turns it off.
+(function(){try{const v=localStorage.getItem(EXP_KEY);if(v==='0')EXPMODE.on=false;}catch(e){}
   // once on, keep a separate save slot so test builds never write over the normal save
   if(EXPMODE.on){try{const raw=localStorage.getItem('stickstory.save');if(raw!=null&&EXPMODE.saved===null)EXPMODE.saved=raw;}catch(e){}}})();
 function expSave(){try{localStorage.setItem(EXP_KEY,EXPMODE.on?'1':'0');}catch(e){}}
