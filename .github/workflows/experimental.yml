@@ -1,0 +1,67 @@
+name: Build Stick Story EXPERIMENTAL
+
+# Builds the same game as "latest" but adds tools/experimental_saves.js, which gives the
+# experimental build its OWN save keys (exp.*) and a full 100% save. "latest" is untouched.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'tools/experimental_saves.js'
+      - '.github/workflows/experimental.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Stamp build number
+        shell: bash
+        run: |
+          APPREV=$(git log -1 --format=%ct -- app build package.json music)
+          echo "{\"build\": ${{ github.run_number }}, \"app\": ${APPREV:-0}}" > app/build.json
+          EXPERIMENTAL=1 python tools/build_game.py
+          mkdir -p out
+          cp game/index.html out/index.html
+          cp tools/ExportSave.html out/ExportSave.html
+          echo "{\"build\": ${{ github.run_number }}, \"app\": ${APPREV:-0}}" > out/version.json
+      - name: Build the .exe
+        shell: bash
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win nsis portable --x64 --publish never
+          cp dist/StickStory.exe out/StickStory.exe
+          cp dist/StickStory-Setup.exe out/StickStory-Setup.exe
+      - name: Publish
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: experimental
+          name: Stick Story EXPERIMENTAL (build ${{ github.run_number }})
+          body: |
+            The test build. Same game as the normal one, but its saves are kept completely separate
+            and it starts with everything unlocked, so nothing here can touch your real save.
+
+            **StickStory-EXPERIMENTAL-Setup.exe** (recommended): installs it with its icon and shortcuts.
+            **StickStory-EXPERIMENTAL.exe**: the same build with no install.
+            Played the browser version? Open **ExportSave.html** in that browser, then use Settings > Import save.
+
+            Experimental Mode is ON in this build (small EXPERIMENTAL tag, top-left). Press K five times,
+            or Settings > Display > Experimental Mode, to switch back to your normal save.
+          prerelease: true
+          make_latest: false
+          files: |
+            out/index.html
+            out/version.json
+            out/ExportSave.html

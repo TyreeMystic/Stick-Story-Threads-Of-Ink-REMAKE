@@ -10,7 +10,7 @@ _sp = importlib.util.spec_from_file_location("src_edits", root / "tools" / "src_
 for a, b in _m.EDITS:
     assert src.count(a) == 1, "source edit must match once: " + a[:60]
     src = src.replace(a, b)
-PATCHES = ["speed.js","behind.js","remaster.js", "fixes.js", "lighting2.js", "chapters.js", "pathlight.js", "safety.js", "settings_ui.js", "updates_patch.js","cinema.js","logofonts.js","logo.js","menus.js","animation.js","movement.js","acting.js","fights.js","enemyanim.js","gun.js","classic.js","intro.js","camera.js","appupdate.js","clouds.js","wind.js","windv2.js","gameplay2.js","training.js","wardrobe.js","weapon.js","wardrobe2.js","gadgets.js","town.js","town_detail.js","music2.js","lobbymusic.js","housemusic.js","castlife.js","patchnotes.js","pc.js","charms.js","bossrush.js","ngplus.js","bossmusic.js","trophies.js","achievements.js","menuscenes.js","wardrobe3.js","inkstyle.js","fallkills.js","ending2.js","fireglow.js","fix362.js","coop.js","inksync.js","misc386.js","savebak.js","coopx.js","coopspecial.js"]
+PATCHES = ["speed.js","behind.js","remaster.js", "fixes.js", "lighting2.js", "chapters.js", "pathlight.js", "safety.js", "settings_ui.js", "updates_patch.js","cinema.js","logofonts.js","logo.js","menus.js","animation.js","movement.js","acting.js","fights.js","enemyanim.js","gun.js","classic.js","intro.js","camera.js","appupdate.js","clouds.js","wind.js","windv2.js","gameplay2.js","training.js","wardrobe.js","weapon.js","wardrobe2.js","gadgets.js","town.js","town_detail.js","music2.js","lobbymusic.js","housemusic.js","castlife.js","patchnotes.js","pc.js","charms.js","bossrush.js","ngplus.js","bossmusic.js","trophies.js","achievements.js","menuscenes.js","wardrobe3.js","inkstyle.js","fallkills.js","ending2.js","fireglow.js","fix362.js","coop.js","inksync.js","misc386.js","savebak.js","coopx.js","coopspecial.js","miniplayer.js"]
 import subprocess as _sp, sys as _sys
 _sp.run([_sys.executable,str(root/"tools"/"gen_patchnotes.py")])
 PATCHES = [f for f in PATCHES if (root / "tools" / f).exists()]
@@ -27,3 +27,17 @@ i = src.rfind("</script>")
 assert i > 0
 (root / "game" / "index.html").write_text(src[:i] + "\n" + patch + "\n" + src[i:], encoding="utf-8")
 print("game/index.html built")
+# an env flag keeps the normal build exactly as it was: EXPERIMENTAL=1 adds the experimental save block
+import os as _os
+if _os.environ.get("EXPERIMENTAL") != "1":
+    raise SystemExit(0)
+
+# ---- the EXPERIMENTAL release: the same game, plus the separate-save / full-save block at the very end.
+# Only the experimental tag is built from this; "latest" is untouched.
+_exp = (root / "tools" / "experimental_saves.js").read_text(encoding="utf-8")
+_out = root / "game" / "index.html"
+_g = _out.read_text(encoding="utf-8")
+_k = _g.rfind("</script>")
+assert _k > 0
+_out.write_text(_g[:_k] + "\n" + _exp + "\n" + _g[_k:], encoding="utf-8")
+print("experimental build: game/index.html + experimental_saves.js")
