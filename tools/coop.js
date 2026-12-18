@@ -31,13 +31,13 @@ function coopLocalPeerClass(){// same-computer test link: behaves like a tiny Pe
   on(e,f){(this.h[e]=this.h[e]||[]).push(f);}emit(e,a){for(const f of this.h[e]||[])f(a);}close(){try{this.peerConnection.close();}catch(e){}}}
  class LPeer{constructor(id){this.id=id||('p'+Math.random().toString(36).slice(2,8));this.h={};this.conns={};peers[this.id]=this;
    bc.addEventListener('message',ev=>{const d=ev.data;if(d.to!==this.id)return;const key=d.from+'|'+(d.lb||'rel');let c=this.conns[key];
-    if(d.hello&&!c){c=new LConn(this.id,d.from,d.lb);this.conns[key]=c;this.emit('connection',c);c.open=true;bc.postMessage({to:d.from,from:this.id,lb:d.lb,ok:1});setTimeout(()=>c.emit('open'),0);return;}
+    if(d.hello&&!c){c=new LConn(this.id,d.from,d.lb);c.metadata=d.meta;this.conns[key]=c;this.emit('connection',c);c.open=true;bc.postMessage({to:d.from,from:this.id,lb:d.lb,ok:1});setTimeout(()=>c.emit('open'),0);return;}
     if(d.sig){const cl=LCALLS[d.cid];if(d.sig==='offer'&&!cl){const nc=new LCall(this,d.from,null,false,d.cid,d.sdp);this.emit('call',nc);return;}if(cl)cl.onSig(d);return;}
     if(d.ok&&c){c.open=true;c.emit('open');return;}if(d.close&&c){c.open=false;c.emit('close');return;}if(c&&d.m)c.emit('data',d.m);});
    setTimeout(()=>this.emit('open',this.id),0);}
   on(e,f){(this.h[e]=this.h[e]||[]).push(f);}emit(e,a){for(const f of this.h[e]||[])f(a);}
   call(id,stream){const c=new LCall(this,id,stream,true);return c;}
-  connect(id,o){const lb=(o&&o.label)||'rel';const c=new LConn(this.id,id,lb);this.conns[id+'|'+lb]=c;bc.postMessage({to:id,from:this.id,lb,hello:1});return c;}destroy(){}reconnect(){}}
+  connect(id,o){const lb=(o&&o.label)||'rel';const c=new LConn(this.id,id,lb);c.metadata=o&&o.metadata;this.conns[id+'|'+lb]=c;bc.postMessage({to:id,from:this.id,lb,hello:1,meta:o&&o.metadata});return c;}destroy(){}reconnect(){}}
  return LPeer;}
 function coopLoadPeer(cb){if(window.COOP_LOCAL){if(!window.Peer||!window.Peer.__local){window.Peer=coopLocalPeerClass();window.Peer.__local=true;}return cb();}if(window.Peer)return cb();if(COOP.loading)return;COOP.loading=true;
  const tryLoad=(urls)=>{if(!urls.length){COOP.loading=false;COOP.err="Couldn't load PeerJS. Check your internet.";return;}const s=document.createElement('script');s.src=urls[0];
@@ -72,28 +72,38 @@ function coopFreeSlot(){for(let s=1;s<COOP.max;s++)if(!COOP.players.some(p=>p.sl
 function coopOnConn(conn){
  if(conn.label==='fast'){conn.on('open',()=>{const cp=COOP.players.find(p=>p.conn.peer===conn.peer);if(cp)cp.fast=conn;else (COOP.pendFast=COOP.pendFast||{})[conn.peer]=conn;});
   conn.on('data',d=>{const cp=COOP.players.find(p=>p.conn.peer===conn.peer);if(cp&&d)coopOnMsg(cp.slot,d);});return;}
- conn.on('open',()=>{const slot=coopFreeSlot();
+ conn.on('open',()=>{const tok=conn.metadata&&conn.metadata.token;const R=COOP.resv&&tok&&COOP.resv[tok];
+  // a friend coming back gets their old slot; an older link of theirs is dropped
+  if(tok)for(const o of COOP.players.slice())if(o.token===tok){o.left=true;try{o.conn.close();}catch(e){}coopDrop(o);}
+  let slot=(R&&R.until>performance.now()&&!COOP.players.some(p=>p.slot===R.slot))?R.slot:coopFreeSlot();if(R)delete COOP.resv[tok];
   if(slot<0){coopSend(conn,{t:'full'});setTimeout(()=>conn.close(),500);return;}
-  const cp={conn,slot,name:'P'+(slot+1),st:null,fast:(COOP.pendFast||{})[conn.peer]||null};COOP.players.push(cp);COOP.kfT=999;
+  const cp={conn,slot,token:tok,name:'P'+(slot+1),st:null,fast:(COOP.pendFast||{})[conn.peer]||null};COOP.players.push(cp);COOP.kfT=999;
   setTimeout(()=>{coopSend(conn,{t:'cos',from:0,w:coopMyCos()});for(const o of COOP.players)if(o!==cp&&COOP.cos[o.slot])coopSend(conn,{t:'cos',from:o.slot,w:COOP.cos[o.slot]});},300);
   coopSend(conn,{t:'hi',slot,max:COOP.max});toast(cp.name+' joined co-op',COOP_COLS[slot]);SFX.bell&&SFX.bell();
   conn.on('data',d=>{if(d)coopOnMsg(slot,d);});conn.on('close',()=>coopDrop(cp));conn.on('error',()=>coopDrop(cp));});}
-function coopDrop(cp){const i=COOP.players.indexOf(cp);if(i<0)return;COOP.players.splice(i,1);delete COOP.ghosts[cp.slot];toast(cp.name+' left co-op','#aaa');coopBroadcast({t:'gone',slot:cp.slot});}
+function coopDrop(cp){const i=COOP.players.indexOf(cp);if(i<0)return;COOP.players.splice(i,1);if(cp.token&&!cp.left){(COOP.resv=COOP.resv||{})[cp.token]={slot:cp.slot,until:performance.now()+60000};}delete COOP.ghosts[cp.slot];toast(cp.name+' left co-op','#aaa');coopBroadcast({t:'gone',slot:cp.slot});}
 
 // ---------- guest ----------
 function coopJoin(code){coopLeave(true);COOP.lastSeq=null;COOP.kf=null;COOP.mySeq=0;code=(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length<4){COOP.err='Type the room code first.';return;}
- COOP.role='guest';COOP.code=code;COOP.status='Connecting...';COOP.err='';coopBackupSave();COOP.saveBak=true;COOP.relOpen=false;
- coopLoadPeer(()=>{if(COOP.role!=='guest')return;const pr=new Peer();COOP.peer=pr;
-  pr.on('error',e=>{coopGuestEnd((e&&e.type==='peer-unavailable')?'No room with that code.':'Co-op error: '+(e&&e.type||e));});
-  pr.on('open',()=>{const conn=pr.connect(COOP_PFX+code,{reliable:true,serialization:'json',label:'rel'});COOP.conn=conn;
-   const fast=pr.connect(COOP_PFX+code,{reliable:false,serialization:'json',label:'fast'});COOP.fast=fast;fast.on('data',d=>{if(d)coopOnMsg(-1,d);});
-   conn.on('open',()=>{COOP.status='Joined!';COOP.relOpen=true;COOP.cosSent='';});
+ COOP.role='guest';COOP.code=code;COOP.status='Connecting...';COOP.err='';coopBackupSave();COOP.saveBak=true;COOP.relOpen=false;COOP.recon=null;
+ COOP.token=Math.random().toString(36).slice(2,10);coopConnect(code);}
+function coopConnect(code){coopLoadPeer(()=>{if(COOP.role!=='guest')return;const old=COOP.peer;if(old)setTimeout(()=>{try{old.destroy();}catch(e){}},200);
+  const pr=new Peer();COOP.peer=pr;const meta={token:COOP.token};
+  pr.on('error',e=>{if(COOP.peer!==pr)return;if(COOP.recon)return;coopGuestEnd((e&&e.type==='peer-unavailable')?'No room with that code.':'Co-op error: '+(e&&e.type||e));});
+  pr.on('open',()=>{if(COOP.peer!==pr)return;const conn=pr.connect(COOP_PFX+code,{reliable:true,serialization:'json',label:'rel',metadata:meta});COOP.conn=conn;
+   const fast=pr.connect(COOP_PFX+code,{reliable:false,serialization:'json',label:'fast',metadata:meta});COOP.fast=fast;fast.on('data',d=>{if(d&&COOP.conn===conn)coopOnMsg(-1,d);});
+   conn.on('open',()=>{COOP.status='Joined!';COOP.relOpen=true;COOP.cosSent='';COOP.lastRx=performance.now();if(COOP.recon){COOP.recon=null;toast('Reconnected!','#8f8');COOP.lastSeq=null;}});
    conn.on('data',d=>{if(d)coopOnMsg(-1,d);});
-   conn.on('close',()=>coopGuestEnd('Lost the host.'));});});}
+   conn.on('close',()=>{if(COOP.conn!==conn||COOP.role!=='guest')return;coopReconnect();});});});}
+// lost the host? keep trying for 30 seconds before giving up
+function coopReconnect(){if(COOP.role!=='guest')return;if(COOP.recon)return;COOP.relOpen=false;COOP.recon={until:performance.now()+30000,next:0};toast('Lost the host. Reconnecting…','#ffd23a');}
+function coopReconTick(){const R=COOP.recon;if(!R||COOP.role!=='guest')return;const now=performance.now();
+ if(now>R.until){COOP.recon=null;coopGuestEnd('Lost the host.');return;}if(now>=R.next){R.next=now+3000;COOP.relOpen=false;try{COOP.conn&&COOP.conn.close();}catch(e){}COOP.conn=null;coopConnect(COOP.code);}}
 function coopGuestEnd(msg){if(COOP.role!=='guest')return;coopLeave(true);if(msg){COOP.err=msg;toast(msg,'#ff8a8a');}}
 function coopLeave(quiet){const wasGuest=COOP.role==='guest'&&COOP.saveBak;
  if(COOP.role==='host')for(const cp of COOP.players){coopSend(cp.conn,{t:'bye'});setTimeout(()=>{try{cp.conn.close();}catch(e){}},200);}
- COOP.players=[];try{COOP.conn&&COOP.conn.close();}catch(e){}try{COOP.fast&&COOP.fast.close();}catch(e){}COOP.fast=null;COOP.cos={};COOP.kf=null;
+ if(COOP.role==='guest'&&COOP.conn){coopSend(COOP.conn,{t:'bye'});}
+ COOP.players=[];try{COOP.conn&&COOP.conn.close();}catch(e){}COOP.recon=null;try{COOP.fast&&COOP.fast.close();}catch(e){}COOP.fast=null;COOP.cos={};COOP.kf=null;
  const pr=COOP.peer;if(pr)setTimeout(()=>{try{pr.destroy();}catch(e){}},300);
  Object.assign(COOP,{role:null,peer:null,conn:null,status:'',ghosts:{},lastSnap:null,lvlSeen:-1,saveBak:null});
  if(wasGuest)coopReloadOwnSave(COOP.relOpen);COOP.relOpen=false;}
@@ -117,7 +127,7 @@ function coopOnMsg(from,d){const me=G.player;
  switch(d.t){
   case 'hi':COOP.slot=d.slot;COOP.status='Joined as P'+(d.slot+1);break;
   case 'full':coopGuestEnd('That room is full.');break;
-  case 'bye':coopGuestEnd('The host ended co-op.');break;
+  case 'bye':if(COOP.role==='host'&&from>0){const cp=COOP.players.find(p=>p.slot===from);if(cp){cp.left=true;try{cp.conn.close();}catch(e){}coopDrop(cp);}break;}COOP.recon=null;coopGuestEnd('The host ended co-op.');break;
   case 'gone':delete COOP.ghosts[d.slot];break;
   case 'st':{const cp=COOP.players.find(p=>p.slot===from);if(cp)cp.st=d.s;coopGhostState(from,d.s);break;}
   case 'snap':if(COOP.role==='guest'&&!COOP.relOpen)break;if(d.seq!=null){if(COOP.lastSeq!=null&&d.seq<=COOP.lastSeq&&d.seq>COOP.lastSeq-5000)break;COOP.lastSeq=d.seq;}coopOnSnap(d);break;
@@ -248,7 +258,7 @@ function coopWrapUpd(C){if(!C||!C.prototype||!Object.prototype.hasOwnProperty.ca
   if(G.run&&G.run.kills>k0&&this.__lastBy>0){G.run.kills=k0;coopTo(this.__lastBy,{t:'kill'});}return r;};}
 for(const C of [Fighter,Flyer,Boss,Red,Purple,Navy,Static,Magenta,Black,Blanks,Green,Eraser,BossX])coopWrapUpd(C);
 // a friend hitting a mirrored enemy: show the hit, tell the host
-function coopRepHit(self,kind,args){if(self.__nid==null)return true;
+function coopRepHit(self,kind,args){if(self.__nid==null)return true;COOP.hid=(COOP.hid||0)+1;
  const h=args[0]&&typeof args[0]==='object'?args[0]:null;const dmg=h?(+h.dmg||1):(+args[0]||1);const dir=h?(h.dir||1):(+args[1]||1);const kb=h?(+h.kb||4):4;
  // same blocks the host will apply (shields, guards) so the friend sees BLOCK instead of a fake hit
  if(kind==='takeHit'&&h&&!self.dead&&!self.ko){try{if(self.D&&self.D.shield&&self.state!=='hit'&&self.state!=='stun'&&!h.heavy&&h.dir===-self.facing&&h.ang<70&&h.ang>-30){SFX.clang();popText(self.cx,self.y-20,'BLOCK','#ddd',20);return false;}
@@ -256,7 +266,7 @@ function coopRepHit(self,kind,args){if(self.__nid==null)return true;
  if(self.dead||self.ko)return false;
  if(typeof self.hp==='number'){self.hp=Math.max(0,self.hp-dmg);self.__predHp=G.t;}self.__kx=(self.__kx||0)+dir*Math.min(60,kb*5);self.flash=8;
  coopNum(self.cx||self.x,(self.y||0)-10,dmg,COOP_COLS[COOP.slot]||'#fff');const a=JSON.parse(JSON.stringify(args,(k,v)=>(v instanceof Set||(v&&typeof v==='object'&&v.constructor!==Object&&!Array.isArray(v)))?undefined:v));
- coopToHost({t:'hit',nid:self.__nid,kind,args:a});self.flash=Math.max(self.flash||0,6);return true;}
+ coopToHost({t:'hit',nid:self.__nid,kind,args:a,hid:COOP.hid});self.flash=Math.max(self.flash||0,6);return true;}
 function coopWrapHit(C){if(!C||!C.prototype)return;for(const fn of ['takeHit','hurt']){if(!Object.prototype.hasOwnProperty.call(C.prototype,fn))continue;const _f=C.prototype[fn];
   C.prototype[fn]=function(){if(this.__rep&&COOP.role==='guest')return coopRepHit(this,fn,[...arguments]);if(COOP.role==='host'&&!COOP.inNet)this.__lastBy=0;
    const hp0=this.hp;const r=_f.apply(this,arguments);
@@ -265,10 +275,12 @@ function coopWrapHit(C){if(!C||!C.prototype)return;for(const fn of ['takeHit','h
    return r;};}}
 for(const C of [Fighter,Flyer,Boss,Red,Purple,Navy,Static,Magenta,Black,Blanks,Green,Eraser,BossX])coopWrapHit(C);
 // host: put a friend's hit on the real enemy
-function coopNetHit(from,d){let e=null;
+function coopNetHit(from,d){if(d.hid!=null){const S=(COOP.hidSeen=COOP.hidSeen||{})[from]||(COOP.hidSeen[from]=[]);if(S.indexOf(d.hid)>=0)return;S.push(d.hid);if(S.length>300)S.shift();}
+ let e=null;
  if(typeof d.nid==='string'&&d.nid[0]==='m'&&G.boss&&G.boss.members)e=G.boss.members[+d.nid.slice(1)];
  else if(d.nid===COOP_BOSSNID)e=G.boss;else e=G.enemies.find(x=>x.__nid===d.nid);
- if(!e||e.dead)return;const g=COOP.ghosts[from];const gp=G.player;if(g instanceof Player)G.player=g;
+ if(!e||e.dead)return;const g=COOP.ghosts[from];const gp=G.player;
+ if(g instanceof Player&&(Math.abs(g.cx-(e.cx||e.x))>1100||Math.abs(g.cy-(e.cy||e.y))>700))return;// can't hit from across the mapif(g instanceof Player)G.player=g;
  COOP.inNet=true;COOP.netFrom=from;try{e.__lastBy=from;const f=e[d.kind];if(typeof f==='function')f.apply(e,d.args||[]);}catch(err){console.error(err);}finally{G.player=gp;COOP.inNet=false;}}
 // enemies hitting a friend (on the host) -> tell that friend; your own fall -> lie down if a partner is still up
 {const _h=Player.prototype.hurt;Player.prototype.hurt=function(d,fromX,haz,kb){

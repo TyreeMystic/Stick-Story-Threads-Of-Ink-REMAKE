@@ -16,14 +16,16 @@ function pingOn(){return (G.save.set.showPing||'on')==='on';}
   return _m.apply(this,arguments);};}
 {const _oc=coopOnConn;coopOnConn=function(conn){_oc.apply(this,arguments);if(conn.label==='fast')return;conn.on('open',()=>setTimeout(()=>{const cp=COOP.players.find(p=>p.conn===conn);if(cp){cp.lastRx=performance.now();coopBroadcast({t:'joined',slot:cp.slot},cp.slot);}},100));};}
 // last one left -> single player
-{const _cd=coopDrop;coopDrop=function(cp){const had=COOP.players.length;_cd.apply(this,arguments);if(COOP.role==='host'&&had>0&&!COOP.players.length){coopLeave();toast('Everyone left: back to single player','#7ac0ff');}};}
+{const _cd=coopDrop;coopDrop=function(cp){const had=COOP.players.length;_cd.apply(this,arguments);if(COOP.role==='host'&&had>0&&!COOP.players.length){if(cp&&cp.left){coopLeave();toast('Everyone left: back to single player','#7ac0ff');}else{COOP.soloAt=performance.now()+30000;toast(cp.name+' lost connection: waiting 30 s for them to come back','#ffd23a');}}else if(cp&&!cp.left&&COOP.role==='host')toast(cp.name+' lost connection: their spot is kept for a minute','#ffd23a');};}
 {const _id=isyDrop;isyDrop=function(cp){const had=ISY.players.length;_id.apply(this,arguments);if(ISY.role==='host'&&had>0&&!ISY.players.length){isyLeave();toast('Everyone left: back to single player','#c58aff');}};}
 // pings every second; a connection silent for 8 s counts as gone
 {const _pi=pollInput;pollInput=function(){_pi.apply(this,arguments);const now=performance.now();
   if(G.t%60===0){if(COOP.role==='host')for(const cp of COOP.players)coopSend(cp.conn,{t:'ping',ts:now});else if(coopGuest())coopToHost({t:'ping',ts:now});
    if(ISY.role==='host')for(const cp of ISY.players){try{cp.conn.send({t:'ping',ts:now});}catch(e){}}else if(ISY.role==='guest'&&ISY.conn&&ISY.conn.open){try{ISY.conn.send({t:'ping',ts:now});}catch(e){}}}
   if(COOP.role==='host')for(const cp of COOP.players.slice()){if(cp.lastRx&&now-cp.lastRx>8000){try{cp.conn.close();}catch(e){}coopDrop(cp);}}
-  if(COOP.role==='guest'&&COOP.relOpen&&COOP.lastRx&&now-COOP.lastRx>8000){COOP.lastRx=0;coopGuestEnd('Lost the host.');}
+  if(COOP.role==='guest'&&COOP.relOpen&&COOP.lastRx&&now-COOP.lastRx>8000){COOP.lastRx=0;coopReconnect();}
+  if(COOP.role==='guest')coopReconTick();
+  if(COOP.role==='host'&&COOP.soloAt&&!COOP.players.length&&now>COOP.soloAt){COOP.soloAt=0;coopLeave();toast('Nobody came back: single player','#7ac0ff');}if(COOP.players.length)COOP.soloAt=0;
   if(ISY.role==='host')for(const cp of ISY.players.slice()){if(cp.lastRx&&now-cp.lastRx>8000){try{cp.conn.close();}catch(e){}isyDrop(cp);}}
   if(ISY.role==='guest'&&ISY.lastRx&&now-ISY.lastRx>8000){ISY.lastRx=0;isyGuestEnd('Lost the host.');}};}
 // ---- ping on screen ----
@@ -47,3 +49,5 @@ function leaveItem(){const host=(COOP.role==='host'||ISY.role==='host');return {
   out.splice(at,0,{name:'Show ping',label:'Show ping: '+v(),value:v(),adj:cyc,act:cyc,group:'GAMEPLAY'});
   if(typeof SET_TIPS!=='undefined')SET_TIPS['Show ping']='On: during online play, your ping to the host shows at the top of the screen (the host sees every player\'s). Green is great, yellow is OK, red is laggy.';
   return out;};}
+{const _h=drawHUD;drawHUD=function(){_h.apply(this,arguments);if(!(COOP.role==='guest'&&COOP.recon))return;ctx.save();ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(0,H/2-40,W,80);
+  text('Host disconnected — reconnecting…',W/2,H/2-4,26,'#ffd23a','center',FONT,'900');text('Trying for '+Math.max(0,Math.ceil((COOP.recon.until-performance.now())/1000))+' more seconds',W/2,H/2+24,14,'#ddd','center',FONT,'700');ctx.restore();};}
