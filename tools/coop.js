@@ -58,7 +58,8 @@ function coopSer(o,d){const r={};for(const k in o){if(COOP_SKIP[k])continue;cons
   else if(t==='object'&&d<2){if(Array.isArray(v)){if(v.length<=40&&v.every(x=>x==null||typeof x!=='object'||(x.constructor===Object)))r[k]=v.map(x=>x&&typeof x==='object'?coopSer(x,d+1):x);}
    else if(v.constructor===Object)r[k]=coopSer(v,d+1);}}
  return r;}
-function coopApply(o,s){for(const k in s){const v=s[k];if(v&&typeof v==='object'&&!Array.isArray(v)&&o[k]&&typeof o[k]==='object'&&o[k].constructor===Object)coopApply(o[k],v);else o[k]=v;}}
+function coopApply(o,s){for(const k in s){const v=s[k];
+  if(v&&v.__mv){const cur=o[k];if(cur&&cur.id===v.id&&cur.m){cur.t=v.t;cur.done=v.done;}else{const m=(typeof EM!=='undefined'&&EM[v.id])||(cur&&cur.id===v.id&&cur.m)||null;o[k]=m?{id:v.id,m,t:v.t,done:v.done}:null;}continue;}if(v&&typeof v==='object'&&!Array.isArray(v)&&o[k]&&typeof o[k]==='object'&&o[k].constructor===Object)coopApply(o[k],v);else o[k]=v;}}
 
 // ---------- host ----------
 function coopHost(max){coopLeave(true);COOP.role='host';COOP.max=max;COOP.code=coopNewCode();COOP.status='Connecting...';COOP.err='';COOP.slot=0;
@@ -163,6 +164,7 @@ function coopNid(e){if(!e.__nid)e.__nid=COOP.nid++;return e.__nid;}
 function coopRnd(k,v){if(typeof v==='number')return isFinite(v)?Math.round(v*10)/10:0;if(v instanceof Set)return undefined;if(v&&typeof v==='object'&&v.constructor!==Object&&!Array.isArray(v))return undefined;return v;}
 function coopEntF(e){// what's worth sending about an enemy or boss: simple values, minus drawing caches and its fixed definition
  const r={};for(const k in e){if(k[0]==='_'||COOP_SKIP[k]||k==='D')continue;const v=e[k];const t=typeof v;
+  if(v&&t==='object'&&v.m&&v.id!=null){r[k]={id:v.id,t:typeof v.t==='number'?Math.round(v.t*10)/10:v.t,done:!!v.done,__mv:1};continue;}
   if(t==='number')r[k]=isFinite(v)?Math.round(v*10)/10:0;else if(t==='string'||t==='boolean'||v===null)r[k]=v;
   else if(t==='object'){if(Array.isArray(v)){if(v.length<=24&&v.every(x=>x==null||typeof x!=='object'||x.constructor===Object))r[k]=JSON.parse(JSON.stringify(v,coopRnd));}else if(v.constructor===Object)r[k]=JSON.parse(JSON.stringify(v,coopRnd));}}
  return r;}
@@ -201,6 +203,7 @@ function coopOnSnap(sn){if(COOP.role!=='guest')return;const RX=coopClock(sn);COO
  for(const id in sn.E){const base=K.E[id];const f=Object.assign({},base||{},sn.E[id]);for(const k in sn.E[id])if(sn.E[id][k]===null&&!(base&&base[k]===null))delete f[k];
   let e=have[id];if(!e){const mk=(sn.N&&sn.N[id])||(base&&base.__mk);if(!mk)continue;try{e=makeEnemy(mk.o,G.L.theme);}catch(_){continue;}if(!e)continue;e.__rep=true;e.__nid=+id;e.x=f.x;e.y=f.y;}
   coopSetRep(e,f,now);keep.push(e);}
+ for(const e of G.enemies)if(e.__rep&&keep.indexOf(e)<0&&e.__seenB){try{inkSplat(e.cx,e.cy,e.color||'#111',26);burst(e.cx,e.cy,e.color||'#111',16,7,'dot',5,22,0.3);addPart({x:e.cx,y:e.cy,type:'ring',color:'#fff',size:8,grow:60,life:12,lw:5});}catch(_){}}
  G.enemies=keep;
  // boss (and boss teams)
  if(G.boss&&(sn.B||K.B)){const b=G.boss;b.__rep=true;b.__nid=COOP_BOSSNID;const f=Object.assign({},K.B||{},sn.B||{});coopSetRep(b,f,now);
