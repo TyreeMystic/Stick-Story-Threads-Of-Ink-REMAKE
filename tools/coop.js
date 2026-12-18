@@ -138,10 +138,10 @@ function coopOnMsg(from,d){const me=G.player;
 const COOP_PK=['vx','vy','facing','hp','maxHp','ground','dashT','hurtT','healT','iframes','ph','t','sq','flipT','chargeT','parryT','wallDir','dead','deadT','down','ink','carriedBy'];
 function coopGhost(slot,ch){let g=COOP.ghosts[slot];if(!(g instanceof Player)||g.__ch!==ch){const old=g;g=new Player(0,0,[{ch,tools:[]}],5);g.__ch=ch;g.__ghost=slot;g.coopSlot=slot;
   if(old&&old instanceof Player){g.x=old.x;g.y=old.y;g.__seen=old.__seen;}COOP.ghosts[slot]=g;}return g;}
-function coopGhostState(slot,s){if(!s)return;
+function coopGhostState(slot,s,rx){if(!s)return;
  if(s.mode==='hub'){const g=coopGhost(slot,s.hub.ch);g.hub=s.hub;g.mode='hub';return;}
  const g=coopGhost(slot,s.ch);g.mode='play';g.lvl=s.lvl;
- if(s.seq!=null){if(g.__seq!=null&&s.seq<=g.__seq&&s.seq>g.__seq-1000)return;g.__seq=s.seq;}const tx=s.x,ty=s.y;const B=g.__buf||(g.__buf=[]);B.push({tm:performance.now(),x:tx,y:ty});if(B.length>8)B.shift();if(!g.__seen||Math.abs(g.x-tx)>240||Math.abs(g.y-ty)>240){g.x=tx;g.y=ty;}g.__seen=true;
+ if(s.seq!=null){if(g.__seq!=null&&s.seq<=g.__seq&&s.seq>g.__seq-1000)return;g.__seq=s.seq;}const tx=s.x,ty=s.y;const B=g.__buf||(g.__buf=[]);const tm=rx!=null?rx:performance.now();if(B.length&&tm<=B[B.length-1].tm){B[B.length-1].x=tx;B[B.length-1].y=ty;}else B.push({tm,x:tx,y:ty});if(B.length>8)B.shift();if(!g.__seen||Math.abs(g.x-tx)>240||Math.abs(g.y-ty)>240){g.x=tx;g.y=ty;}g.__seen=true;
  for(const k of COOP_PK)if(s[k]!==undefined)g[k]=s[k];
  g.atk=null;if(s.atk){const X=typeof PMX!=='undefined'&&PMX[g.ch];const m=(X&&X[s.atk.id])||PM[s.atk.id];if(m)g.atk={id:s.atk.id,m,t:s.atk.t,hit:new Set(),charge:0,multi:0};}
  g.power=null;if(s.pw&&TOOLS[s.pw.id])g.power=Object.assign({},s.pw,{tl:TOOLS[s.pw.id],hit:new Set()});
@@ -173,7 +173,7 @@ function coopSmall(list){return list.slice(0,40).map(o=>{o.__nid=o.__nid||('q'+(
 // a full copy once a second (reliable), small change-only updates 20x a second (fast)
 function coopKeyframe(){const W=coopWorld();COOP.kfId=(COOP.kfId||0)+1;COOP.kfBase=W;
  const E={};for(const id in W.E)E[id]=Object.assign({__mk:W.M[id]},W.E[id]);return {t:'kf',id:COOP.kfId,lvl:COOP.lvl,ci:G.chIdx,E,B:W.B,BM:W.BM};}
-function coopSnap(){const sn={t:'snap',seq:(COOP.seq=(COOP.seq||0)+1),kf:COOP.kfId||0,lvl:COOP.lvl,st:G.state,ci:G.chIdx,ff:coopFF()};
+function coopSnap(){const sn={t:'snap',ts:Math.round(performance.now()),seq:(COOP.seq=(COOP.seq||0)+1),kf:COOP.kfId||0,lvl:COOP.lvl,st:G.state,ci:G.chIdx,ff:coopFF()};
  if(G.state==='hub'&&G.hub){sn.hn=G.hub.next;sn.hr=G.hub.room;}
  if(G.rush)sn.rush={list:G.rush.list,k:G.rush.k};
  if((G.state==='play'||G.state==='pause')&&G.L){sn.bs=!!G.bossStarted;const W=coopWorld(),K=COOP.kfBase||{E:{},M:{}};
@@ -187,15 +187,15 @@ function coopSnap(){const sn={t:'snap',seq:(COOP.seq=(COOP.seq||0)+1),kf:COOP.kf
 {const _bl=brLoad;brLoad=function(){if(COOP.role==='guest'&&COOP.conn&&!COOP.netCall){toast('Only the host can start Boss Rush in co-op','#ffd23a');return;}if(COOP.role==='host')COOP.lvl++;return _bl.apply(this,arguments);};}
 
 // ---------- guest: follow the host and mirror the world ----------
-function coopOnSnap(sn){if(COOP.role!=='guest')return;coopGap(performance.now());COOP.lastSnap=sn;COOP.hostFF=!!sn.ff;
- for(const k in sn.P){const sl=+k;if(sl===COOP.slot)continue;coopGhostState(sl,sn.P[k]);}
+function coopOnSnap(sn){if(COOP.role!=='guest')return;const RX=coopClock(sn);COOP.lastSnap=sn;COOP.hostFF=!!sn.ff;
+ for(const k in sn.P){const sl=+k;if(sl===COOP.slot)continue;coopGhostState(sl,sn.P[k],RX);}
  for(const k in COOP.ghosts)if(!(k in sn.P))delete COOP.ghosts[k];
  // follow the host to the hub / a mission
  if(sn.st==='hub'&&G.state!=='hub'&&G.state!=='results'){G.cut=null;enterHub(sn.hn|0,false);G.state='hub';COOP.lvlSeen=-1;}
  if((sn.st==='play'||sn.st==='cut'||sn.st==='pause')&&sn.lvl!==COOP.lvlSeen&&G.state!=='results'){COOP.lvlSeen=sn.lvl;COOP.netCall=true;
   try{if(G.hub)G.hub.pc=null;G.cut=null;if(sn.rush){G.rush=sn.rush;brLoad();}else startChapter(sn.ci);}catch(e){console.error(e);}finally{COOP.netCall=false;}return;}
  if(!(G.state==='play'||G.state==='pause')||!G.L||G.chIdx!==sn.ci||!sn.E)return;
- const K=(COOP.kf&&COOP.kf.lvl===sn.lvl)?COOP.kf:{E:{}};const now=performance.now();
+ const K=(COOP.kf&&COOP.kf.lvl===sn.lvl)?COOP.kf:{E:{}};const now=RX;
  // enemies: full = last full copy + what changed since
  const have={};for(const e of G.enemies)if(e.__nid)have[e.__nid]=e;const keep=[];
  for(const id in sn.E){const base=K.E[id];const f=Object.assign({},base||{},sn.E[id]);for(const k in sn.E[id])if(sn.E[id][k]===null&&!(base&&base[k]===null))delete f[k];
@@ -215,9 +215,14 @@ function coopOnSnap(sn){if(COOP.role!=='guest')return;coopGap(performance.now())
 function coopMerge(cur,list){const by={};for(const o of cur)if(o.__nid)by[o.__nid]=o;const out=[];
  for(const s of list){let o=by[s.__nid];if(o){const keepT=o.t;Object.assign(o,s);if(typeof keepT==='number'&&typeof s.t==='number'&&Math.abs(keepT-s.t)<4)o.t=keepT;}else{o=Object.assign(s,{hit:new Set(),__net:true});}out.push(o);}return out;}
 function coopSetRep(e,f,now){const x=f.x,y=f.y;delete f.x;delete f.y;delete f.__mk;if(e.__predHp&&G.t-e.__predHp<20&&typeof f.hp==='number'&&f.hp>e.hp)delete f.hp;coopApply(e,f);e.__rep=true;
- if(x!=null){const B=e.__buf||(e.__buf=[]);B.push({tm:now,x,y});if(B.length>8)B.shift();if(!e.__seenB||Math.abs(e.x-x)>240){e.x=x;e.y=y;e.__seenB=true;}}}
+ if(x!=null){const B=e.__buf||(e.__buf=[]);if(B.length&&now<=B[B.length-1].tm){B[B.length-1].x=x;B[B.length-1].y=y;}else B.push({tm:now,x,y});if(B.length>8)B.shift();if(!e.__seenB||Math.abs(e.x-x)>240){e.x=x;e.y=y;e.__seenB=true;}}}
 // draw others ~0.1 s in the past, blending between updates (smooth even when packets come unevenly)
 let COOP_DELAY=70;const COOP_GAPS=[];
+// spread updates by the host's send time, mapped onto our clock (the fastest-arriving update sets the offset)
+function coopClock(sn){const now=performance.now();if(sn.ts==null)return now;const off=now-sn.ts;
+ if(COOP.toff==null||off<COOP.toff)COOP.toff=off;else COOP.toff+=(off-COOP.toff)*0.003;// slowly follow if the clocks drift
+ const late=off-COOP.toff;COOP_GAPS.push(late);if(COOP_GAPS.length>60)COOP_GAPS.shift();const so=COOP_GAPS.slice().sort((a,b)=>a-b);const p90=so[Math.floor(so.length*0.9)]||0;
+ COOP_DELAY=clamp(p90+45,45,220);return sn.ts+COOP.toff;}
 function coopGap(now){if(COOP.__lastRx){const g=now-COOP.__lastRx;if(g>0&&g<1000){COOP_GAPS.push(g);if(COOP_GAPS.length>40)COOP_GAPS.shift();const sorted=COOP_GAPS.slice().sort((a,b)=>a-b);const p90=sorted[Math.floor(sorted.length*0.9)]||40;COOP_DELAY=clamp(p90*1.25,35,160);}}COOP.__lastRx=now;}
 function coopInterp(o){try{coopInterpRaw(o);}catch(e){if(!COOP.__ie){COOP.__ie=1;console.error('coop smoothing',e);}const B=o.__buf;if(B&&B.length){o.x=B[B.length-1].x;o.y=B[B.length-1].y;}}if(o.__kx){o.x+=o.__kx*0.25;o.__kx*=0.75;if(Math.abs(o.__kx)<0.5)o.__kx=0;}}
 function coopInterpRaw(o){const B=o.__buf;if(!B||!B.length)return;
@@ -226,7 +231,7 @@ function coopInterpRaw(o){const B=o.__buf;if(!B||!B.length)return;
  for(let i=B.length-1;i>=0;i--){if(B[i].tm<=rt){a=B[i];b=B[i+1]||null;break;}}
  if(!a){const p=B[0];o.x+=(p.x-o.x)*0.3;o.y+=(p.y-o.y)*0.3;return;}
  if(!b){// late update: keep going the way it was moving, for a short while
-  const last=B[B.length-1],prev=B[B.length-2];if(prev&&last.tm>prev.tm){const ah=Math.min(rt-last.tm,120);const vx=(last.x-prev.x)/(last.tm-prev.tm),vy=(last.y-prev.y)/(last.tm-prev.tm);const tx=last.x+vx*ah,ty=last.y+vy*ah;o.x+=(tx-o.x)*0.5;o.y+=(ty-o.y)*0.5;}
+  const last=B[B.length-1],prev=B[B.length-2];if(prev&&last.tm-prev.tm>=20){const ah=Math.min(rt-last.tm,80);const dt=last.tm-prev.tm;const vx=clamp((last.x-prev.x)/dt,-1.2,1.2),vy=clamp((last.y-prev.y)/dt,-1.2,1.2);const tx=last.x+clamp(vx*ah,-60,60),ty=last.y+clamp(vy*ah,-60,60);o.x+=(tx-o.x)*0.5;o.y+=(ty-o.y)*0.5;}
   else{o.x+=(last.x-o.x)*0.3;o.y+=(last.y-o.y)*0.3;}return;}
  const k=clamp((rt-a.tm)/Math.max(1,b.tm-a.tm),0,1);o.x=a.x+(b.x-a.x)*k;o.y=a.y+(b.y-a.y)*k;}
 // a friend's copy: enemies don't think for themselves, they glide to where the host says.
