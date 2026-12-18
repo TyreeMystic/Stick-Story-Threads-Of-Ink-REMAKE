@@ -28,7 +28,8 @@ function open() {
   win = new BrowserWindow({
     width: 1280, height: 720, useContentSize: true, backgroundColor: '#000000', title: 'Stick Story: Threads of Ink',
     autoHideMenuBar: true, show: false, icon: path.join(__dirname, 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false }
+    // links the game hands to Windows (the TyreeMystic app) open in the player's real browser, not in the game window
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false, nativeWindowOpen: true }
   });
   win.removeMenu();
   win.once('ready-to-show', () => win.show());
