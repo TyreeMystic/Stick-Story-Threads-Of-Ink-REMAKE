@@ -1,6 +1,6 @@
 {
-  "name": "stick-story",
-  "productName": "Stick Story",
+  "name": "stick-story-experimental",
+  "productName": "Stick Story EXPERIMENTAL",
   "version": "1.0.0",
   "description": "Stick Story: Threads of Ink",
   "main": "app/main.js",
@@ -14,8 +14,8 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.tyreemystic.stickstory",
-    "productName": "Stick Story",
+    "appId": "com.tyreemystic.stickstory.experimental",
+    "productName": "Stick Story EXPERIMENTAL",
     "files": [
       "app/**",
       "game/index.html",
@@ -29,7 +29,7 @@
       "icon": "build/icon.ico"
     },
     "portable": {
-      "artifactName": "StickStory.exe"
+      "artifactName": "StickStory-EXPERIMENTAL.exe"
     },
     "directories": {
       "output": "dist"
@@ -42,9 +42,9 @@
       "installerHeaderIcon": "build/icon.ico",
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Stick Story",
+      "shortcutName": "Stick Story EXPERIMENTAL",
       "runAfterFinish": true,
-      "artifactName": "StickStory-Setup.exe"
+      "artifactName": "StickStory-EXPERIMENTAL-Setup.exe"
     }
   }
 }

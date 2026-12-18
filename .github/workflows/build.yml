@@ -2,7 +2,7 @@ name: Build Stick Story
 
 on:
   push:
-    branches: [main]
+    branches: [main, experimental]
   workflow_dispatch:
 
 permissions:
@@ -41,15 +41,15 @@ jobs:
       - name: Publish
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: Stick Story (build ${{ github.run_number }})
+          tag_name: experimental
+          name: Stick Story EXPERIMENTAL (build ${{ github.run_number }})
           body: |
             **StickStory-Setup.exe** (recommended): installs Stick Story with its icon, a desktop shortcut and a Start menu entry.
             **StickStory.exe**: the same game with no install (Windows shows a plain icon for this one).
             Played the browser version? Open **ExportSave.html** in that same browser, then in the app use Settings > Import save.
             The game updates itself: when a newer build is out, a small green "Update now" shows next to the version number on the title screen (also in Settings > Updates).
-          prerelease: false
-          make_latest: true
+          prerelease: true
+          make_latest: false
           files: |
             out/StickStory-Setup.exe
             out/StickStory.exe

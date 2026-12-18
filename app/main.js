@@ -7,7 +7,7 @@ const { pathToFileURL } = require('url');
 
 const BUILD = require('./build.json').build;
 const APPREV = require('./build.json').app || 0;
-const FEED = 'https://github.com/TyreeMystic/Stick-Story-Threads-Of-Ink-REMAKE/releases/download/latest/';
+const FEED = 'https://github.com/TyreeMystic/Stick-Story-Threads-Of-Ink-EXPERIMENTAL/releases/download/experimental/';
 const BUNDLED = path.join(__dirname, '..', 'game', 'index.html');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -26,7 +26,7 @@ function installed() {
 let win;
 function open() {
   win = new BrowserWindow({
-    width: 1280, height: 720, useContentSize: true, backgroundColor: '#000000', title: 'Stick Story: Threads of Ink',
+    width: 1280, height: 720, useContentSize: true, backgroundColor: '#000000', title: 'Stick Story: Threads of Ink — EXPERIMENTAL',
     autoHideMenuBar: true, show: false, icon: path.join(__dirname, 'icon.png'),
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false }
   });
