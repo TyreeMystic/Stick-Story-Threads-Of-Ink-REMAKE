@@ -5,6 +5,5 @@ contextBridge.exposeInMainWorld('stickApp', {
   apply: () => ipcRenderer.invoke('upd:apply'),
   shortcut: () => ipcRenderer.invoke('app:shortcut'),
   appCheck: () => ipcRenderer.invoke('app:check'),
-  appUpdate: () => ipcRenderer.invoke('app:update'),
-  openLink: (url) => ipcRenderer.invoke('app:openlink', url)
+  appUpdate: () => ipcRenderer.invoke('app:update')
 });
