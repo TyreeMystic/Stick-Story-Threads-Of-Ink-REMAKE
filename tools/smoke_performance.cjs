@@ -358,6 +358,18 @@ async function main(){
   setting:settingsItems().some(i=>i.name==='Footfalls')
  }))()`);
  if(!footfalls.paper||!footfalls.different||!footfalls.setting)throw Error('Footfalls failed: '+JSON.stringify(footfalls));
+ const ghosts=await evaluate(`(()=>{
+  const hub=G.hub,state=G.state,records=G.save.routeRecords,old=G.save.routeGhosts;
+  try{
+   G.hub={lead:'blue',menu:null};G.save.routeRecords={};G.save.routeGhosts={};routeStart(0);
+   for(let i=0;i<9;i++)routeStep();
+   G.player.x=(G.L.arenaX-3)*TILE;routeStep();
+   const samples=G.save.routeGhosts[0],replay=ghostAt(samples,2);
+   G.state='play';drawHazards();
+   return {saved:!!samples&&samples.length>=3,replay:!!replay&&Number.isFinite(replay.x)};
+  }finally{if(G.course)routeLeave();G.hub=hub;G.state=state;G.save.routeRecords=records;G.save.routeGhosts=old;saveGame();}
+ })()`);
+ if(!ghosts.saved||!ghosts.replay)throw Error('Course ghost failed: '+JSON.stringify(ghosts));
  const localCoop=await localCoopCheck(port);
  if(errors.length)throw Error(errors.slice(0,5).join('\n'));
  console.log(JSON.stringify({boot,cut,checks,motion,body,story,field,net,courses,polish,lifts,rooms,menus,localCoop,ticks:after-before,exceptions:errors.length}));
