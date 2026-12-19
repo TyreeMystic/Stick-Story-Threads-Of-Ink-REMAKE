@@ -90,7 +90,7 @@ function routeStep(){
   const records=G.save.routeRecords||{};
   const a=ROUTE_COURSES.map((c,i)=>({label:c.name+(records[routeRecordKey(i)]?'   ·   '+(records[routeRecordKey(i)]/60).toFixed(2)+'s':'')+
    (G.save.routeSecrets&&G.save.routeSecrets[i]?'   ◆':'') })).concat([{label:'Back'}]);
-  menuDraw(a,W/2,200,55,25,'center');
+  menuDraw(a,W/2,185,49,24,'center');
   text('Reach the finish. Explore the high paths for hidden pages.',W/2,590,19,'#d9cadb','center');
  };
 }

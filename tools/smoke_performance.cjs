@@ -143,13 +143,13 @@ async function main(){
   }
   return results;
  })()`);
- if(!Array.isArray(courses)||courses.length!==6||courses.some(c=>!c.recovered||!c.secret||!c.complete||!c.hub))
+ if(!Array.isArray(courses)||courses.length!==7||courses.some(c=>!c.recovered||!c.secret||!c.complete||!c.hub))
   throw Error('Course checks failed: '+JSON.stringify(courses));
  const daily=await evaluate(`(()=>{
   const a=makeDailyFold('2026-12-19'),b=makeDailyFold('2026-12-19'),c=makeDailyFold('2026-12-20');
   return {repeat:JSON.stringify(a.spec)===JSON.stringify(b.spec),
    varied:JSON.stringify(a.spec)!==JSON.stringify(c.spec),
-   keyed:routeRecordKey(ROUTE_COURSES.length-1)==='daily-'+DAILY_FOLD.day};
+   keyed:routeRecordKey(ROUTE_COURSES.indexOf(DAILY_FOLD))==='daily-'+DAILY_FOLD.day};
  })()`);
  if(!daily.repeat||!daily.varied||!daily.keyed)throw Error('Daily route checks failed: '+JSON.stringify(daily));
  const trails=await evaluate(`(()=>{
@@ -166,6 +166,16 @@ async function main(){
   return {blend:p&&p.x===20&&p.y===10,stale:stale===null,jump:jump&&jump.x===400};
  })()`);
  if(!netSmooth.blend||!netSmooth.stale||!netSmooth.jump)throw Error('Co-op rendering checks failed: '+JSON.stringify(netSmooth));
+ const ferry=await evaluate(`(()=>{
+  G.hub={lead:'blue',menu:null};routeStart(6);const c=G.course,p=G.player;
+  c.ticks=40;const a=ferryList(39)[0],b=ferryList(40)[0];
+  p.x=b.x+40;p.y=b.y-p.h-5;p.vx=0;p.vy=10;moveBody(p);
+  const landed=p.ground&&p.y+p.h===b.y;
+  p.vy=1;const x=p.x;moveBody(p);
+  const carried=Math.abs((p.x-x)-(b.x-a.x))<.001;
+  routeLeave();return {landed,carried};
+ })()`);
+ if(!ferry.landed||!ferry.carried)throw Error('Ferry physics checks failed: '+JSON.stringify(ferry));
  const polish=await evaluate(`(()=>{
   const e={vx:3,ground:true,t:5,seed:1};enPose(e);const phase=e._eph;enPose(e);
   return {stable:phase===e._eph,dialogue:S.c1intro.some(s=>s[0]==='say'&&s[2]==='You hear that? Even the streetlights stopped buzzing.')};
