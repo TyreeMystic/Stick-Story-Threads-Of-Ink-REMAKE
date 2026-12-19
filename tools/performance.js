@@ -94,7 +94,7 @@ coopClock=function(sn){
  if(++smoothClockCount%8===0){
   smoothJitter.length=0;for(const gap of COOP_GAPS)smoothJitter.push(gap);
   smoothJitter.sort((a,b)=>a-b);
-  const target=clamp(smoothJitter[Math.floor(smoothJitter.length*0.9)]+45,45,220);
+  const target=clamp(smoothJitter[Math.floor(smoothJitter.length*0.9)]+45,45,320);
   COOP_DELAY+=clamp(target-COOP_DELAY,-3,12);
  }
  return sn.ts+COOP.toff;

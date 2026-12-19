@@ -20,7 +20,7 @@ function pingOn(){return (G.save.set.showPing||'on')==='on';}
 {const _id=isyDrop;isyDrop=function(cp){const had=ISY.players.length;_id.apply(this,arguments);if(ISY.role==='host'&&had>0&&!ISY.players.length){isyLeave();toast('Everyone left: back to single player','#c58aff');}};}
 // pings every second; a connection silent for 8 s counts as gone
 {const _pi=pollInput;pollInput=function(){_pi.apply(this,arguments);const now=performance.now();
-  if(G.t%60===0){if(COOP.role==='host')for(const cp of COOP.players)coopSend(cp.conn,{t:'ping',ts:now});else if(coopGuest())coopToHost({t:'ping',ts:now});
+  if(now>=(COOP.nextPing||0)){COOP.nextPing=now+1000;if(COOP.role==='host')for(const cp of COOP.players)coopSend(cp.conn,{t:'ping',ts:now});else if(coopGuest())coopToHost({t:'ping',ts:now});
    if(ISY.role==='host')for(const cp of ISY.players){try{cp.conn.send({t:'ping',ts:now});}catch(e){}}else if(ISY.role==='guest'&&ISY.conn&&ISY.conn.open){try{ISY.conn.send({t:'ping',ts:now});}catch(e){}}}
   if(COOP.role==='host')for(const cp of COOP.players.slice()){if(cp.lastRx&&now-cp.lastRx>8000){try{cp.conn.close();}catch(e){}coopDrop(cp);}}
   if(COOP.role==='guest'&&COOP.relOpen&&COOP.lastRx&&now-COOP.lastRx>8000){COOP.lastRx=0;coopReconnect();}

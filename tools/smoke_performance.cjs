@@ -14,6 +14,39 @@ proc.on('error',e=>console.error('Chrome launch failed:',e.message));
 let ws,seq=0;const pending=new Map(),errors=[];
 function send(method,params={}){return new Promise((resolve,reject)=>{const id=++seq;pending.set(id,{resolve,reject});ws.send(JSON.stringify({id,method,params}));});}
 async function evaluate(expression){const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;}
+async function localCoopCheck(port){
+ const http=require('node:http'),html=fs.readFileSync(path.join(__dirname,'..','game','index.html'));
+ const server=http.createServer((req,res)=>{if(req.url==='/'){res.writeHead(200,{'content-type':'text/html'});res.end(html);}else{res.writeHead(404);res.end();}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const url='http://127.0.0.1:'+server.address().port+'/';let guest,target;
+ try{
+  await send('Page.navigate',{url});await sleep(1800);
+  const code=await evaluate('window.COOP_LOCAL=true; INTRO.on=false; coopHost(2); COOP.code');
+  target=await (await fetch('http://127.0.0.1:'+port+'/json/new?'+encodeURIComponent(url),{method:'PUT'})).json();
+  guest=new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((r,j)=>{guest.onopen=r;guest.onerror=j;});
+  let id=0;const waiting=new Map();
+  guest.onmessage=e=>{const m=JSON.parse(e.data);if(m.id&&waiting.has(m.id)){const {r,j}=waiting.get(m.id);waiting.delete(m.id);m.error?j(Error(m.error.message)):r(m.result);}};
+  const ge=expression=>new Promise((r,j)=>{const n=++id;waiting.set(n,{r:x=>x.exceptionDetails?j(Error(JSON.stringify(x.exceptionDetails))):r(x.result.value),j});
+   guest.send(JSON.stringify({id:n,method:'Runtime.evaluate',params:{expression,returnByValue:true,awaitPromise:true}}));});
+  await sleep(1800);
+  await ge('window.COOP_LOCAL=true; INTRO.on=false; coopJoin('+JSON.stringify(code)+'); true');
+  await sleep(1800);
+  const first=await ge('({role:COOP.role,open:COOP.relOpen,slot:COOP.slot,status:COOP.status,err:COOP.err})');
+  const host=await evaluate('({count:COOP.players.length,slot:COOP.players[0]&&COOP.players[0].slot})');
+  if(!first.open||host.count!==1||first.slot!==host.slot)throw Error('Local co-op failed '+JSON.stringify({first,host}));
+  await evaluate('COOP.players[0].conn.close(); true');await sleep(4200);
+  const rejoined=await ge('({open:COOP.relOpen,slot:COOP.slot,reconnecting:!!COOP.recon,err:COOP.err})');
+  const host2=await evaluate('({count:COOP.players.length,slot:COOP.players[0]&&COOP.players[0].slot})');
+  if(!rejoined.open||rejoined.slot!==first.slot||host2.count!==1)throw Error('Local reconnect failed '+JSON.stringify({rejoined,host2}));
+  await ge('coopLeave(true); true');await evaluate('coopLeave(true); true');
+  return {joined:true,reconnected:true,slot:first.slot};
+ }finally{
+  if(guest)guest.close();
+  if(target)try{await fetch('http://127.0.0.1:'+port+'/json/close/'+target.id);}catch{}
+  await new Promise(r=>server.close(r));
+ }
+}
 async function main(){
  let port;
  for(let i=0;i<100;i++){try{port=fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').split('\n')[0];break;}catch{}await sleep(100);}
@@ -66,8 +99,32 @@ async function main(){
  })()`);
  if(story.pendants!==1||!story.reset||!story.container||!story.reveal||!story.retry||!story.carried||!story.exitReset||!story.exit||story.safe)
   throw Error('Story checks failed: '+JSON.stringify(story));
+ const field=await evaluate(`(()=>{
+  startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
+  const f=fieldState(),p=G.player;if(!f||f.spots.length!==5)return {error:'No field route'};
+  const place=s=>{p.x=s.x-p.w/2;p.y=s.y-p.h;p.dead=false;};
+  for(let i=1;i<=3;i++){place(f.spots[i]);fieldTick();}
+  fieldStart(f);place(f.spots[4]);fieldTick();
+  const saved=fieldJournal().notes[f.ci]===7&&fieldJournal().best[f.ci]>0;
+  const ended=!f.active;fieldOpen('pause');draw();G.state='pause';
+  return {mask:f.mask,saved,ended,version:GAME_VERSION,safe:SAFE_ERR};
+ })()`);
+ if(field.mask!==7||!field.saved||!field.ended||field.version!=='1.0.0'||field.safe)
+  throw Error('Field checks failed: '+JSON.stringify(field));
+ const net=await evaluate(`(()=>{
+  const handlers={},sent=[];
+  const c={metadata:{wire:COOP_WIRE,version:'old'},open:true,on:(k,fn)=>(handlers[k]||(handlers[k]=[])).push(fn),
+   send:m=>sent.push(m),close:()=>{}};
+  coopOnConn(c);handlers.open.forEach(fn=>fn());
+  const old=COOP.resv,players=COOP.players,max=COOP.max;
+  COOP.players=[];COOP.max=3;COOP.resv={a:{slot:1,until:performance.now()+5000}};
+  const slot=coopFreeSlot();COOP.resv=old;COOP.players=players;COOP.max=max;
+  return {rejected:sent[0]&&sent[0].t==='badver',slot};
+ })()`);
+ if(!net.rejected||net.slot!==2)throw Error('Co-op checks failed: '+JSON.stringify(net));
+ const localCoop=await localCoopCheck(port);
  if(errors.length)throw Error(errors.slice(0,5).join('\n'));
- console.log(JSON.stringify({boot,cut,checks,motion,body,story,ticks:after-before,exceptions:errors.length}));
+ console.log(JSON.stringify({boot,cut,checks,motion,body,story,field,net,localCoop,ticks:after-before,exceptions:errors.length}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
  if(ws)ws.close();proc.kill();await sleep(1000);

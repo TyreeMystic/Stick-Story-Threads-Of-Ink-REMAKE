@@ -3,6 +3,10 @@ contextBridge.exposeInMainWorld('stickApp', {
   isApp: true,
   check: () => ipcRenderer.invoke('upd:check'),
   apply: () => ipcRenderer.invoke('upd:apply'),
+  rollbackList: () => ipcRenderer.invoke('rollback:list'),
+  rollbackApply: (build,saves) => ipcRenderer.invoke('rollback:apply',build,saves),
+  rollbackData: () => ipcRenderer.invoke('rollback:data'),
+  rollbackFinish: () => ipcRenderer.invoke('rollback:finish'),
   shortcut: () => ipcRenderer.invoke('app:shortcut'),
   appCheck: () => ipcRenderer.invoke('app:check'),
   appUpdate: () => ipcRenderer.invoke('app:update')

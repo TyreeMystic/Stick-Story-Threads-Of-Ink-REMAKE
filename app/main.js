@@ -4,6 +4,7 @@ const { app, BrowserWindow, ipcMain, protocol, net, shell } = require('electron'
 const path = require('path');
 const fs = require('fs');
 const { pathToFileURL } = require('url');
+const {createRollback,digest}=require('./rollback');
 
 const BUILD = require('./build.json').build;
 const APPREV = require('./build.json').app || 0;
@@ -15,13 +16,16 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 protocol.registerSchemesAsPrivileged([{ scheme: 'stick', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
 const dlDir = () => path.join(app.getPath('userData'), 'game');
-function installed() {
+function currentGame() {
   try {
     const v = JSON.parse(fs.readFileSync(path.join(dlDir(), 'version.json'), 'utf8'));
     if (v.build > BUILD && fs.existsSync(path.join(dlDir(), 'index.html'))) return { file: path.join(dlDir(), 'index.html'), build: v.build };
   } catch (e) {}
   return { file: BUNDLED, build: BUILD };
 }
+const rollback=createRollback({app,ipcMain,dialog:require('electron').dialog,current:currentGame,
+ reload:()=>setTimeout(()=>win&&win.loadURL('stick://game/index.html'),400)});
+function installed(){return rollback.active()||currentGame();}
 
 let win;
 function open() {
@@ -47,14 +51,17 @@ async function getText(url) {
 
 ipcMain.handle('upd:check', async () => {
   const j = JSON.parse(await getText(FEED + 'version.json'));
-  return { build: j.build | 0, current: installed().build };
+  return { build: j.build | 0, current: installed().build, pinned:!!rollback.active() };
 });
 ipcMain.handle('upd:apply', async () => {
   try {
+    if(rollback.active())return false;
     const j = JSON.parse(await getText(FEED + 'version.json'));
     if ((j.build | 0) <= installed().build) return true;
     const html = await getText(FEED + 'index.html');
     if (html.length < 100000 || !html.includes('</html>')) return false;
+    if(j.sha256&&digest(Buffer.from(html,'utf8'))!==j.sha256)return false;
+    rollback.remember(currentGame());
     fs.mkdirSync(dlDir(), { recursive: true });
     fs.writeFileSync(path.join(dlDir(), 'index.tmp'), html);
     fs.renameSync(path.join(dlDir(), 'index.tmp'), path.join(dlDir(), 'index.html'));
@@ -136,7 +143,13 @@ app.whenReady().then(() => {
         return new Response('', { status: 404 });
       }
     } catch (e) {}
-    return net.fetch(pathToFileURL(installed().file).toString());
+    const game=installed();
+    if(rollback.active()){
+      const html=fs.readFileSync(game.file,'utf8');
+      const overlay=fs.readFileSync(path.join(__dirname,'rollback_overlay.js'),'utf8');
+      return new Response(html.replace('</body>','<script>'+overlay+'</script></body>'),{headers:{'content-type':'text/html; charset=utf-8'}});
+    }
+    return net.fetch(pathToFileURL(game.file).toString());
   });
   open();
 });

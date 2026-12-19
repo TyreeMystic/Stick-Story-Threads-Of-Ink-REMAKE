@@ -1,1 +1,1 @@
-v40.0: more expressive running, fight and ability poses; smoother animation between frames; Red carries an amulet in the opening; Episode 7 and 10 retry and progression fixes.
+v1.0.0: character-specific motion and landing accents; optional field notes, timed route trials and a field journal; companion conversations; co-op version checks and reconnect improvements; desktop rollback with protected saves. The Windows installer remains available.

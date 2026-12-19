@@ -17,10 +17,18 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 24
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Include the previous game for rollback
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/previous"
+          gh release download latest --pattern index.html --pattern version.json --dir "$RUNNER_TEMP/previous" || true
+          python tools/release_metadata.py previous "$RUNNER_TEMP/previous"
       - name: Stamp build number
         shell: bash
         run: |
@@ -30,7 +38,12 @@ jobs:
           mkdir -p out
           cp game/index.html out/index.html
           cp tools/ExportSave.html out/ExportSave.html
-          echo "{\"build\": ${{ github.run_number }}, \"app\": ${APPREV:-0}}" > out/version.json
+          python tools/release_metadata.py current ${{ github.run_number }} "${APPREV:-0}"
+      - name: Verify game and rollback
+        shell: bash
+        run: |
+          node --test tools/rollback_test.cjs
+          node tools/smoke_performance.cjs
       - name: Build the .exe
         shell: bash
         run: |
