@@ -221,6 +221,14 @@ async function main(){
    revised:S.cr_intro.some(s=>s[2]==='Hello? Pink? Can you hear me?')};
  })()`);
  if(dialogue.count!==5||dialogue.old||!dialogue.revised)throw Error('Scene dialogue checks failed: '+JSON.stringify(dialogue));
+ const search=await evaluate(`(()=>{
+  const tab=SETUI.tab,sel=SETUI.sel,scroll=SETUI.scroll,state=G.state;
+  try{const entries=settingsIndex(),fps=entries.find(e=>e.name==='Max FPS');
+   if(!fps)return {found:false};settingsGoTo(fps);G.state='settings';draw();
+   return {found:true,selected:setRows()[SETUI.sel].name===fps.name,all:new Set(entries.map(e=>e.tab)).size===5};
+  }finally{SETUI.tab=tab;SETUI.sel=sel;SETUI.scroll=scroll;G.state=state;}
+ })()`);
+ if(!search.found||!search.selected||!search.all)throw Error('Settings search checks failed: '+JSON.stringify(search));
  const polish=await evaluate(`(()=>{
   const e={vx:3,ground:true,t:5,seed:1};enPose(e);const phase=e._eph;enPose(e);
   return {stable:phase===e._eph,dialogue:S.c1intro.some(s=>s[0]==='say'&&s[2]==='You hear that? Even the streetlights stopped buzzing.')};

@@ -36,6 +36,7 @@ PATCHES.append("course_preview.js")
 PATCHES.append("world_audio.js")
 PATCHES.append("ledge_assist.js")
 PATCHES.append("scene_dialogue.js")
+PATCHES.append("settings_search.js")
 import subprocess as _sp, sys as _sys
 _sp.run([_sys.executable,str(root/"tools"/"gen_patchnotes.py")])
 PATCHES = [f for f in PATCHES if (root / "tools" / f).exists()]
