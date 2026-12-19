@@ -342,6 +342,15 @@ async function main(){
   return {cap,memory,undo:!G.__quickBackup};
  })()`);
  if(menus.cap!==240||!menus.memory||!menus.undo)throw Error('Menu checks failed: '+JSON.stringify(menus));
+ const houseMenu=await evaluate(`(()=>{
+  const state=G.state,hub=G.hub,sel=G.menuSel,rects=G.menuRects;
+  try{
+   G.state='hub';G.hub={menu:'house'};G.menuSel=13;
+   menuDraw(Array.from({length:14},(_,i)=>({label:'House option '+i})),W/2,260,54,26);
+   return {last:G.menuRects[13].y,firstHidden:G.menuRects[0].x<0,selection:G.menuSel};
+  }finally{G.state=state;G.hub=hub;G.menuSel=sel;G.menuRects=rects;}
+ })()`);
+ if(houseMenu.last>620||!houseMenu.firstHidden||houseMenu.selection!==13)throw Error('House menu failed: '+JSON.stringify(houseMenu));
  const localCoop=await localCoopCheck(port);
  if(errors.length)throw Error(errors.slice(0,5).join('\n'));
  console.log(JSON.stringify({boot,cut,checks,motion,body,story,field,net,courses,polish,lifts,rooms,menus,localCoop,ticks:after-before,exceptions:errors.length}));
