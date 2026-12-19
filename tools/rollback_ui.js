@@ -31,7 +31,7 @@
     d.addEventListener('close',()=>d.remove(),{once:true});document.body.appendChild(d);d.showModal();
    }catch(e){toast('Could not load version history','#ffbd78');}
   };
-  out.splice(Math.max(0,out.length-1),0,{name:'Version history',group:'SYSTEM',
+  out.splice(Math.max(0,out.length-1),0,{name:'Version history',
    label:'Choose an older game version',value:versions.length?versions.length+' available':'Loading…',act});
   SET_TIPS['Version history']='Choose any previous verified version retained by this installation. Your current save is backed up before switching.';
   return out;
