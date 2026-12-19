@@ -6,7 +6,7 @@ const SECRET_ROOMS=[
   ['g',0,18,15],['g',21,48,15],['p',17,13,5],['p',23,11,5]]},
  {name:'The Paper Vault',theme:'sketch',gate:38,switches:[[16,14],[29,10]],spec:[
   ['g',0,13,15],['g',16,28,14],['g',31,52,15],['p',12,12,5],['p',25,12,5],['p',27,10,5]]},
- {name:'The Quiet Observatory',theme:'sky',gate:42,switches:[[17,15],[34,9]],spec:[
+ {name:'The Quiet Observatory',theme:'sky',gate:42,switches:[[17,15],[28,12],[34,9]],order:[1,0,2],spec:[
   ['g',0,11,15],['g',15,25,15],['g',29,38,15],['g',41,56,15],
   ['p',10,12,6],['p',23,12,6],['p',30,12,5],['p',32,9,5]]}
 ];
@@ -38,7 +38,7 @@ function secretEnter(){
   spec:[['start',3],...def.spec]});
  for(let r=0;r<15;r++)L.grid[r][def.gate]=1;
  L.canvas=renderGround(L,{theme:def.theme});
- const room={def,back,on:[false,false],ticks:0};G.sideRoom=room;
+ const room={def,back,on:def.switches.map(()=>false),ticks:0};G.sideRoom=room;
  G.L=L;G.player=new Player(L.start*TILE,L.startY,p.roster,p.maxHp);
  G.player.setChar(p.pi);G.player.hp=p.hp;G.player.ink=p.ink;
  G.boss=null;G.bossStarted=false;G.bossCard=null;G.bossChip=1;
@@ -61,8 +61,10 @@ function secretStep(){
  }
  p.update();updParts();updSlashes();updProjs();room.ticks++;
  if(pressed('up')){
-  for(let i=0;i<2;i++)if(!room.on[i]&&secretNear(p,secretSwitch(room.def.switches[i]))){
-   room.on[i]=true;SFX.bell&&SFX.bell();toast('Seal '+(Number(room.on[0])+Number(room.on[1]))+'/2','#aee5df');
+  for(let i=0;i<room.on.length;i++)if(!room.on[i]&&secretNear(p,secretSwitch(room.def.switches[i]))){
+   const count=room.on.filter(Boolean).length,order=room.def.order;
+   if(order&&order[count]!==i){SFX.blip&&SFX.blip();toast('Follow the numbered seals in order','#f3d49b');break;}
+   room.on[i]=true;SFX.bell&&SFX.bell();toast('Seal '+(count+1)+'/'+room.on.length,'#aee5df');
   }
   if(room.on.every(Boolean)){
    const exit={x:(L.arenaX-3)*TILE,y:15*TILE};
@@ -103,7 +105,9 @@ function secretGlyph(s,on){
   room.def.switches.forEach((s,i)=>{
    const p=secretSwitch(s);ctx.save();ctx.fillStyle=room.on[i]?'#9ee5cc':'#d9b476';
    ctx.fillRect(p.x-10,p.y-18,20,5);ctx.restore();
-   if(secretNear(G.player,p))text('['+keyName('up')+'] Seal',p.x,p.y-34,16,'#f3d49b','center');
+   const n=room.def.order?room.def.order.indexOf(i)+1:0;
+   if(n)text(String(n),p.x,p.y-31,16,'#f3d49b','center',FONT,'900');
+   if(secretNear(G.player,p))text('['+keyName('up')+'] Seal'+(n?' '+n:''),p.x,p.y-52,16,'#f3d49b','center');
   });
   if(room.on.every(Boolean))secretGlyph({x:(G.L.arenaX-3)*TILE,y:15*TILE},true);
  }else{
@@ -118,5 +122,5 @@ function secretGlyph(s,on){
  const r=dp.apply(this,arguments);if(!G.sideRoom)return r;
  const room=G.sideRoom;ctx.save();ctx.fillStyle='rgba(24,19,30,.85)';ctx.fillRect(W-260,12,248,55);
  text(room.def.name,W-24,30,18,'#f3d49b','right',FONT,'900');
- text('Seals '+room.on.filter(Boolean).length+'/2',W-24,53,15,'#fff','right');ctx.restore();return r;
+ text('Seals '+room.on.filter(Boolean).length+'/'+room.on.length+(room.def.order?'  ·  1 → 2 → 3':''),W-24,53,15,'#fff','right');ctx.restore();return r;
 };}

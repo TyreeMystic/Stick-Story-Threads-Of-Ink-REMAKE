@@ -218,6 +218,17 @@ async function main(){
   return {entry,inside,opened,restored:G.L===L&&G.player===p&&!G.sideRoom};
  })()`);
  if(!rooms.entry||!rooms.inside||!rooms.opened||!rooms.restored)throw Error('Hidden room checks failed: '+JSON.stringify(rooms));
+ const seals=await evaluate(`(()=>{
+  startChapter(2);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
+  secretEnter();const room=G.sideRoom,p=G.player,held=Input.held.up,prev=Input.prev.up;
+  try{
+   const visit=i=>{const s=secretSwitch(room.def.switches[i]);p.x=s.x-p.w/2;p.y=s.y-p.h-2;p.vx=p.vy=0;
+    Input.held.up=true;Input.prev.up=false;secretStep();};
+   visit(0);const rejected=!room.on.some(Boolean);visit(1);visit(0);visit(2);
+   drawPlay();return {rejected,opened:room.on.every(Boolean)&&G.L.grid[0][room.def.gate]===0};
+  }finally{Input.held.up=held;Input.prev.up=prev;secretLeave();}
+ })()`);
+ if(!seals.rejected||!seals.opened)throw Error('Ordered seals failed: '+JSON.stringify(seals));
  const menus=await evaluate(`(()=>{
   const state=G.state,hub=G.hub;
   quickApply(QUICK_PROFILES[3]);const cap=G.save.set.fps;quickUndo();
