@@ -159,6 +159,13 @@ async function main(){
   G.save.inkTrail=old;G.save.routeRecords=records;saveGame();return {locked,equipped};
  })()`);
  if(!trails.locked||!trails.equipped)throw Error('Ink trail checks failed: '+JSON.stringify(trails));
+ const netSmooth=await evaluate(`(()=>{
+  const o={__buf:[{tm:100,x:0,y:0},{tm:140,x:40,y:20}]};
+  const p=coopRenderPoint(o,150,30),stale=coopRenderPoint(o,700,30);
+  o.__buf[1].x=400;const jump=coopRenderPoint(o,150,30);
+  return {blend:p&&p.x===20&&p.y===10,stale:stale===null,jump:jump&&jump.x===400};
+ })()`);
+ if(!netSmooth.blend||!netSmooth.stale||!netSmooth.jump)throw Error('Co-op rendering checks failed: '+JSON.stringify(netSmooth));
  const polish=await evaluate(`(()=>{
   const e={vx:3,ground:true,t:5,seed:1};enPose(e);const phase=e._eph;enPose(e);
   return {stable:phase===e._eph,dialogue:S.c1intro.some(s=>s[0]==='say'&&s[2]==='You hear that? Even the streetlights stopped buzzing.')};
