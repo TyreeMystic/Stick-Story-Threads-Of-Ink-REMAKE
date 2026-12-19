@@ -8,7 +8,13 @@ const SECRET_ROOMS=[
   ['g',0,13,15],['g',16,28,14],['g',31,52,15],['p',12,12,5],['p',25,12,5],['p',27,10,5]]},
  {name:'The Quiet Observatory',theme:'sky',gate:42,switches:[[17,15],[28,12],[34,9]],order:[1,0,2],spec:[
   ['g',0,11,15],['g',15,25,15],['g',29,38,15],['g',41,56,15],
-  ['p',10,12,6],['p',23,12,6],['p',30,12,5],['p',32,9,5]]}
+  ['p',10,12,6],['p',23,12,6],['p',30,12,5],['p',32,9,5]]},
+ {name:'The Wind Gallery',theme:'sky',gate:39,window:480,switches:[[15,14],[31,11]],spec:[
+  ['g',0,12,15],['g',15,23,14],['g',27,35,13],['g',38,53,15],
+  ['p',10,12,6],['p',21,11,7],['p',28,11,6]]},
+ {name:'The Mirror Landing',theme:'hall',gate:40,switches:[[13,12],[32,10]],spec:[
+  ['g',0,12,15],['g',15,25,15],['g',29,37,15],['g',40,54,15],
+  ['p',10,12,6],['p',20,11,6],['p',25,12,6],['p',29,10,6]]}
 ];
 function secretEntry(){
  const L=G.L;if(!L||G.course||G.sideRoom||G.training||G.rush||CHX[G.chIdx]||COOP.role)return null;
@@ -38,7 +44,7 @@ function secretEnter(){
   spec:[['start',3],...def.spec]});
  for(let r=0;r<15;r++)L.grid[r][def.gate]=1;
  L.canvas=renderGround(L,{theme:def.theme});
- const room={def,back,on:def.switches.map(()=>false),ticks:0};G.sideRoom=room;
+ const room={def,back,on:def.switches.map(()=>false),ticks:0,deadline:0};G.sideRoom=room;
  G.L=L;G.player=new Player(L.start*TILE,L.startY,p.roster,p.maxHp);
  G.player.setChar(p.pi);G.player.hp=p.hp;G.player.ink=p.ink;
  G.boss=null;G.bossStarted=false;G.bossCard=null;G.bossChip=1;
@@ -60,11 +66,15 @@ function secretStep(){
   p.hazT=false;G.fade=null;G.gameOver=null;
  }
  p.update();updParts();updSlashes();updProjs();room.ticks++;
+ if(room.deadline&&room.ticks>=room.deadline&&!room.on.every(Boolean)){
+  room.on.fill(false);room.deadline=0;toast('The seals have faded. Try again.','#f3d49b');
+ }
  if(pressed('up')){
   for(let i=0;i<room.on.length;i++)if(!room.on[i]&&secretNear(p,secretSwitch(room.def.switches[i]))){
    const count=room.on.filter(Boolean).length,order=room.def.order;
    if(order&&order[count]!==i){SFX.blip&&SFX.blip();toast('Follow the numbered seals in order','#f3d49b');break;}
-   room.on[i]=true;SFX.bell&&SFX.bell();toast('Seal '+(count+1)+'/'+room.on.length,'#aee5df');
+   room.on[i]=true;if(room.def.window&&!count)room.deadline=room.ticks+room.def.window;
+   SFX.bell&&SFX.bell();toast('Seal '+(count+1)+'/'+room.on.length,'#aee5df');
   }
   if(room.on.every(Boolean)){
    const exit={x:(L.arenaX-3)*TILE,y:15*TILE};
@@ -122,5 +132,6 @@ function secretGlyph(s,on){
  const r=dp.apply(this,arguments);if(!G.sideRoom)return r;
  const room=G.sideRoom;ctx.save();ctx.fillStyle='rgba(24,19,30,.85)';ctx.fillRect(W-260,12,248,55);
  text(room.def.name,W-24,30,18,'#f3d49b','right',FONT,'900');
- text('Seals '+room.on.filter(Boolean).length+'/'+room.on.length+(room.def.order?'  ·  1 → 2 → 3':''),W-24,53,15,'#fff','right');ctx.restore();return r;
+  const clock=room.deadline&&!room.on.every(Boolean)?'  ·  '+Math.ceil((room.deadline-room.ticks)/60)+'s':'';
+  text('Seals '+room.on.filter(Boolean).length+'/'+room.on.length+(room.def.order?'  ·  1 → 2 → 3':clock),W-24,53,15,'#fff','right');ctx.restore();return r;
 };}

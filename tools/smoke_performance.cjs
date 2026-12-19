@@ -302,6 +302,18 @@ async function main(){
   }finally{Input.held.up=held;Input.prev.up=prev;secretLeave();}
  })()`);
  if(!seals.rejected||!seals.opened)throw Error('Ordered seals failed: '+JSON.stringify(seals));
+ const timed=await evaluate(`(()=>{
+  startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
+  const ci=G.chIdx;G.chIdx=3;secretEnter();const room=G.sideRoom,p=G.player,held=Input.held.up,prev=Input.prev.up;
+  try{
+   const visit=i=>{const s=secretSwitch(room.def.switches[i]);p.x=s.x-p.w/2;p.y=s.y-p.h-2;p.vx=p.vy=0;
+    Input.held.up=true;Input.prev.up=false;secretStep();};
+   visit(0);const started=room.deadline>room.ticks;
+   Input.held.up=false;room.deadline=room.ticks+1;secretStep();const reset=!room.on.some(Boolean)&&!room.deadline;
+   visit(0);visit(1);return {started,reset,opened:room.on.every(Boolean)};
+  }finally{Input.held.up=held;Input.prev.up=prev;secretLeave();G.chIdx=ci;}
+ })()`);
+ if(!timed.started||!timed.reset||!timed.opened)throw Error('Timed seals failed: '+JSON.stringify(timed));
  const menus=await evaluate(`(()=>{
   const state=G.state,hub=G.hub;
   quickApply(QUICK_PROFILES[3]);const cap=G.save.set.fps;quickUndo();
