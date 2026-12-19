@@ -229,6 +229,22 @@ async function main(){
   }finally{SETUI.tab=tab;SETUI.sel=sel;SETUI.scroll=scroll;G.state=state;}
  })()`);
  if(!search.found||!search.selected||!search.all)throw Error('Settings search checks failed: '+JSON.stringify(search));
+ if(process.env.STICK_BENCH){
+  const bench=await evaluate(`(()=>{
+   startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
+   const s=G.save.set,old={light:s.adaptiveLighting,effects:s.adaptiveEffects},out={};
+   const measure=()=>{const a=[];for(let i=0;i<5;i++){const t=performance.now();draw();a.push(performance.now()-t);}
+    return a.sort((a,b)=>a-b)[2];};
+   try{
+    s.adaptiveLighting=false;s.adaptiveEffects=false;out.full=measure();
+    s.adaptiveLighting=true;s.adaptiveEffects=true;draw();
+    LIGHT_BUDGET.lite=true;LIGHT_BUDGET.next=Infinity;
+    EFFECT_BUDGET.level=G.L;EFFECT_BUDGET.skip=true;EFFECT_BUDGET.probe=Infinity;
+    out.adaptive=measure();out.scale=RS;return out;
+   }finally{s.adaptiveLighting=old.light;s.adaptiveEffects=old.effects;
+    LIGHT_BUDGET.level=null;EFFECT_BUDGET.skip=false;}
+  })()`);console.log('Headless draw timing in ms',JSON.stringify(bench));
+ }
  const polish=await evaluate(`(()=>{
   const e={vx:3,ground:true,t:5,seed:1};enPose(e);const phase=e._eph;enPose(e);
   return {stable:phase===e._eph,dialogue:S.c1intro.some(s=>s[0]==='say'&&s[2]==='You hear that? Even the streetlights stopped buzzing.')};
