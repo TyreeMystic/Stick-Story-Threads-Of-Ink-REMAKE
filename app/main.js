@@ -27,6 +27,41 @@ const rollback=createRollback({app,ipcMain,dialog:require('electron').dialog,cur
  reload:()=>setTimeout(()=>win&&win.loadURL('stick://game/index.html'),400)});
 function installed(){return rollback.active()||currentGame();}
 
+let setupRollbackRunning = false;
+
+function applySetupVersionChoice(window) {
+  // The installer writes this beside the installed executable, avoiding assumptions about
+  // Electron's userData folder name. The renderer snapshots localStorage before switching.
+  const requestFile = path.join(path.dirname(app.getPath('exe')), 'setup-rollback-request.txt');
+  window.webContents.on('did-finish-load', async () => {
+    if (setupRollbackRunning || !fs.existsSync(requestFile)) return;
+    setupRollbackRunning = true;
+    try {
+      const choice = fs.readFileSync(requestFile, 'utf8').trim();
+      if (choice !== 'previous' || rollback.active()) return;
+      const current = currentGame();
+      const previous = rollback.entries().find(entry => entry.build < current.build);
+      if (!previous) return;
+      const script = `(async () => {
+        try {
+          if (typeof saveGame === 'function') { try { saveGame(); } catch (_) {} }
+          const saves = {};
+          for (const key of Object.keys(localStorage)) {
+            if (key.startsWith('stickstory')) saves[key] = localStorage.getItem(key);
+          }
+          return await window.stickApp.rollbackApply(${previous.build}, saves);
+        } catch (_) { return false; }
+      })()`;
+      await window.webContents.executeJavaScript(script, true);
+    } catch (_) {
+      // Keep setup recovery non-fatal; the current game still opens normally.
+    } finally {
+      try { fs.unlinkSync(requestFile); } catch (_) {}
+      setupRollbackRunning = false;
+    }
+  });
+}
+
 let win;
 function open() {
   win = new BrowserWindow({
@@ -40,6 +75,7 @@ function open() {
     if (i.type === 'keyDown' && (i.key === 'F11' || (i.alt && i.key === 'Enter'))) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }
   });
   win.webContents.setWindowOpenHandler(({ url }) => { shell.openExternal(url); return { action: 'deny' }; });
+  applySetupVersionChoice(win);
   win.loadURL('stick://game/index.html');
 }
 
