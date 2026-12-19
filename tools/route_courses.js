@@ -11,8 +11,13 @@ const ROUTE_COURSES=[
   ['p',9,12,5],['p',22,11,5],['p',34,11,5],['p',46,12,6],['p',57,11,5],
   ['p',61,8,5],['c',18],['c',42],['c',56]]}
 ];
+function routeSpawnDuels(def){
+ G.enemies=(def.duels||[]).map(d=>makeEnemy({x:d.x*TILE,row:d.row==null?15:d.row,type:d.type||'b'},G.L.theme));
+ G.projs=[];G.hazards=[];
+}
 function routeReset(){
  const c=G.course,L=G.L;if(!c||!L)return;
+ routeSpawnDuels(ROUTE_COURSES[c.id]);
  const ch=CHAPTERS[Math.min(CHAPTERS.length-1,Math.max(0,(G.save.unlocked|0)-1))];
  const roster=partyOf(ch);
  G.player=new Player(L.start*TILE,L.startY,roster,ch.maxHp||6);
@@ -41,9 +46,9 @@ function routeStep(){
  if(p.dead||p.y>H-20){
   const k=c.check?L.checks[c.check-1]:null;
   p.x=k?k.x-11:L.start*TILE;p.y=(k?k.y:L.startY)-p.h-2;
-  p.vx=p.vy=0;p.dead=false;p.hp=p.maxHp;p.hazT=false;G.fade=null;G.gameOver=null;
+  p.vx=p.vy=0;p.dead=false;p.hp=p.maxHp;p.hazT=false;routeSpawnDuels(ROUTE_COURSES[c.id]);G.fade=null;G.gameOver=null;
  }
- p.update();updParts();updSlashes();updProjs();
+ p.update();for(const e of G.enemies)if(e&&!e.dead)e.update();updHazards();updProjs();G.enemies=G.enemies.filter(e=>e&&!e.dead);updParts();updSlashes();
  const cache=ROUTE_COURSES[c.id].cache,x=(cache[0]+.5)*TILE,y=cache[1]*TILE;
  if(Math.abs(p.cx-x)<35&&Math.abs(p.y+p.h-y)<65){
   const found=G.save.routeSecrets||(G.save.routeSecrets={});
@@ -57,7 +62,7 @@ function routeStep(){
   }
  }
  c.ticks++;
- if(p.cx>=(L.arenaX-3)*TILE){
+ if(p.cx>=(L.arenaX-3)*TILE&&!G.enemies.some(e=>!e.dead&&!e.ko)){
   c.done=true;const records=G.save.routeRecords||(G.save.routeRecords={});
   const key=routeRecordKey(c.id);
   if(!records[key]||c.ticks<records[key]){records[key]=c.ticks;saveGame();}
@@ -91,14 +96,15 @@ function routeStep(){
   const a=ROUTE_COURSES.map((c,i)=>({label:c.name+(records[routeRecordKey(i)]?'   ·   '+(records[routeRecordKey(i)]/60).toFixed(2)+'s':'')+
    (G.save.routeSecrets&&G.save.routeSecrets[i]?'   ◆':'') })).concat([{label:'Back'}]);
   menuDraw(a,W/2,185,49,24,'center');
-  text('Reach the finish. Explore the high paths for hidden pages.',W/2,590,19,'#d9cadb','center');
+  text('Reach the finish. Defeat any rivals to open the gate; explore high paths for hidden pages.',W/2,590,19,'#d9cadb','center');
  };
 }
 {const dp=drawPlay;drawPlay=function(){
  const r=dp.apply(this,arguments),c=G.course;if(!c)return r;
- const def=ROUTE_COURSES[c.id];ctx.save();ctx.fillStyle='rgba(24,19,30,.85)';ctx.fillRect(W-280,12,268,58);
+ const def=ROUTE_COURSES[c.id];ctx.save();ctx.fillStyle='rgba(24,19,30,.85)';ctx.fillRect(W-280,12,268,78);
  text(def.name,W-26,31,19,'#f3d49b','right',FONT,'900');
  text((c.ticks/60).toFixed(2)+'s   ·   Gold '+def.gold+'s',W-26,55,16,'#fff','right');
+ text(G.enemies.some(e=>!e.dead&&!e.ko)?'Rivals remain: '+G.enemies.filter(e=>!e.dead&&!e.ko).length:'Gate open',W-26,76,13,G.enemies.some(e=>!e.dead&&!e.ko)?'#ffbd78':'#9fe8b8','right');
  if(c.done){ctx.fillStyle='rgba(24,19,30,.9)';ctx.fillRect(W/2-220,95,440,52);
   text(c.ticks/60<=def.gold?'GOLD · Course complete':'Course complete',W/2,121,24,'#f3d49b','center',FONT,'900');}
  ctx.restore();return r;
