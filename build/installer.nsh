@@ -47,11 +47,11 @@ FunctionEnd
 !macro customInstall
   ${ifNot} ${isUpdated}
     ${If} $StickStoryVersionChoice == "previous"
-      FileOpen $0 "$INSTDIR\\setup-rollback-request.txt" w
+      FileOpen $0 "$INSTDIR\setup-rollback-request.txt" w
       FileWrite $0 "previous"
       FileClose $0
     ${Else}
-      Delete "$INSTDIR\\setup-rollback-request.txt"
+      Delete "$INSTDIR\setup-rollback-request.txt"
     ${EndIf}
   ${endIf}
 !macroend
