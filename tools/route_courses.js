@@ -59,7 +59,8 @@ function routeStep(){
  c.ticks++;
  if(p.cx>=(L.arenaX-3)*TILE){
   c.done=true;const records=G.save.routeRecords||(G.save.routeRecords={});
-  if(!records[c.id]||c.ticks<records[c.id]){records[c.id]=c.ticks;saveGame();}
+  const key=routeRecordKey(c.id);
+  if(!records[key]||c.ticks<records[key]){records[key]=c.ticks;saveGame();}
   G.state='pause';G.menuSel=0;SFX.bell&&SFX.bell();return;
  }
  const tx=clamp(p.cx-W/2+p.facing*90,0,L.w*TILE-W);
@@ -87,9 +88,9 @@ function routeStep(){
   ctx.setTransform(RS,0,0,RS,0,0);drawTitleScene();ctx.fillStyle='rgba(20,15,27,.86)';ctx.fillRect(0,0,W,H);
   text('TRAVERSAL COURSES',W/2,115,40,'#f3d49b','center',FONT,'900');
   const records=G.save.routeRecords||{};
-  const a=ROUTE_COURSES.map((c,i)=>({label:c.name+(records[i]?'   ·   '+(records[i]/60).toFixed(2)+'s':'')+
+  const a=ROUTE_COURSES.map((c,i)=>({label:c.name+(records[routeRecordKey(i)]?'   ·   '+(records[routeRecordKey(i)]/60).toFixed(2)+'s':'')+
    (G.save.routeSecrets&&G.save.routeSecrets[i]?'   ◆':'') })).concat([{label:'Back'}]);
-  menuDraw(a,W/2,240,72,27,'center');
+  menuDraw(a,W/2,200,55,25,'center');
   text('Reach the finish. Explore the high paths for hidden pages.',W/2,590,19,'#d9cadb','center');
  };
 }

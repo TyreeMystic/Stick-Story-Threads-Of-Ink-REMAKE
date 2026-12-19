@@ -138,13 +138,20 @@ async function main(){
    p.x=(cache[0]+.5)*TILE-p.w/2;p.y=cache[1]*TILE-p.h-2;p.vx=p.vy=0;routeStep();
    const secret=!!(G.save.routeSecrets&&G.save.routeSecrets[i]);
    p.x=(G.L.arenaX-2)*TILE;routeStep();
-   const complete=c.done&&!!G.save.routeRecords[i];
+   const complete=c.done&&!!G.save.routeRecords[routeRecordKey(i)];
    routeLeave();results.push({recovered,secret,complete,hub:G.state==='hub'&&!G.course});
   }
   return results;
  })()`);
- if(!Array.isArray(courses)||courses.length!==5||courses.some(c=>!c.recovered||!c.secret||!c.complete||!c.hub))
+ if(!Array.isArray(courses)||courses.length!==6||courses.some(c=>!c.recovered||!c.secret||!c.complete||!c.hub))
   throw Error('Course checks failed: '+JSON.stringify(courses));
+ const daily=await evaluate(`(()=>{
+  const a=makeDailyFold('2026-12-19'),b=makeDailyFold('2026-12-19'),c=makeDailyFold('2026-12-20');
+  return {repeat:JSON.stringify(a.spec)===JSON.stringify(b.spec),
+   varied:JSON.stringify(a.spec)!==JSON.stringify(c.spec),
+   keyed:routeRecordKey(ROUTE_COURSES.length-1)==='daily-'+DAILY_FOLD.day};
+ })()`);
+ if(!daily.repeat||!daily.varied||!daily.keyed)throw Error('Daily route checks failed: '+JSON.stringify(daily));
  const polish=await evaluate(`(()=>{
   const e={vx:3,ground:true,t:5,seed:1};enPose(e);const phase=e._eph;enPose(e);
   return {stable:phase===e._eph,dialogue:S.c1intro.some(s=>s[0]==='say'&&s[2]==='You hear that? Even the streetlights stopped buzzing.')};
