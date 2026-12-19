@@ -221,10 +221,11 @@ async function main(){
  })()`);
  if(!ferry.landed||!ferry.carried)throw Error('Ferry physics checks failed: '+JSON.stringify(ferry));
  const previews=await evaluate(`(()=>{
-  const state=G.state,sel=G.menuSel;try{
-   G.state='routeSelect';for(let i=0;i<=ROUTE_COURSES.length;i++){G.menuSel=i;draw();}
-   return G.menuRects.length===ROUTE_COURSES.length+1;
-  }finally{G.state=state;G.menuSel=sel;}
+  const state=G.state,sel=G.menuSel,page=G.routeMenuPage;try{
+   G.state='routeSelect';const pages=Math.ceil(ROUTE_COURSES.length/ROUTE_PAGE_SIZE);let valid=pages>1;
+   for(let p=0;p<pages;p++){G.routeMenuPage=p;G.menuSel=0;draw();valid=valid&&G.menuRects.length===routeMenuItems().length;}
+   return valid;
+  }finally{G.state=state;G.menuSel=sel;G.routeMenuPage=page;}
  })()`);
  if(!previews)throw Error('Course preview navigation failed');
  const ambience=await evaluate(`(()=>{
