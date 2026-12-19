@@ -18,3 +18,42 @@ ROUTE_COURSES.push(
   ['p',10,14,10],['p',19,23,7],['p',30,35,9],['p',42,46,6],['p',54,58,9],['p',66,71,6],['p',78,83,9],['p',90,95,6],['p',101,106,8],
   ['c',27],['c',51],['c',76],['c',96]]}
 );
+
+function remakeCourseBackdrop(cx,t){
+ const id=G.course&&G.course.id;if(id<3||id>5)return;
+ const time=t||G.t||0,scroll=(cx||0)*.16;
+ ctx.save();ctx.lineCap='round';
+ if(id===3){
+  // storm-lit rooftops, pushed far behind the jumping line
+  ctx.fillStyle='rgba(11,17,37,.34)';ctx.beginPath();ctx.moveTo(0,H*.42);
+  for(let x=-40;x<W+80;x+=40){const y=H*(.33+.035*Math.sin((x+scroll)*.009)+.025*Math.sin((x+scroll)*.021));ctx.lineTo(x,y);}
+  ctx.lineTo(W,H*.68);ctx.lineTo(0,H*.68);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(177,207,255,.16)';ctx.lineWidth=2;
+  const flash=(Math.sin(time*.013)+Math.sin(time*.031+2))>1.72;
+  if(flash){const x=((time*2.7-scroll*.2)%(W+120)+W+120)%(W+120)-60;ctx.beginPath();ctx.moveTo(x,H*.12);ctx.lineTo(x-9,H*.22);ctx.lineTo(x+3,H*.25);ctx.lineTo(x-7,H*.36);ctx.stroke();}
+ }else if(id===4){
+  // warm paper lanterns repeating through a quiet shrine corridor
+  const offset=((scroll*.34)%210+210)%210;
+  for(let x=-220-offset;x<W+220;x+=210){
+   ctx.strokeStyle='rgba(27,20,34,.30)';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(x,H*.14);ctx.lineTo(x,H*.39);ctx.stroke();
+   ctx.fillStyle='rgba(255,202,119,.11)';ctx.beginPath();ctx.ellipse(x,H*.41,25,46,0,0,TAU);ctx.fill();
+   ctx.fillStyle='rgba(255,206,131,.68)';ctx.fillRect(x-7,H*.27,14,28);
+   ctx.strokeStyle='rgba(87,56,49,.55)';ctx.lineWidth=2;ctx.strokeRect(x-7,H*.27,14,28);
+  }
+ }else{
+  // folded black-paper strata descend toward the ink basin
+  for(let layer=0;layer<4;layer++){
+   const base=H*(.34+layer*.095),amp=18+layer*8,phase=scroll*(.08+layer*.035)-time*(.025+layer*.012);
+   ctx.fillStyle=['rgba(15,13,30,.16)','rgba(18,14,34,.21)','rgba(10,10,24,.25)','rgba(4,5,15,.28)'][layer];
+   ctx.beginPath();ctx.moveTo(0,H);
+   for(let x=-20;x<=W+20;x+=16)ctx.lineTo(x,base+Math.sin(x*.012+phase)*amp+Math.sin(x*.027-phase*.7)*amp*.32);
+   ctx.lineTo(W,H);ctx.closePath();ctx.fill();
+  }
+ }
+ ctx.restore();
+}
+for(const th of Object.values(THEMES)){
+ if(!th||typeof th.bg!=='function'||th.__remakeCourseBg)continue;
+ const bg=th.bg;th.__remakeCourseBg=true;
+ th.bg=function(cx,t){const r=bg.apply(this,arguments);if(G.course)remakeCourseBackdrop(cx||0,t||0);return r;};
+}
