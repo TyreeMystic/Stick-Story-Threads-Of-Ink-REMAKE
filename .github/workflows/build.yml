@@ -8,6 +8,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: stick-story-main-build
+  cancel-in-progress: false
+
 jobs:
   windows:
     runs-on: windows-latest
@@ -51,7 +55,20 @@ jobs:
           npx electron-builder --win nsis portable --x64 --publish never
           cp dist/StickStory.exe out/StickStory.exe
           cp dist/StickStory-Setup.exe out/StickStory-Setup.exe
+      - name: Check the current main branch
+        id: current
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [ "$head" = "$GITHUB_SHA" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          fi
       - name: Publish
+        if: steps.current.outputs.publish == 'true'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: latest
