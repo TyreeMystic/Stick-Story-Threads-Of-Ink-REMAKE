@@ -203,6 +203,18 @@ async function main(){
   }finally{G.state=state;G.L=L;G.hub=hub;}
  })()`);
  if(!ambience.voidSound||!ambience.town||!ambience.quiet)throw Error('Ambience checks failed: '+JSON.stringify(ambience));
+ const ledges=await evaluate(`(()=>{
+  startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
+  const p=G.player,held=Input.held.right;G.L=buildLevel({theme:'hall',w:30,arenaPlats:false,
+   spec:[['start',3],['g',0,30,15],['b',10,10,3,5]]});
+  try{
+   Input.held.right=true;p.x=10*TILE-p.w-2;p.y=10*TILE-20;p.vx=5;p.vy=4;p.ground=false;
+   moveBody(p);const grabbed=!!p.__ledge;
+   for(let i=0;i<15&&p.__ledge;i++)ledgeAdvance(p);
+   return {grabbed,climbed:!p.__ledge&&p.y+p.h<10*TILE&&p.x>=10*TILE};
+  }finally{Input.held.right=held;}
+ })()`);
+ if(!ledges.grabbed||!ledges.climbed)throw Error('Ledge assist checks failed: '+JSON.stringify(ledges));
  const polish=await evaluate(`(()=>{
   const e={vx:3,ground:true,t:5,seed:1};enPose(e);const phase=e._eph;enPose(e);
   return {stable:phase===e._eph,dialogue:S.c1intro.some(s=>s[0]==='say'&&s[2]==='You hear that? Even the streetlights stopped buzzing.')};
