@@ -30,8 +30,10 @@ var time := 0.0
 var rescued := false
 var title_time := 4.0
 var door_hint := ""
+var has_progress := false
 
 func _ready() -> void:
+	_load_progress()
 	_build_level()
 	_build_player()
 	_build_ui()
@@ -69,7 +71,7 @@ func _build_level() -> void:
 		var home := Vector2(ENEMY_STARTS[i].x, 620.0)
 		enemies.append({"home": home, "pos": home, "dir": 1.0 if i % 2 == 0 else -1.0, "hp": 1, "stun": 0.0, "alive": true, "phase": float(i)})
 	for i in range(3):
-		pickups.append({"pos": ECHO_POINTS[i], "taken": false, "index": i})
+		pickups.append({"pos": ECHO_POINTS[i], "taken": echoes[i], "index": i})
 	queue_redraw()
 
 func _add_platform(x: float, y: float, w: float, h: float, color := Color("45434f")) -> void:
@@ -87,7 +89,7 @@ func _add_platform(x: float, y: float, w: float, h: float, color := Color("45434
 func _build_player() -> void:
 	player = CharacterBody2D.new()
 	player.name = "Blue"
-	player.position = Vector2(120.0, 500.0)
+	player.position = checkpoint if has_progress else Vector2(120.0, 500.0)
 	player.collision_layer = 2
 	player.collision_mask = 1
 	var shape := CollisionShape2D.new()
@@ -240,6 +242,7 @@ func _update_pickups() -> void:
 			item.taken = true
 			echoes[item.index] = true
 			player.shards += 1
+			_save_progress()
 			_start_dialogue([[
 				"An echo of the old story: Pink, I can hear you. Keep going.",
 				"The page folds into the map. The path to the next world opens."
@@ -250,7 +253,9 @@ func _update_pickups() -> void:
 func _update_checkpoint() -> void:
 	for x in [140.0, 1860.0, 3710.0]:
 		if absf(player.global_position.x - x) < 42.0 and absf(player.global_position.y - 580.0) < 85.0:
-			checkpoint = Vector2(x, 520.0)
+			if checkpoint.x != x:
+				checkpoint = Vector2(x, 520.0)
+				_save_progress()
 			player.heal_full()
 
 func _update_hud() -> void:
@@ -291,6 +296,7 @@ func _interact() -> void:
 			_start_dialogue(["Pink: The pages are still scattered.", "Blue: I'll bring them back. Stay here; this path is safe."])
 		elif not rescued:
 			rescued = true
+			_save_progress()
 			_start_dialogue(["Blue: Pink!", "Pink: You came all this way through the old places.", "Blue: Every step, every time. I'm not leaving you alone again.", "Together, they watch the lanterns come on across the connected worlds."])
 		else:
 			_start_dialogue(["Pink: The worlds are still here whenever you want to explore."])
@@ -300,6 +306,7 @@ func _interact() -> void:
 		if absf(player.global_position.x - x) < 54.0:
 			checkpoint = Vector2(x, 520.0)
 			player.heal_full()
+			_save_progress()
 			_start_dialogue(["A folded paper lantern hums. Your light and health are restored."])
 			near_camp = true
 			break
@@ -313,6 +320,31 @@ func _start_dialogue(lines: Array[String]) -> void:
 	player.set_physics_process(false)
 	dialogue_panel.show()
 	_show_dialogue_line()
+
+func _load_progress() -> void:
+	if not FileAccess.file_exists("user://threadways_save.json"):
+		return
+	var file := FileAccess.open("user://threadways_save.json", FileAccess.READ)
+	if file == null:
+		return
+	var data: Variant = JSON.parse_string(file.get_as_text())
+	if typeof(data) != TYPE_DICTIONARY:
+		return
+	var loaded: Dictionary = data
+	var saved_echoes: Array = loaded.get("echoes", [false, false, false])
+	if saved_echoes.size() == 3:
+		echoes = [bool(saved_echoes[0]), bool(saved_echoes[1]), bool(saved_echoes[2])]
+	var point: Array = loaded.get("checkpoint", [120.0, 520.0])
+	if point.size() == 2:
+		checkpoint = Vector2(float(point[0]), float(point[1]))
+	rescued = bool(loaded.get("rescued", false))
+	has_progress = true
+
+func _save_progress() -> void:
+	var data := {"echoes": echoes, "checkpoint": [checkpoint.x, checkpoint.y], "rescued": rescued}
+	var file := FileAccess.open("user://threadways_save.json", FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(data))
 
 func _show_dialogue_line() -> void:
 	dialogue_label.text = dialogue_lines[dialogue_index] + "\n\nE / Space  ·  Continue"
