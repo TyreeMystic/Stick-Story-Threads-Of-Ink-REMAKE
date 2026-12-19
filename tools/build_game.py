@@ -42,6 +42,7 @@ PATCHES.append("adaptive_effects.js")
 PATCHES.append("background_budget.js")
 PATCHES.append("room_stories.js")
 PATCHES.append("house_menu_layout.js")
+PATCHES.append("footfalls.js")
 import subprocess as _sp, sys as _sys
 _sp.run([_sys.executable,str(root/"tools"/"gen_patchnotes.py")])
 PATCHES = [f for f in PATCHES if (root / "tools" / f).exists()]

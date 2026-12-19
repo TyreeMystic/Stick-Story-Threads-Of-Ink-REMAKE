@@ -351,6 +351,12 @@ async function main(){
   }finally{G.state=state;G.hub=hub;G.menuSel=sel;G.menuRects=rects;}
  })()`);
  if(houseMenu.last>620||!houseMenu.firstHidden||houseMenu.selection!==13)throw Error('House menu failed: '+JSON.stringify(houseMenu));
+ const footfalls=await evaluate(`(()=>({
+  paper:footSurface(THEMES.sketch)===FOOT_SURFACES.sketch,
+  different:footSurface(THEMES.sketch)!==footSurface(THEMES.hall),
+  setting:settingsItems().some(i=>i.name==='Footfalls')
+ }))()`);
+ if(!footfalls.paper||!footfalls.different||!footfalls.setting)throw Error('Footfalls failed: '+JSON.stringify(footfalls));
  const localCoop=await localCoopCheck(port);
  if(errors.length)throw Error(errors.slice(0,5).join('\n'));
  console.log(JSON.stringify({boot,cut,checks,motion,body,story,field,net,courses,polish,lifts,rooms,menus,localCoop,ticks:after-before,exceptions:errors.length}));
