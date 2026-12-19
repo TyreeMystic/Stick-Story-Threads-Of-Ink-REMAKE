@@ -29,7 +29,18 @@ if mode == "previous":
 elif mode == "current":
     out = root / "out"
     data = (out / "index.html").read_bytes()
+    version = (root / "tools/version.txt").read_text().strip()
+    previous_file = root / "app/rollback-previous.json"
+    previous = json.loads(previous_file.read_text(encoding="utf-8")) if previous_file.exists() else None
     meta = {"build": int(sys.argv[2]), "app": int(sys.argv[3]),
-            "version": (root / "tools/version.txt").read_text().strip(),
+            "version": version,
             "sha256": hashlib.sha256(data).hexdigest()}
     (out / "version.json").write_text(json.dumps(meta), encoding="utf-8")
+    previous_version = previous.get("version", "unavailable") if previous else "unavailable"
+    previous_build = previous.get("build", "") if previous else ""
+    current_label = f"{version} (recommended)"
+    previous_label = f"{previous_version} (rollback)" + (f" - build {previous_build}" if previous_build else "")
+    (root / "build/installer_versions.nsh").write_text(
+        f'!define STICK_CURRENT_LABEL "{current_label}"\n'
+        f'!define STICK_PREVIOUS_LABEL "{previous_label}"\n', encoding="utf-8")
+

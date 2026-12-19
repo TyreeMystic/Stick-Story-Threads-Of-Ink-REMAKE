@@ -1,5 +1,6 @@
 !include nsDialogs.nsh
 !include LogicLib.nsh
+!include "${__FILEDIR__}\installer_versions.nsh"
 
 !ifndef BUILD_UNINSTALLER
 Var StickStoryVersionDialog
@@ -27,11 +28,11 @@ Function StickStoryVersionPageCreate
   ${NSD_CreateLabel} 0 0 100% 28u "Choose which game version to start with. You can change this later in Settings."
   Pop $0
 
-  ${NSD_CreateRadioButton} 0 38u 100% 18u "Current version (recommended)"
+  ${NSD_CreateRadioButton} 0 38u 100% 18u "${STICK_CURRENT_LABEL}"
   Pop $StickStoryCurrentRadio
   ${NSD_Check} $StickStoryCurrentRadio
 
-  ${NSD_CreateRadioButton} 0 64u 100% 30u "Previous available version (rollback)"
+  ${NSD_CreateRadioButton} 0 64u 100% 30u "${STICK_PREVIOUS_LABEL}"
   Pop $StickStoryPreviousRadio
 
   nsDialogs::Show
@@ -58,3 +59,4 @@ FunctionEnd
     ${EndIf}
   ${endIf}
 !macroend
+
