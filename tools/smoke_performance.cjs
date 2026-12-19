@@ -74,6 +74,7 @@ async function main(){
    restored:x===G.player.x&&y===G.player.y&&cx===G.cam.x,safe:SAFE_ERR};})()`);
  if(checks.state!=='play'||checks.cap!==240||checks.eventsSent!==1||checks.dropped!==1||!checks.restored||checks.safe)throw Error('Checks failed: '+JSON.stringify(checks));
  if(process.env.STICK_SCREENSHOT){
+  await evaluate('G.banner=null;G.flash=0;G.fade=null;draw();true');await sleep(150);
   const shot=await send('Page.captureScreenshot',{format:'png'});
   fs.writeFileSync(process.env.STICK_SCREENSHOT,Buffer.from(shot.data,'base64'));
  }
