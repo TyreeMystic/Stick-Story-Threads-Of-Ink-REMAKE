@@ -1,2 +1,4 @@
+v1.2.0: open the optional Threadways mode into three connected worlds with distinct backdrops, branching platform routes, checkpoints, rivals and persistent story pages.
 v1.1.1: fix high-DPI scaling in the added menus; keep the course picker inside the screen with pages, route previews, hazard maps, and descriptions for every route.
 v1.1.0: add three demanding optional routes with storm-lit rooftops, lantern halls and layered ink scenery; deepen campaign backdrops by biome; add spike-run choices, checkpoints, hidden pages, gravity-current routing, gate-opening rival fights and gold times; add a current-or-previous version choice to Windows setup with protected saves.
+

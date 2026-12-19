@@ -49,6 +49,7 @@ PATCHES.append("sharp_screen.js")
 PATCHES.append("sharp_clouds.js")
 PATCHES.append("remake_courses.js")
 PATCHES.append("remake_campaign_art.js")
+PATCHES.append("threadways.js")
 import subprocess as _sp, sys as _sys
 _sp.run([_sys.executable,str(root/"tools"/"gen_patchnotes.py")])
 PATCHES = [f for f in PATCHES if (root / "tools" / f).exists()]
@@ -87,3 +88,4 @@ _k = _g.rfind("</script>")
 assert _k > 0
 _out.write_text(_g[:_k] + "\n" + _fs + "\n" + _g[_k:], encoding="utf-8")
 print("experimental build: + fake_spotify.js")
+

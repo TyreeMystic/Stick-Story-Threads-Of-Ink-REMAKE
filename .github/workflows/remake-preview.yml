@@ -1,0 +1,83 @@
+name: Build Stick Story Remake Preview
+
+on:
+  push:
+    branches: [codex/remake-preview-gameplay]
+    paths:
+      - 'game/**'
+      - 'tools/**'
+      - 'app/**'
+      - 'build/**'
+      - 'music/**'
+      - 'package.json'
+      - '.github/workflows/remake-preview.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stick-story-remake-preview
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Include current stable game for rollback
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/previous"
+          gh release download latest --pattern index.html --pattern version.json --dir "$RUNNER_TEMP/previous" || true
+          python tools/release_metadata.py previous "$RUNNER_TEMP/previous"
+      - name: Build the preview game
+        shell: bash
+        run: |
+          APPREV=$(git log -1 --format=%ct -- app build package.json music)
+          echo "{\"build\": ${{ github.run_number }}, \"app\": ${APPREV:-0}}" > app/build.json
+          python tools/build_game.py
+          mkdir -p out
+          cp game/index.html out/index.html
+          cp tools/ExportSave.html out/ExportSave.html
+          python tools/release_metadata.py current ${{ github.run_number }} "${APPREV:-0}"
+      - name: Verify gameplay and rollback
+        shell: bash
+        run: |
+          node --test tools/rollback_test.cjs
+          node tools/smoke_performance.cjs
+      - name: Build Windows setup and portable app
+        shell: bash
+        run: |
+          npm install --no-audit --no-fund
+          npx electron-builder --win nsis portable --x64 --publish never
+          cp dist/StickStory.exe out/StickStory.exe
+          cp dist/StickStory-Setup.exe out/StickStory-Setup.exe
+      - name: Publish the remake preview
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: remake-1.2.0-preview
+          name: Stick Story Remake Preview 1.2.0
+          body: |
+            Preview build featuring Threadways, an optional open-world chapter with three connected regions, branching routes, checkpoints, rival encounters, and persistent story pages.
+
+            **StickStory-Setup.exe** includes a setup-time choice between this preview and the current stable game. **StickStory.exe** is portable.
+          prerelease: true
+          make_latest: false
+          files: |
+            out/StickStory-Setup.exe
+            out/StickStory.exe
+            out/index.html
+            out/version.json
+            out/ExportSave.html
+
