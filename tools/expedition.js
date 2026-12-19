@@ -58,7 +58,7 @@ function fieldState(){
 function fieldNear(p,s){return p&&!p.dead&&!p.down&&Math.abs(p.cx-s.x)<42&&Math.abs(p.y+p.h-s.y)<70;}
 function fieldStart(f){if(!f||!f.spots.length||f.active)return;f.active=true;f.ticks=0;f.flash=75;}
 function fieldTick(){
- if(G.state!=='play'||!G.L||G.gameOver||G.rush||G.training)return;
+ if(G.state!=='play'||!G.L||G.gameOver||G.rush||G.training||G.course)return;
  const f=fieldState();if(!f||!f.spots.length)return;
  if(f.flash>0)f.flash--;
  const p=G.player;
@@ -97,7 +97,7 @@ function fieldTick(){
  };
  const snap=coopSnap,receive=coopOnSnap;
  coopSnap=function(){const sn=snap.apply(this,arguments);
-  if(G.state==='play'&&G.L&&!G.rush&&!G.training){const f=fieldState();if(f&&f.spots.length)sn.field={mask:f.mask,active:f.active,ticks:f.ticks,best:f.best};}
+  if(G.state==='play'&&G.L&&!G.rush&&!G.training&&!G.course){const f=fieldState();if(f&&f.spots.length)sn.field={mask:f.mask,active:f.active,ticks:f.ticks,best:f.best};}
   return sn;
  };
  coopOnSnap=function(sn){const r=receive.apply(this,arguments);
@@ -106,7 +106,7 @@ function fieldTick(){
  };
 }
 function fieldDraw(){
- if(G.state!=='play'||G.rush||G.training)return;
+ if(G.state!=='play'||G.rush||G.training||G.course)return;
  const f=fieldState();if(!f)return;
  for(let i=0;i<f.spots.length;i++){
   const s=f.spots[i];if(Math.abs(s.x-(G.cam.x+W/2))>W)continue;
@@ -137,7 +137,7 @@ function fieldDraw(){
 }
 {const hazards=drawHazards;drawHazards=function(){hazards.apply(this,arguments);fieldDraw();};}
 {const dp=drawPlay;drawPlay=function(){dp.apply(this,arguments);
- if(G.state!=='play'||G.rush||G.training)return;const f=fieldState();if(!f||!f.spots.length)return;
+ if(G.state!=='play'||G.rush||G.training||G.course)return;const f=fieldState();if(!f||!f.spots.length)return;
  if(f.active){ctx.save();ctx.fillStyle='rgba(24,20,31,.76)';ctx.fillRect(W-165,52,150,31);
   text('Route '+(f.ticks/60).toFixed(2)+'s',W-90,68,17,'#ffe0a0','center',FONT,'900');ctx.restore();}
  };}

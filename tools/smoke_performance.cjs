@@ -122,9 +122,24 @@ async function main(){
   return {rejected:sent[0]&&sent[0].t==='badver',slot};
  })()`);
  if(!net.rejected||net.slot!==2)throw Error('Co-op checks failed: '+JSON.stringify(net));
+ const courses=await evaluate(`(()=>{
+  G.hub={lead:'blue',menu:null};G.state='hub';
+  const results=[];
+  for(let i=0;i<ROUTE_COURSES.length;i++){
+   routeStart(i);const c=G.course,p=G.player;
+   if(!c||!p)return {error:'Course failed to start'};
+   drawPlay();p.y=H;routeStep();const recovered=p.y<H-20;
+   p.x=(G.L.arenaX-2)*TILE;routeStep();
+   const complete=c.done&&!!G.save.routeRecords[i];
+   routeLeave();results.push({recovered,complete,hub:G.state==='hub'&&!G.course});
+  }
+  return results;
+ })()`);
+ if(!Array.isArray(courses)||courses.length!==3||courses.some(c=>!c.recovered||!c.complete||!c.hub))
+  throw Error('Course checks failed: '+JSON.stringify(courses));
  const localCoop=await localCoopCheck(port);
  if(errors.length)throw Error(errors.slice(0,5).join('\n'));
- console.log(JSON.stringify({boot,cut,checks,motion,body,story,field,net,localCoop,ticks:after-before,exceptions:errors.length}));
+ console.log(JSON.stringify({boot,cut,checks,motion,body,story,field,net,courses,localCoop,ticks:after-before,exceptions:errors.length}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
  if(ws)ws.close();proc.kill();await sleep(1000);
