@@ -61,7 +61,7 @@ async function main(){
  const boot=await evaluate('({state:G.state,frame:typeof smoothDraw,visibility:document.visibilityState,safe:SAFE_ERR,options:FPS_OPTS})');
  if(boot.frame!=='function'||!boot.options.includes(240))throw Error('Game did not start: '+JSON.stringify(boot));
  // Headless Chrome cannot reliably play the optional intro video.
- await evaluate('INTRO.on=false; startChapter(0); true');await sleep(700);
+ await evaluate('if(INTRO.on)introEnd(); if(INTRO.el)INTRO.el.remove(); if(INTRO.hint)INTRO.hint.remove(); G.save.set.intro="off"; startChapter(0); true');await sleep(700);
  const cut=await evaluate('({state:G.state,safe:SAFE_ERR,cache:typeof actTransform})');
  if(cut.safe)throw Error('Cutscene failed: '+JSON.stringify(cut));
  await evaluate('for(let i=0;i<8&&G.state==="cut"&&G.cut;i++)G.cut.end(); G.save.set.fps=240; true');await sleep(1000);
@@ -158,9 +158,26 @@ async function main(){
   routeLeave();return {launched,latched,art};
  })()`);
  if(!lifts.launched||!lifts.latched||!lifts.art)throw Error('Lift checks failed: '+JSON.stringify(lifts));
+ const rooms=await evaluate(`(()=>{
+  startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
+  const L=G.L,p=G.player,entry=!!secretEntry();
+  secretEnter();const room=G.sideRoom,inside=!!room&&G.L!==L;
+  room.on=[true,true];secretStep();const opened=G.L.grid[0][room.def.gate]===0;
+  drawPlay();secretLeave();
+  return {entry,inside,opened,restored:G.L===L&&G.player===p&&!G.sideRoom};
+ })()`);
+ if(!rooms.entry||!rooms.inside||!rooms.opened||!rooms.restored)throw Error('Hidden room checks failed: '+JSON.stringify(rooms));
+ const menus=await evaluate(`(()=>{
+  const state=G.state,hub=G.hub;
+  quickApply(QUICK_PROFILES[3]);const cap=G.save.set.fps;quickUndo();
+  G.hub={lead:'blue',cast:[{id:'pink'}],menu:null};memoryOpen();memoryPick(0);memoryAnswer(1);
+  const memory=!!(G.save.companionMemories.pink&2);memoryClose();G.hub=hub;G.state=state;
+  return {cap,memory,undo:!G.__quickBackup};
+ })()`);
+ if(menus.cap!==240||!menus.memory||!menus.undo)throw Error('Menu checks failed: '+JSON.stringify(menus));
  const localCoop=await localCoopCheck(port);
  if(errors.length)throw Error(errors.slice(0,5).join('\n'));
- console.log(JSON.stringify({boot,cut,checks,motion,body,story,field,net,courses,polish,lifts,localCoop,ticks:after-before,exceptions:errors.length}));
+ console.log(JSON.stringify({boot,cut,checks,motion,body,story,field,net,courses,polish,lifts,rooms,menus,localCoop,ticks:after-before,exceptions:errors.length}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
  if(ws)ws.close();proc.kill();await sleep(1000);

@@ -68,3 +68,32 @@ for(const th of Object.values(THEMES)){
   ctx.restore();return r;
  };
 }
+// Replace the tall foreground silhouettes with a low, cached pixel border.
+// It stays below the usual ground line so it cannot hide a landing.
+const PIXEL_EDGES=new Map();
+function pixelEdge(kind){
+ if(PIXEL_EDGES.has(kind))return PIXEL_EDGES.get(kind);
+ const c=document.createElement('canvas');c.width=320;c.height=42;
+ const g=c.getContext('2d'),dark=kind==='city'?'#19192b':kind==='wild'?'#162a30':'#302237';
+ const mid=kind==='city'?'#302942':kind==='wild'?'#254046':'#48354d';
+ g.fillStyle=dark;g.fillRect(0,35,320,7);
+ for(let x=0;x<320;x+=16){
+  const n=hash(x*7+21),h=3+Math.floor(n*7);
+  g.fillStyle=dark;
+  if(kind==='wild'){
+   g.fillRect(x+6,35-h,3,h+3);g.fillRect(x+3,33-h,7,4);
+   g.fillRect(x+1,34-h,3,3);
+  }else{
+   g.fillRect(x,35-h,12,h+4);g.fillStyle=mid;g.fillRect(x+2,35-h,8,2);
+  }
+ }
+ PIXEL_EDGES.set(kind,c);return c;
+}
+{const fg=drawFG;drawFG=function(cx){
+ if(!G.L||G.save.set.worldMotion===false)return fg.apply(this,arguments);
+ const s=pixelEdge(pixelKind(G.L.theme)),w=640,shift=(cx||0)*.18;
+ ctx.save();ctx.imageSmoothingEnabled=false;ctx.globalAlpha=.72;
+ const start=Math.floor((cx+shift)/w)*w-shift-w;
+ for(let x=start;x<cx+W+w;x+=w)ctx.drawImage(s,Math.round(x),H-84,w,84);
+ ctx.restore();
+};}

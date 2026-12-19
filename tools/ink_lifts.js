@@ -13,7 +13,7 @@ ROUTE_COURSES.push(
    ['c',19],['c',53],['c',73]]}
 );
 function liftLayout(){
- const L=G.L;if(!L)return [];
+ const L=G.L;if(!L||G.sideRoom)return [];
  if(LIFT_LAYOUTS.has(L))return LIFT_LAYOUTS.get(L);
  let pads=[];
  if(G.course){
