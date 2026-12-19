@@ -35,12 +35,35 @@ async function localCoopCheck(port){
   const first=await ge('({role:COOP.role,open:COOP.relOpen,slot:COOP.slot,status:COOP.status,err:COOP.err})');
   const host=await evaluate('({count:COOP.players.length,slot:COOP.players[0]&&COOP.players[0].slot})');
   if(!first.open||host.count!==1||first.slot!==host.slot)throw Error('Local co-op failed '+JSON.stringify({first,host}));
+  // Delay and drop disposable world updates while keeping reliable events intact.
+  await evaluate(`window.__coopSendBeforeLag=coopSend;window.__lagCount=0;
+   coopSend=function(c,m){if(m&&m.t==='snap'){
+    const n=++window.__lagCount;if(n%4===0)return;
+    const send=window.__coopSendBeforeLag;setTimeout(()=>send(c,m),80+(n%3)*55);return;
+   }return window.__coopSendBeforeLag(c,m);};
+   startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();true`);
+  let ready=false;
+  for(let i=0;i<16;i++){
+   // Background tabs may suspend animation frames in headless Chromium.
+   await evaluate('for(let i=0;i<12;i++)pollInput();true');
+   await sleep(500);ready=await ge(`(()=>{pollInput();for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
+    return G.state==='play'&&G.chIdx===0&&!!COOP.lastSnap&&!!G.player;})()`);
+   if(ready)break;
+  }
+  if(!ready){const h=await evaluate('({state:G.state,ci:G.chIdx,lvl:COOP.lvl,count:window.__lagCount,role:COOP.role})');
+   const g=await ge('({state:G.state,ci:G.chIdx,lvl:COOP.lvlSeen,snap:COOP.lastSnap&&COOP.lastSnap.st,role:COOP.role,err:COOP.err})');
+   throw Error('Delayed co-op did not enter the chapter '+JSON.stringify({h,g}));}
+  const before=await ge('G.player.x');
+  const after=await ge(`Input.keys.KeyD=true;for(let i=0;i<25;i++){pollInput();update();}
+   Input.keys.KeyD=false;G.player.x`);
+  const lagCount=await evaluate('coopSend=window.__coopSendBeforeLag;window.__lagCount');
+  if(!Number.isFinite(after)||after<=before||lagCount<4)throw Error('Delayed co-op input failed '+JSON.stringify({before,after,lagCount}));
   await evaluate('COOP.players[0].conn.close(); true');await sleep(4200);
   const rejoined=await ge('({open:COOP.relOpen,slot:COOP.slot,reconnecting:!!COOP.recon,err:COOP.err})');
   const host2=await evaluate('({count:COOP.players.length,slot:COOP.players[0]&&COOP.players[0].slot})');
   if(!rejoined.open||rejoined.slot!==first.slot||host2.count!==1)throw Error('Local reconnect failed '+JSON.stringify({rejoined,host2}));
   await ge('coopLeave(true); true');await evaluate('coopLeave(true); true');
-  return {joined:true,reconnected:true,slot:first.slot};
+  return {joined:true,reconnected:true,delayedInput:true,slot:first.slot};
  }finally{
   if(guest)guest.close();
   if(target)try{await fetch('http://127.0.0.1:'+port+'/json/close/'+target.id);}catch{}
