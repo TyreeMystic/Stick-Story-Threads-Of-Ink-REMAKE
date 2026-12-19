@@ -57,6 +57,11 @@ function secretLeave(){
  const room=G.sideRoom;if(!room)return;
  Object.assign(G,room.back);G.sideRoom=null;G.state='play';
 }
+function secretRecord(room){
+ const found=G.save.secretRooms||(G.save.secretRooms={});
+ const stories=G.save.roomStories||(G.save.roomStories={});
+ found[G.chIdx]=true;stories[SECRET_ROOMS.indexOf(room.def)]=true;saveGame();
+}
 function secretSwitch(s){return {x:(s[0]+.5)*TILE,y:s[1]*TILE};}
 function secretStep(){
  const room=G.sideRoom,p=G.player,L=G.L;
@@ -79,8 +84,7 @@ function secretStep(){
   if(room.on.every(Boolean)){
    const exit={x:(L.arenaX-3)*TILE,y:15*TILE};
    if(secretNear(p,exit)){
-    const found=G.save.secretRooms||(G.save.secretRooms={});
-    found[G.chIdx]=true;saveGame();secretLeave();toast('Hidden room recorded','#f3d49b');return;
+    secretRecord(room);secretLeave();toast('Room story added to the journal','#f3d49b');return;
    }
   }
  }

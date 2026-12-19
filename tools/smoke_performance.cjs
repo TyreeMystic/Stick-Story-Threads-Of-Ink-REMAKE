@@ -101,6 +101,12 @@ async function main(){
   const shot=await send('Page.captureScreenshot',{format:'png'});
   fs.writeFileSync(process.env.STICK_SCREENSHOT,Buffer.from(shot.data,'base64'));
  }
+ if(process.env.STICK_FULL_SCREENSHOT){
+  await evaluate('G.save.set.adaptiveLighting=false;G.save.set.adaptiveEffects=false;draw();true');
+  const shot=await send('Page.captureScreenshot',{format:'png'});
+  fs.writeFileSync(process.env.STICK_FULL_SCREENSHOT,Buffer.from(shot.data,'base64'));
+  await evaluate('G.save.set.adaptiveLighting=true;G.save.set.adaptiveEffects=true;true');
+ }
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'d',code:'KeyD'});await sleep(450);
  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'d',code:'KeyD'});
  const motion=await evaluate('({tick:G.player.__motion&&G.player.__motion.tick,run:G.player.__motion&&G.player.__motion.run,enabled:G.save.set.expressiveMotion!==false,safe:SAFE_ERR})');
@@ -291,6 +297,20 @@ async function main(){
   return {entry,inside,opened,restored:G.L===L&&G.player===p&&!G.sideRoom};
  })()`);
  if(!rooms.entry||!rooms.inside||!rooms.opened||!rooms.restored)throw Error('Hidden room checks failed: '+JSON.stringify(rooms));
+ const journal=await evaluate(`(()=>{
+  startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
+  const held=Input.held.up,prev=Input.prev.up;
+  try{
+   secretEnter();const room=G.sideRoom,p=G.player;room.on.fill(true);
+   const x=(G.L.arenaX-3)*TILE;p.x=x-p.w/2;p.y=15*TILE-p.h-2;p.vx=p.vy=0;
+   Input.held.up=true;Input.prev.up=false;secretStep();
+   const recorded=!!(G.save.roomStories||{})[SECRET_ROOMS.indexOf(room.def)]&&!G.sideRoom;
+   const hub=G.hub,state=G.state;G.hub={menu:null};roomStoryOpen();G.hub=null;draw();
+   const readable=roomStoryItems()[SECRET_ROOMS.indexOf(room.def)].label===room.def.name;
+   G.hub=hub;G.state=state;return {recorded,readable};
+  }finally{Input.held.up=held;Input.prev.up=prev;if(G.sideRoom)secretLeave();}
+ })()`);
+ if(!journal.recorded||!journal.readable)throw Error('Room journal failed: '+JSON.stringify(journal));
  const seals=await evaluate(`(()=>{
   startChapter(2);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
   secretEnter();const room=G.sideRoom,p=G.player,held=Input.held.up,prev=Input.prev.up;
