@@ -73,6 +73,10 @@ async function main(){
   return {state:G.state,step:SMOOTH_STEP,cap:G.save.set.fps,eventsSent:sent.length,dropped:COOP.droppedState,
    restored:x===G.player.x&&y===G.player.y&&cx===G.cam.x,safe:SAFE_ERR};})()`);
  if(checks.state!=='play'||checks.cap!==240||checks.eventsSent!==1||checks.dropped!==1||!checks.restored||checks.safe)throw Error('Checks failed: '+JSON.stringify(checks));
+ if(process.env.STICK_SCREENSHOT){
+  const shot=await send('Page.captureScreenshot',{format:'png'});
+  fs.writeFileSync(process.env.STICK_SCREENSHOT,Buffer.from(shot.data,'base64'));
+ }
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'d',code:'KeyD'});await sleep(450);
  await send('Input.dispatchKeyEvent',{type:'keyUp',key:'d',code:'KeyD'});
  const motion=await evaluate('({tick:G.player.__motion&&G.player.__motion.tick,run:G.player.__motion&&G.player.__motion.run,enabled:G.save.set.expressiveMotion!==false,safe:SAFE_ERR})');
@@ -138,16 +142,25 @@ async function main(){
   }
   return results;
  })()`);
- if(!Array.isArray(courses)||courses.length!==3||courses.some(c=>!c.recovered||!c.secret||!c.complete||!c.hub))
+ if(!Array.isArray(courses)||courses.length!==5||courses.some(c=>!c.recovered||!c.secret||!c.complete||!c.hub))
   throw Error('Course checks failed: '+JSON.stringify(courses));
  const polish=await evaluate(`(()=>{
   const e={vx:3,ground:true,t:5,seed:1};enPose(e);const phase=e._eph;enPose(e);
   return {stable:phase===e._eph,dialogue:S.c1intro.some(s=>s[0]==='say'&&s[2]==='You hear that? Even the streetlights stopped buzzing.')};
  })()`);
  if(!polish.stable||!polish.dialogue)throw Error('World polish failed: '+JSON.stringify(polish));
+ const lifts=await evaluate(`(()=>{
+  G.hub={lead:'blue',menu:null};routeStart(3);
+  const p=G.player,s=liftLayout()[0];p.x=s.x-p.w/2;p.y=s.y-p.h;p.ground=true;
+  liftTick();const launched=p.vy< -15&&!p.ground&&G.course.pulses===1;
+  p.ground=true;liftTick();const latched=G.course.pulses===1;
+  const art=pixelScene('wild').width===640&&pixelScene('wild')===pixelScene('wild');
+  routeLeave();return {launched,latched,art};
+ })()`);
+ if(!lifts.launched||!lifts.latched||!lifts.art)throw Error('Lift checks failed: '+JSON.stringify(lifts));
  const localCoop=await localCoopCheck(port);
  if(errors.length)throw Error(errors.slice(0,5).join('\n'));
- console.log(JSON.stringify({boot,cut,checks,motion,body,story,field,net,courses,polish,localCoop,ticks:after-before,exceptions:errors.length}));
+ console.log(JSON.stringify({boot,cut,checks,motion,body,story,field,net,courses,polish,lifts,localCoop,ticks:after-before,exceptions:errors.length}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
  if(ws)ws.close();proc.kill();await sleep(1000);

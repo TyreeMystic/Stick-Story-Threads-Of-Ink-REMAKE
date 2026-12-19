@@ -17,7 +17,7 @@ function routeReset(){
  const roster=partyOf(ch);
  G.player=new Player(L.start*TILE,L.startY,roster,ch.maxHp||6);
  if(G.hub){const k=roster.findIndex(m=>m.ch===G.hub.lead);if(k>=0)G.player.setChar(k);}
- c.ticks=0;c.done=false;c.check=0;L.checks.forEach(k=>k.on=false);
+ c.ticks=0;c.done=false;c.check=0;c.pulses=0;c.perfect=0;L.checks.forEach(k=>k.on=false);
  G.checkpoint={x:L.start*TILE,y:L.startY};G.gameOver=null;G.fade=null;
  G.cam.x=0;G.cam.z=G.cam.zt=1;G.hitstop=G.slowmo=0;G.state='play';
 }
