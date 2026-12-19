@@ -26,7 +26,7 @@ function createRollback({app,ipcMain,dialog,current,reload,base=__dirname}){
   if(meta&&digest(fs.readFileSync(file))===meta.sha256&&!entries().some(e=>e.build===meta.build))remember({build:meta.build,file});
  }catch{}}
  importPrevious();
- ipcMain.handle('rollback:list',()=>({active:!!active(),versions:entries().filter(e=>e.build<current().build).slice(0,3).map(({build,version})=>({build,version}))}));
+ ipcMain.handle('rollback:list',()=>({active:!!active(),current:current().build,versions:entries().filter(e=>e.build<current().build).map(({build,version})=>({build,version}))}));
  ipcMain.handle('rollback:apply',async(_event,build,saves)=>{
   if(active()||!Number.isSafeInteger(build)||build>=current().build)return false;
   const e=entries().find(v=>v.build===build);if(!e||!saves||typeof saves!=='object')return false;
