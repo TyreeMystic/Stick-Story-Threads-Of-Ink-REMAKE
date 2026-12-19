@@ -178,7 +178,7 @@ CHX[CONT_I]={
   // ---------- Act 3: the laundromat ----------
   if(CT.act===3){if(!CT.said.l3){CT.said.l3=true;say2('guy',"The dead dryer. At the back. That's where I— that's where it is.");say2('brown','Ink everywhere. Nice place you picked.');}
    if(CT.ambush===1){CT.ambush=2;CT.wave=1;const sp=[['g',149],['b',166],['u',152],['g',164]];for(const [ty,c] of sp)G.enemies.push(makeEnemy({type:ty,x:c*TILE+8,row:14,fly:false},G.L.theme));
-    if(p.ch!=='brown')p.setChar(p.roster.findIndex(m=>m.ch==='brown'));flash('#fff',0.4);shake(8);say2Now('brown',"Company. Stay behind me.",120);}
+    if(p.ch!=='brown'){const i=p.roster.findIndex(m=>m.ch==='brown');if(i>=0)p.setChar(i);}flash('#fff',0.4);shake(8);say2Now('brown',"Company. Stay behind me.",120);}
    if(CT.ambush===2&&G.enemies.every(e=>e.dead||e.ko||e.hp<=0)){if(CT.wave===1){CT.wave=2;for(const [ty,c] of [['k',150],['b',165],['u',157]])G.enemies.push(makeEnemy({type:ty,x:c*TILE+8,row:14,fly:false},G.L.theme));say2Now('hunter','Get the container! GO!',110);}
     else if(!CT.done){CT.done=true;CT.ambush=3;const ci=CONT_I;setTimeout(()=>{},0);fadeTo(()=>chapterDone(ci),60);}}}
   // ---------- interact (doors, key, locks, signs, people, gate, ladder) ----------

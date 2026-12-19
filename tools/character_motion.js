@@ -5,6 +5,33 @@ const MOTION_STYLES={
  navy:{sway:0.8,look:0.8,pace:380},gold:{sway:1.1,look:0.75,pace:360},
  pink:{sway:1.6,look:1.1,pace:260},green:{sway:1.4,look:1,pace:280}
 };
+const MOTION_GAITS={
+ blue:[1.0,1.0],yellow:[0.7,1.35],navy:[1.2,0.85],gold:[0.9,0.9],
+ pink:[0.65,1.15],green:[1.1,1.2],orange:[1.25,1.25],cyan:[0.85,0.95],
+ violet:[0.9,1.05],brown:[1.15,0.9],guy:[0.9,0.8]
+};
+function motionGait(q,p){
+ const style=MOTION_GAITS[p.ch]||[1,1],phase=p.ph||0;
+ const swing=Math.sin(phase),lift=Math.abs(Math.cos(phase));
+ const lean=style[0],spring=style[1];
+ q.hip[1]-=lift*1.5*spring;q.neck[0]+=2.5*lean;
+ q.head[0]+=1.8*lean-swing*1.1;q.head[1]-=lift*0.9*spring;
+ q.hF[0]-=swing*2*spring;q.hB[0]+=swing*2*spring;
+ return q;
+}
+// Interpolate authored poses between simulation ticks on high-refresh displays.
+// Keep a separate history per character and snap on state changes.
+const MOTION_POSES=new WeakMap();
+function motionSmoothPose(p,q,mode){
+ let h=MOTION_POSES.get(p);
+ if(!h||h.mode!==mode||smoothSimTick-h.tick>2){
+  h={mode,tick:smoothSimTick,prev:q,cur:q};MOTION_POSES.set(p,h);return q;
+ }
+ if(h.tick!==smoothSimTick){h.prev=h.cur;h.tick=smoothSimTick;}
+ h.cur=q;
+ const alpha=typeof mode==='object'?0.55+0.45*smoothRenderAlpha:smoothRenderAlpha;
+ return lerpPose(h.prev,q,clamp(alpha,0,1));
+}
 // Secondary motion used to advance on every draw, including at 144 or 240 Hz.
 // Step the cloth once per simulation tick and keep its attachment point current.
 {const step=Rope.prototype.update;
@@ -64,11 +91,13 @@ function motionIdle(p,m){
      !p.ground||p.dead||p.atk||p.power||p.healT||p.parryT||p.chargeT||p.hurtT||p.dashT)return stick.apply(this,arguments);
   const m=motionState(p),idle=motionIdle(p,m);
   let q=idle;
-  if(m.run>0.01){const run=typeof mvNew==='function'&&mvNew()?mvRun(p.ph,1):runPose(p.ph,1);q=lerpPose(idle,run,clamp(m.run,0,1));}
+  if(m.run>0.01){const run=typeof mvNew==='function'&&mvNew()?mvRun(p.ph,1):runPose(p.ph,1);
+   q=lerpPose(idle,motionGait(run,p),clamp(m.run,0,1));}
   if(m.land>0||m.turn>0||Math.abs(p.vx)>0.6){
    // Retain the existing landing and turn poses while they are active.
    const w=clamp(Math.max(m.land/12,m.turn/8),0,1);if(w>0)q=lerpPose(q,o.pose,w*0.8);
   }
+  if(m.run>0.01)q=motionSmoothPose(p,q,'ground');
   return stick.call(this,Object.assign({},o,{pose:q}));
  };}
 function motionContact(p,m){
@@ -110,10 +139,16 @@ function motionBodyPose(p,pose,alpha){
   const drive=Math.sin(Math.PI*clamp((u-0.16)/0.64,0,1));
   const settle=Math.sin(Math.PI*clamp((u-0.70)/0.30,0,1));
   const side=clamp((pose.head[0]-2)/15,-1,1)||1;
-  q.hip[0]+=side*(-2*load+2.5*drive-1.1*settle);
-  q.neck[0]+=side*(-3*load+4*drive-1.6*settle);
-  q.head[0]+=side*(-3.5*load+5*drive-1.2*settle);
-  q.hip[1]+=2*load-1.5*drive;q.neck[1]+=1.3*load;
+  q.hip[0]+=side*(-3.5*load+4*drive-1.8*settle);
+  q.neck[0]+=side*(-5*load+6*drive-2.4*settle);
+  q.head[0]+=side*(-6*load+7*drive-2*settle);
+  q.hip[1]+=3*load-2*drive;q.neck[1]+=2*load;
+ }else if(p.power){
+  const t=Number.isFinite(p.power.t)?p.power.t+alpha:0;
+  const pulse=Math.sin(Math.PI*clamp(t/14,0,1));
+  const dir=clamp((pose.head[0]-2)/12,-1,1)||1;
+  q.hip[0]-=dir*2*pulse;q.neck[0]+=dir*4*pulse;q.head[0]+=dir*5*pulse;
+  q.hip[1]+=2*pulse;q.neck[1]-=pulse;
  }else if(!p.ground&&!p.power&&!p.hurtT&&!p.dashT){
   const rise=clamp(-p.vy/12,0,1),fall=clamp(p.vy/12,0,1);
   q.neck[0]+=rise*2-fall*2;q.head[0]+=rise*3-fall*3;
@@ -125,8 +160,9 @@ function motionBodyPose(p,pose,alpha){
 {const stick=drawStick;
  drawStick=function(o){const p=motionActor;
   if(G.save.set.expressiveMotion===false||!p||!o||!o.pose||p.dead||
-    Math.abs(o.x-p.cx)>1||Math.abs(o.y-(p.y+p.h))>1||(!p.atk&&p.ground))return stick.apply(this,arguments);
-  return stick.call(this,Object.assign({},o,{pose:motionBodyPose(p,o.pose,smoothRenderAlpha)}));
+    Math.abs(o.x-p.cx)>1||Math.abs(o.y-(p.y+p.h))>1||(!p.atk&&!p.power&&p.ground))return stick.apply(this,arguments);
+  const q=motionBodyPose(p,o.pose,smoothRenderAlpha);
+  return stick.call(this,Object.assign({},o,{pose:motionSmoothPose(p,q,p.atk||p.power||'air')}));
  };}
 {const items=settingsItems;settingsItems=function(){const out=items(),s=G.save.set;
  const toggle=()=>{s.expressiveMotion=s.expressiveMotion===false;saveGame();};

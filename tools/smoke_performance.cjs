@@ -48,8 +48,26 @@ async function main(){
   const rope=new Rope(4,7);rope.update(0,0,0);const y=rope.p[1].y;rope.update(2,0,0);
   return {changed:q.neck[0]!==p.neck[0],handsFixed:q.hF[0]===p.hF[0],clothSteppedOnce:y===rope.p[1].y,root:rope.p[0].x};})()`);
  if(!body.changed||!body.handsFixed||!body.clothSteppedOnce||body.root!==2)throw Error('Pose check failed: '+JSON.stringify(body));
+ const story=await evaluate(`(()=>{
+  const entry=S.c1intro.find(s=>s[0]==='a'&&s[1]==='red');
+  const scene=new Cut([entry,['wait',30]],()=>{});let pendants=0;const pendant=drawOpeningPendant;
+  try{drawOpeningPendant=function(...a){if(a[0]&&a[0].eB)pendants++;return pendant(...a);};drawActor2(scene,scene.actors.red);}
+  finally{drawOpeningPendant=pendant;}
+  CT.lockDone=true;CT.picking=true;ctReset();const reset=!CT.lockDone&&!CT.picking;
+  startChapter(CONT_I);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
+  const container=G.state==='play'&&G.chIdx===CONT_I;
+  G.player.x=67*TILE;CHX[CONT_I].pre();
+  if(G.state==='cut'&&G.cut)G.cut.end();const reveal=CT.act===2&&G.state==='play';
+  CT.act=3;CT.ambush=3;CT.done=true;spawnAll();const retry=CT.ambush===1&&!CT.done;
+  startChapter(CARRY_I);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
+  const carried=G.state==='play'&&G.chIdx===CARRY_I;CR.end=true;spawnAll();
+  const exitReset=!CR.end;G.player.x=CR_EXIT+100;CHX[CARRY_I].pre();
+  return {pendants,reset,container,reveal,retry,carried,exitReset,exit:CR.end,safe:SAFE_ERR};
+ })()`);
+ if(story.pendants!==1||!story.reset||!story.container||!story.reveal||!story.retry||!story.carried||!story.exitReset||!story.exit||story.safe)
+  throw Error('Story checks failed: '+JSON.stringify(story));
  if(errors.length)throw Error(errors.slice(0,5).join('\n'));
- console.log(JSON.stringify({boot,cut,checks,motion,body,ticks:after-before,exceptions:errors.length}));
+ console.log(JSON.stringify({boot,cut,checks,motion,body,story,ticks:after-before,exceptions:errors.length}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
  if(ws)ws.close();proc.kill();await sleep(1000);
