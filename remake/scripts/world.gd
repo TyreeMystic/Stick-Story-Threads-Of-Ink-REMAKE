@@ -66,7 +66,8 @@ func _build_level() -> void:
 	for x in [140, 1860, 3710]:
 		_add_platform(x, 614, 50, 6, Color("f3d49b"))
 	for i in range(6):
-		enemies.append({"home": ENEMY_STARTS[i], "pos": ENEMY_STARTS[i], "dir": 1.0 if i % 2 == 0 else -1.0, "hp": 1, "stun": 0.0, "alive": true, "phase": float(i)})
+		var home := Vector2(ENEMY_STARTS[i].x, 620.0)
+		enemies.append({"home": home, "pos": home, "dir": 1.0 if i % 2 == 0 else -1.0, "hp": 1, "stun": 0.0, "alive": true, "phase": float(i)})
 	for i in range(3):
 		pickups.append({"pos": ECHO_POINTS[i], "taken": false, "index": i})
 	queue_redraw()
@@ -222,9 +223,14 @@ func _update_enemies(delta: float) -> void:
 				player.shards += 1
 				status_label.text = _health_text() + "     INK  " + str(player.shards)
 		if e.stun <= 0.0 and player.invulnerable <= 0.0 and absf(e.pos.x - player.global_position.x) < 30.0 and absf(e.pos.y - player.global_position.y) < 45.0:
-			var defeated := player.take_hit(e.pos.x)
-			if defeated:
-				_respawn()
+			if player.parry_time > 0.0:
+				player.take_hit(e.pos.x)
+				e.stun = 0.8
+				e.dir = signf(e.pos.x - player.global_position.x)
+			else:
+				var defeated := player.take_hit(e.pos.x)
+				if defeated:
+					_respawn()
 
 func _update_pickups() -> void:
 	for item in pickups:

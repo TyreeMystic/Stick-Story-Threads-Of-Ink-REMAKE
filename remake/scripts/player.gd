@@ -67,8 +67,6 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if global_position.y > 980.0:
 		fell.emit()
-		global_position.y = 979.0
-		velocity = Vector2.ZERO
 	queue_redraw()
 
 func take_hit(from_x: float) -> bool:
