@@ -30,7 +30,9 @@ function enPose(e){const mv=e.move,t=e.t;
   const tel=mv.m.tele||0;if(tel&&mv.t<tel){const q=mv.t/tel;p=coil(p,Math.sin(q*Math.PI*0.5)*1.0);p.hF[0]+=Math.sin(mv.t*1.9)*1.2;p.head[0]+=Math.sin(mv.t*2.3)*0.8;}
   return {p,keepRot:true};}
  if(!e.ground)return null;
- if(Math.abs(e.vx)>0.4){e._eph=(e._eph||0)+Math.abs(e.vx)*Math.PI/Math.max(14,48*Math.min(1,Math.abs(e.vx)/4));return {p:enRun(e._eph,Math.min(1,Math.abs(e.vx)/4))};}
+ if(Math.abs(e.vx)>0.4){const d=Math.abs(e.vx)*Math.PI/Math.max(14,48*Math.min(1,Math.abs(e.vx)/4));
+  if(e._ephTick!==smoothSimTick){e._eph=(e._eph||0)+d;e._ephTick=smoothSimTick;}
+  return {p:enRun((e._eph||0)+d*smoothRenderAlpha,Math.min(1,Math.abs(e.vx)/4))};}
  if(e.aggro){const b=Math.sin(t*0.16+e.seed)*1.6,p=lerpPose(EN_POSE.ready,EN_POSE.ready,0);p.hip[1]+=b*0.5;p.neck[1]+=b;p.head[1]+=b;p.hF[1]+=b;p.hB[1]+=b;p.fF[0]+=Math.sin(t*0.08)*1.5;return {p};}
  return null;}
 // swap the pose in at draw time (catch this enemy's own body drawStick call)
@@ -59,7 +61,9 @@ let EN_CUR=null;
     if(p===POSE.idle||(this.state==='idle'&&Math.abs(this.vx||0)<0.4)){// heavy breathing and a slow weight shift
      const b=Math.sin(tt*0.06)*2.2,w=Math.sin(tt*0.017)*1.6;p=lerpPose(p,EN_POSE.ready,this.phase===2?0.65:0.35);
      p.neck[1]+=b;p.head[1]+=b*1.15;p.hF[1]+=b*0.7;p.hB[1]+=b*0.7;p.hip[0]+=w*0.6;p.neck[0]+=w*0.5;p.head[0]+=w*0.4;}
-    else if(this.state==='idle'&&Math.abs(this.vx||0)>0.4){this._bph=(this._bph||0)+Math.abs(this.vx)*Math.PI/(40*s);p=lerpPose(actWalk(this._bph),actWalk(this._bph),0);p.neck[0]+=4;p.head[0]+=6;p.hF[0]+=4;}
+    else if(this.state==='idle'&&Math.abs(this.vx||0)>0.4){const d=Math.abs(this.vx)*Math.PI/(40*s);
+     if(this._bphTick!==smoothSimTick){this._bph=(this._bph||0)+d;this._bphTick=smoothSimTick;}
+     const ph=(this._bph||0)+d*smoothRenderAlpha;p=lerpPose(actWalk(ph),actWalk(ph),0);p.neck[0]+=4;p.head[0]+=6;p.hF[0]+=4;}
     if(this.state==='atk'&&(this.t||0)<10){const k=Math.sin(((this.t||0)/10)*Math.PI);p=coil(p,0.7*k);}   // coil before each attack
     if(this.flash>0){const k=this.flash/6;p=lerpPose(p,p,0);p.head[0]-=6*k;p.neck[0]-=3*k;p.hF[1]-=4*k;}   // flinch when hit
    }

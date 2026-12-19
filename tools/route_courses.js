@@ -1,12 +1,12 @@
 // Three optional, hand-built traversal courses. These leave story progress alone.
 const ROUTE_COURSES=[
- {name:'Paper Steps',theme:'hall',gold:8,w:48,spec:[
+ {name:'Paper Steps',theme:'hall',gold:8,w:48,cache:[39,10],spec:[
   ['start',3],['g',0,12,15],['g',15,25,15],['g',28,48,15],
   ['p',11,13,3],['p',23,12,4],['p',32,12,4],['p',37,10,4],['c',19],['c',32]]},
- {name:'Rooftop Relay',theme:'sky',gold:12,w:62,spec:[
+ {name:'Rooftop Relay',theme:'sky',gold:12,w:62,cache:[42,9],spec:[
   ['start',3],['g',0,10,15],['g',13,21,14],['g',25,34,15],['g',38,48,14],['g',52,62,15],
   ['p',9,12,4],['p',20,11,5],['p',32,12,5],['p',46,11,5],['p',41,9,4],['c',16],['c',41]]},
- {name:'The Folded Path',theme:'sketch',gold:16,w:72,spec:[
+ {name:'The Folded Path',theme:'sketch',gold:16,w:72,cache:[63,8],spec:[
   ['start',3],['g',0,11,15],['g',15,24,15],['g',28,36,14],['g',40,49,15],['g',54,72,15],
   ['p',9,12,5],['p',22,11,5],['p',34,11,5],['p',46,12,6],['p',57,11,5],
   ['p',61,8,5],['c',18],['c',42],['c',56]]}
@@ -44,6 +44,12 @@ function routeStep(){
   p.vx=p.vy=0;p.dead=false;p.hp=p.maxHp;p.hazT=false;G.fade=null;G.gameOver=null;
  }
  p.update();updParts();updSlashes();updProjs();
+ const cache=ROUTE_COURSES[c.id].cache,x=(cache[0]+.5)*TILE,y=cache[1]*TILE;
+ if(Math.abs(p.cx-x)<35&&Math.abs(p.y+p.h-y)<65){
+  const found=G.save.routeSecrets||(G.save.routeSecrets={});
+  if(!found[c.id]){found[c.id]=true;saveGame();SFX.bell&&SFX.bell();
+   toast('Hidden page discovered','#f3d49b');ring(x,y-24,'#f3d49b',6,48,18,3);}
+ }
  for(let i=0;i<L.checks.length;i++){
   const k=L.checks[i];
   if(i>=c.check&&Math.abs(p.cx-k.x)<42&&Math.abs(p.y+p.h-k.y)<65){
@@ -81,9 +87,10 @@ function routeStep(){
   ctx.setTransform(RS,0,0,RS,0,0);drawTitleScene();ctx.fillStyle='rgba(20,15,27,.86)';ctx.fillRect(0,0,W,H);
   text('TRAVERSAL COURSES',W/2,115,40,'#f3d49b','center',FONT,'900');
   const records=G.save.routeRecords||{};
-  const a=ROUTE_COURSES.map((c,i)=>({label:c.name+(records[i]?'   ·   '+(records[i]/60).toFixed(2)+'s':'') })).concat([{label:'Back'}]);
+  const a=ROUTE_COURSES.map((c,i)=>({label:c.name+(records[i]?'   ·   '+(records[i]/60).toFixed(2)+'s':'')+
+   (G.save.routeSecrets&&G.save.routeSecrets[i]?'   ◆':'') })).concat([{label:'Back'}]);
   menuDraw(a,W/2,240,72,27,'center');
-  text('Reach the finish. Gold times and personal bests are tracked.',W/2,590,19,'#d9cadb','center');
+  text('Reach the finish. Explore the high paths for hidden pages.',W/2,590,19,'#d9cadb','center');
  };
 }
 {const dp=drawPlay;drawPlay=function(){
@@ -100,5 +107,14 @@ function routeStep(){
  const x=(G.L.arenaX-3)*TILE,y=15*TILE,t=G.t*.06;
  ctx.save();ctx.strokeStyle='#e9bf79';ctx.lineWidth=4;ctx.globalAlpha=.8;
  ctx.beginPath();ctx.moveTo(x-14,y);ctx.lineTo(x-14,y-88);ctx.lineTo(x+14,y-88);ctx.lineTo(x+14,y);ctx.stroke();
- ctx.globalAlpha=.45+.2*Math.sin(t);ctx.fillStyle='#e9bf79';ctx.fillRect(x-10,y-83,20,10);ctx.restore();return r;
+ ctx.globalAlpha=.45+.2*Math.sin(t);ctx.fillStyle='#e9bf79';ctx.fillRect(x-10,y-83,20,10);ctx.restore();
+ const cache=ROUTE_COURSES[c.id].cache,cx=(cache[0]+.5)*TILE,cy=cache[1]*TILE;
+ if(!(G.save.routeSecrets&&G.save.routeSecrets[c.id])&&Math.abs(cx-G.cam.x-W/2)<W){
+  ctx.save();ctx.translate(cx,cy-18+Math.sin(t*1.4)*2);ctx.rotate(-.16);
+  ctx.fillStyle='#f2d59b';ctx.strokeStyle='#5b4038';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(-9,-11);ctx.lineTo(5,-11);ctx.lineTo(10,-6);ctx.lineTo(10,10);ctx.lineTo(-9,10);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.globalAlpha=.35+.25*Math.sin(t*1.5);ctx.strokeStyle='#fff3cd';ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(-13,-16);ctx.lineTo(-8,-21);ctx.moveTo(13,-10);ctx.lineTo(17,-14);ctx.stroke();ctx.restore();
+ }
+ return r;
 };}

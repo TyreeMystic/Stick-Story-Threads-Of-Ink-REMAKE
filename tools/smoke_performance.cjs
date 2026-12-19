@@ -129,17 +129,25 @@ async function main(){
    routeStart(i);const c=G.course,p=G.player;
    if(!c||!p)return {error:'Course failed to start'};
    drawPlay();p.y=H;routeStep();const recovered=p.y<H-20;
+   const cache=ROUTE_COURSES[i].cache;
+   p.x=(cache[0]+.5)*TILE-p.w/2;p.y=cache[1]*TILE-p.h-2;p.vx=p.vy=0;routeStep();
+   const secret=!!(G.save.routeSecrets&&G.save.routeSecrets[i]);
    p.x=(G.L.arenaX-2)*TILE;routeStep();
    const complete=c.done&&!!G.save.routeRecords[i];
-   routeLeave();results.push({recovered,complete,hub:G.state==='hub'&&!G.course});
+   routeLeave();results.push({recovered,secret,complete,hub:G.state==='hub'&&!G.course});
   }
   return results;
  })()`);
- if(!Array.isArray(courses)||courses.length!==3||courses.some(c=>!c.recovered||!c.complete||!c.hub))
+ if(!Array.isArray(courses)||courses.length!==3||courses.some(c=>!c.recovered||!c.secret||!c.complete||!c.hub))
   throw Error('Course checks failed: '+JSON.stringify(courses));
+ const polish=await evaluate(`(()=>{
+  const e={vx:3,ground:true,t:5,seed:1};enPose(e);const phase=e._eph;enPose(e);
+  return {stable:phase===e._eph,dialogue:S.c1intro.some(s=>s[0]==='say'&&s[2]==='You hear that? Even the streetlights stopped buzzing.')};
+ })()`);
+ if(!polish.stable||!polish.dialogue)throw Error('World polish failed: '+JSON.stringify(polish));
  const localCoop=await localCoopCheck(port);
  if(errors.length)throw Error(errors.slice(0,5).join('\n'));
- console.log(JSON.stringify({boot,cut,checks,motion,body,story,field,net,courses,localCoop,ticks:after-before,exceptions:errors.length}));
+ console.log(JSON.stringify({boot,cut,checks,motion,body,story,field,net,courses,polish,localCoop,ticks:after-before,exceptions:errors.length}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
  if(ws)ws.close();proc.kill();await sleep(1000);
