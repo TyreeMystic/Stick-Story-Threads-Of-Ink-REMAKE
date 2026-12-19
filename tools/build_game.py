@@ -32,6 +32,7 @@ PATCHES.append("ink_trails.js")
 PATCHES.append("coop_render_smooth.js")
 PATCHES.append("ink_ferries.js")
 PATCHES.append("chapter_guidance.js")
+PATCHES.append("course_preview.js")
 import subprocess as _sp, sys as _sys
 _sp.run([_sys.executable,str(root/"tools"/"gen_patchnotes.py")])
 PATCHES = [f for f in PATCHES if (root / "tools" / f).exists()]

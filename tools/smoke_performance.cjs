@@ -188,6 +188,13 @@ async function main(){
   routeLeave();return {landed,carried};
  })()`);
  if(!ferry.landed||!ferry.carried)throw Error('Ferry physics checks failed: '+JSON.stringify(ferry));
+ const previews=await evaluate(`(()=>{
+  const state=G.state,sel=G.menuSel;try{
+   G.state='routeSelect';for(let i=0;i<=ROUTE_COURSES.length;i++){G.menuSel=i;draw();}
+   return G.menuRects.length===ROUTE_COURSES.length+1;
+  }finally{G.state=state;G.menuSel=sel;}
+ })()`);
+ if(!previews)throw Error('Course preview navigation failed');
  const polish=await evaluate(`(()=>{
   const e={vx:3,ground:true,t:5,seed:1};enPose(e);const phase=e._eph;enPose(e);
   return {stable:phase===e._eph,dialogue:S.c1intro.some(s=>s[0]==='say'&&s[2]==='You hear that? Even the streetlights stopped buzzing.')};
