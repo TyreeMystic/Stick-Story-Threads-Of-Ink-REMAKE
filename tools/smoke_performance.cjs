@@ -195,6 +195,14 @@ async function main(){
   }finally{G.state=state;G.menuSel=sel;}
  })()`);
  if(!previews)throw Error('Course preview navigation failed');
+ const ambience=await evaluate(`(()=>{
+  const state=G.state,L=G.L,hub=G.hub;try{
+   G.state='play';G.L={theme:THEMES.void};const voidSound=ambientProfile()==='void';
+   G.state='hub';G.hub={room:'cafe'};const town=ambientProfile()==='city';
+   G.state='pause';return {voidSound,town,quiet:ambientProfile()===null};
+  }finally{G.state=state;G.L=L;G.hub=hub;}
+ })()`);
+ if(!ambience.voidSound||!ambience.town||!ambience.quiet)throw Error('Ambience checks failed: '+JSON.stringify(ambience));
  const polish=await evaluate(`(()=>{
   const e={vx:3,ground:true,t:5,seed:1};enPose(e);const phase=e._eph;enPose(e);
   return {stable:phase===e._eph,dialogue:S.c1intro.some(s=>s[0]==='say'&&s[2]==='You hear that? Even the streetlights stopped buzzing.')};
