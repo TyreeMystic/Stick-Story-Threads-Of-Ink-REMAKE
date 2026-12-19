@@ -1,7 +1,7 @@
 {
   "name": "stick-story",
   "productName": "Stick Story",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "description": "Stick Story: Threads of Ink",
   "main": "app/main.js",
   "author": "TyreeMystic",

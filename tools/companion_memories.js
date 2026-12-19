@@ -63,7 +63,7 @@ function memoryName(id){
  };
  draw=function(){
   if(G.state!=='memoryTalk')return d.apply(this,arguments);
-  const m=G.memUI;ctx.setTransform(RS,0,0,RS,0,0);
+  const m=G.memUI;ctx.setTransform(1,0,0,1,0,0);
   drawHub();ctx.fillStyle='rgba(19,14,27,.76)';ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#292232';ctx.fillRect(115,85,W-230,H-170);
   ctx.strokeStyle='#b89563';ctx.lineWidth=2;ctx.strokeRect(127,97,W-254,H-194);

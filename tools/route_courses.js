@@ -90,7 +90,7 @@ function routeStep(){
  };
  draw=function(){
   if(G.state!=='routeSelect')return d.apply(this,arguments);
-  ctx.setTransform(RS,0,0,RS,0,0);drawTitleScene();ctx.fillStyle='rgba(20,15,27,.86)';ctx.fillRect(0,0,W,H);
+  ctx.setTransform(1,0,0,1,0,0);drawTitleScene();ctx.fillStyle='rgba(20,15,27,.86)';ctx.fillRect(0,0,W,H);
   text('TRAVERSAL COURSES',W/2,115,40,'#f3d49b','center',FONT,'900');
   const records=G.save.routeRecords||{};
   const a=ROUTE_COURSES.map((c,i)=>({label:c.name+(records[routeRecordKey(i)]?'   ·   '+(records[routeRecordKey(i)]/60).toFixed(2)+'s':'')+
