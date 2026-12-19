@@ -1,1 +1,1 @@
-v1.1.0: add three demanding optional routes with storm-lit rooftops, lantern halls and layered ink scenery; add spike-run choices, checkpoints, hidden pages and new gold times; add a current-or-previous version choice to Windows setup with protected saves.
+v1.1.0: add three demanding optional routes with storm-lit rooftops, lantern halls and layered ink scenery; deepen campaign backdrops by biome; add spike-run choices, checkpoints, hidden pages and gold times; add a current-or-previous version choice to Windows setup with protected saves.
