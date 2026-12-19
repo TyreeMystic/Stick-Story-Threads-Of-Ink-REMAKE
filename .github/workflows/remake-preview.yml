@@ -44,13 +44,14 @@ jobs:
       - name: Build the preview game
         shell: bash
         run: |
+          PREVIEW_BUILD=$((10000 + ${{ github.run_number }}))
           APPREV=$(git log -1 --format=%ct -- app build package.json music)
-          echo "{\"build\": ${{ github.run_number }}, \"app\": ${APPREV:-0}}" > app/build.json
+          echo "{\"build\": ${PREVIEW_BUILD}, \"app\": ${APPREV:-0}}" > app/build.json
           python tools/build_game.py
           mkdir -p out
           cp game/index.html out/index.html
           cp tools/ExportSave.html out/ExportSave.html
-          python tools/release_metadata.py current ${{ github.run_number }} "${APPREV:-0}"
+          python tools/release_metadata.py current "${PREVIEW_BUILD}" "${APPREV:-0}"
       - name: Verify gameplay and rollback
         shell: bash
         run: |
