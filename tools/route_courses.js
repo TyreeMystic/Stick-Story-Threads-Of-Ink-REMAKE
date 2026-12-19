@@ -96,7 +96,8 @@ function routeStep(){
   const a=ROUTE_COURSES.map((c,i)=>({label:c.name+(records[routeRecordKey(i)]?'   ·   '+(records[routeRecordKey(i)]/60).toFixed(2)+'s':'')+
    (G.save.routeSecrets&&G.save.routeSecrets[i]?'   ◆':'') })).concat([{label:'Back'}]);
   menuDraw(a,W/2,185,49,24,'center');
-  text('Reach the finish. Defeat any rivals to open the gate; explore high paths for hidden pages.',W/2,590,19,'#d9cadb','center');
+  const picked=ROUTE_COURSES[G.menuSel];
+  text(picked&&picked.gravityFields?'Pale ink currents lift you through the high route. Defeat rivals to open the gate.':'Reach the finish. Defeat any rivals to open the gate; explore high paths for hidden pages.',W/2,590,19,'#d9cadb','center');
  };
 }
 {const dp=drawPlay;drawPlay=function(){
