@@ -47,6 +47,7 @@ PATCHES.append("room_murals.js")
 PATCHES.append("course_ghosts.js")
 PATCHES.append("sharp_screen.js")
 PATCHES.append("sharp_clouds.js")
+PATCHES.append("remake_courses.js")
 import subprocess as _sp, sys as _sys
 _sp.run([_sys.executable,str(root/"tools"/"gen_patchnotes.py")])
 PATCHES = [f for f in PATCHES if (root / "tools" / f).exists()]
