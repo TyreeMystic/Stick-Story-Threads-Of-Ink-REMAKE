@@ -1,1 +1,1 @@
-v39.5: expressive character and attack body motion, smoother jumps and landings, steadier cloth and cutscene acting at high FPS, adaptive resolution, improved frame pacing and online jitter handling.
+v40.0: more expressive running, fight and ability poses; smoother animation between frames; Red carries an amulet in the opening; Episode 7 and 10 retry and progression fixes.
