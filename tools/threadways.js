@@ -6,25 +6,26 @@ const THREADWAYS_ZONES=[
  {x0:70,x1:146,name:'Paperwood',color:'#34313a',far:'#777060',near:'#465146',light:'#dfb77e'},
  {x0:146,x1:220,name:'Lantern Veil',color:'#18313e',far:'#55737a',near:'#29454c',light:'#f1c18e'}
 ];
-ROUTE_COURSES.push({name:'Threadways · Three Worlds',theme:'sketch',gold:220,w:220,cache:[212,6],
+ROUTE_COURSES.push({name:'Threadways · Three Worlds',theme:'sketch',gold:220,w:220,cache:[212,4],
  duels:[{x:61,type:'b'},{x:135,type:'k'},{x:207,type:'c'}],
+ lifts:[[9,15],[21,15],[42,15],[61,15],[75,15],[91,15],[106,15],[121,15],[141,15],[153,15],[174,15],[191,15],[209,15]],
  gravityFields:[{x0:103,x1:123,y0:4,y1:13,pull:.72}],
  spec:[
   ['start',3],
   // Drowned District: roof gaps, low bridges and a guarded canal crossing.
   ['g',0,11,15],['g',14,24,15],['g',28,36,15],['g',39,49,15],['g',52,63,15],['g',66,70,15],
   ['s',11,14,15],['s',24,28,15],['s',36,39,15],['s',49,52,15],['s',63,66,15],
-  ['p',8,13,11],['p',19,24,8],['p',30,36,10],['p',44,50,7],['p',56,62,9],['p',65,70,7],
+  ['p',8,13,11],['p',16,20,12],['p',18,22,9],['p',20,24,6],['p',23,27,4],['p',19,24,8],['p',30,36,10],['p',39,43,12],['p',42,46,9],['p',45,50,6],['p',44,50,7],['p',56,62,9],['p',65,70,7],
   ['c',67],['c',6],['c',18],['c',31],['c',45],['c',58],
   // Paperwood: branching root ledges and a gentle gravity current.
   ['g',70,82,15],['g',85,96,15],['g',99,109,15],['g',113,124,15],['g',128,138,15],['g',141,146,15],
   ['s',82,85,15],['s',96,99,15],['s',109,113,15],['s',124,128,15],['s',138,141,15],
-  ['p',74,80,10],['p',87,94,7],['p',101,108,9],['p',115,122,6],['p',130,137,8],['p',141,146,10],
+  ['p',74,80,10],['p',78,82,12],['p',81,85,9],['p',84,89,6],['p',87,94,4],['p',87,94,7],['p',101,108,9],['p',112,116,12],['p',115,119,9],['p',118,123,6],['p',115,122,6],['p',130,137,8],['p',141,146,10],
   ['c',141],['c',76],['c',90],['c',104],['c',119],['c',132],
   // Lantern Veil: high floating routes, with a safer lower route beneath them.
   ['g',146,156,15],['g',160,170,15],['g',174,183,15],['g',187,198,15],['g',202,220,15],
   ['s',156,160,15],['s',170,174,15],['s',183,187,15],['s',198,202,15],
-  ['p',149,155,10],['p',163,169,7],['p',176,182,9],['p',189,197,6],['p',203,210,8],['p',211,218,5],
+  ['p',149,155,10],['p',153,157,12],['p',156,160,9],['p',159,164,6],['p',163,169,4],['p',163,169,7],['p',176,182,9],['p',185,189,12],['p',188,192,9],['p',191,196,6],['p',189,197,6],['p',203,210,8],['p',211,218,5],
   ['c',202],['c',151],['c',165],['c',179],['c',193],['c',209]
  ]});
 if(typeof COURSE_GUIDES!=='undefined')COURSE_GUIDES[THREADWAYS_ID]='Leave the House by an old paper road. Three connected regions hold hidden pages, route choices and a rival at each crossing.';
@@ -120,8 +121,8 @@ if(THEMES.sketch&&typeof THEMES.sketch.bg==='function'){
   if(Math.abs(x-(G.cam.x+W/2))>W)continue;
   const col=THREADWAYS_ZONES[i].light,t=G.t*.035;
   ctx.save();ctx.globalAlpha=.68+.16*Math.sin(t+i);ctx.strokeStyle=col;ctx.lineWidth=3;
-  ctx.beginPath();ctx.moveTo(x-19,y);ctx.lineTo(x-19,y-94);ctx.quadraticCurveTo(x,y-121,x+19,y-94);ctx.lineTo(x+19,y);ctx.stroke();
-  ctx.globalAlpha=.2;ctx.fillStyle=col;ctx.fillRect(x-25,y-95,50,92);ctx.restore();
+  ctx.beginPath();ctx.moveTo(x-21,y);ctx.lineTo(x-21,y-148);ctx.quadraticCurveTo(x,y-184,x+21,y-148);ctx.lineTo(x+21,y);ctx.stroke();
+	  ctx.globalAlpha=.2;ctx.fillStyle=col;ctx.fillRect(x-27,y-149,54,146);ctx.restore();
  }
  for(let i=0;i<THREAD_PAGES.length;i++){
   const p=THREAD_PAGES[i],found=c.threadPages&&c.threadPages[i];if(found)continue;
@@ -138,8 +139,9 @@ if(THEMES.sketch&&typeof THEMES.sketch.bg==='function'){
  const r=draw.apply(this,arguments),c=G.course;if(!c||c.id!==THREADWAYS_ID)return r;
  ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(18,16,26,.82)';ctx.fillRect(12,12,266,70);
  const z=THREADWAYS_ZONES[G.threadwaysZone||0];
- text(z.name,25,34,18,z.light,'left',FONT,'900');
- text('Pages  '+threadPageCount()+' / 3     ·     Rivals '+G.enemies.filter(e=>!e.dead&&!e.ko).length,25,61,15,'#f4ead9','left');
+ text(z.name,25,33,18,z.light,'left',FONT,'900');
+ text('Pages  '+threadPageCount()+' / 3     ·     Rivals '+G.enemies.filter(e=>!e.dead&&!e.ko).length,25,57,15,'#f4ead9','left');
+ text('↑ lift   ·   '+keyName('attack')+' strike   ·   '+keyName('parry')+' parry',25,77,13,'#d5d0d2','left');
  ctx.restore();return r;
 };}
 
