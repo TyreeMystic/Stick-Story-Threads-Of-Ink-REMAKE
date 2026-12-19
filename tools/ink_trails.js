@@ -67,7 +67,7 @@ function trailItems(){return INK_TRAILS.map((t,i)=>({label:t.name+(trailUnlocked
  };
  draw=function(){
   if(G.state!=='inkTrails')return d.apply(this,arguments);
-  ctx.setTransform(RS,0,0,RS,0,0);drawHub();ctx.fillStyle='rgba(19,14,27,.8)';ctx.fillRect(0,0,W,H);
+  ctx.setTransform(1,0,0,1,0,0);drawHub();ctx.fillStyle='rgba(19,14,27,.8)';ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#292232';ctx.fillRect(95,65,W-190,H-130);ctx.strokeStyle='#b89563';ctx.lineWidth=2;ctx.strokeRect(107,77,W-214,H-154);
   text('INK TRAILS',145,135,34,'#f3d49b','left',FONT,'900');
   menuDraw(trailItems(),170,205,56,23,'left');

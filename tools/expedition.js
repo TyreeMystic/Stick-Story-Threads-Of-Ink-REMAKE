@@ -160,7 +160,7 @@ function fieldOpen(from){G.__fieldFrom=from;G.__fieldPage=clamp(G.chIdx||0,0,Mat
  draw=function(){
   if(G.state!=='fieldJournal')return d.apply(this,arguments);
   const i=G.__fieldPage||0,j=fieldJournal(),mask=j.notes[i]||0,best=j.best[i]||0;
-  ctx.setTransform(RS,0,0,RS,0,0);ctx.fillStyle='#171420';ctx.fillRect(0,0,W,H);
+  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#171420';ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#282232';ctx.fillRect(80,70,W-160,H-140);
   ctx.strokeStyle='#bb9258';ctx.lineWidth=2;ctx.strokeRect(94,84,W-188,H-168);
   text('FIELD JOURNAL',W/2,140,42,'#f3d49b','center',FONT,'900');

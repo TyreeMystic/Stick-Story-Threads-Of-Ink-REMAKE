@@ -33,7 +33,7 @@ function quickItems(){
  };
  draw=function(){
   if(G.state!=='quickSetup')return d.apply(this,arguments);
-  ctx.setTransform(RS,0,0,RS,0,0);drawTitleScene();
+  ctx.setTransform(1,0,0,1,0,0);drawTitleScene();
   ctx.fillStyle='rgba(20,15,29,.84)';ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#292232';ctx.fillRect(95,70,W-190,H-140);
   ctx.strokeStyle='#b89563';ctx.lineWidth=2;ctx.strokeRect(107,82,W-214,H-164);

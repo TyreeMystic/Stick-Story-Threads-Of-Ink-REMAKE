@@ -1,7 +1,7 @@
 {
   "name": "stick-story",
   "productName": "Stick Story",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "description": "Stick Story: Threads of Ink",
   "main": "app/main.js",
   "author": "TyreeMystic",
@@ -35,7 +35,7 @@
       "output": "dist"
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
       "installerIcon": "build/icon.ico",
       "uninstallerIcon": "build/icon.ico",
@@ -44,7 +44,8 @@
       "createStartMenuShortcut": true,
       "shortcutName": "Stick Story",
       "runAfterFinish": true,
-      "artifactName": "StickStory-Setup.exe"
+      "artifactName": "StickStory-Setup.exe",
+      "include": "build/installer.nsh"
     }
   }
 }

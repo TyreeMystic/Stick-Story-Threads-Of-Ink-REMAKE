@@ -30,7 +30,7 @@ function roomStoryOpen(){G.state='roomStories';G.menuSel=0;G.hub.menu=null;}
  };
  draw=function(){
   if(G.state!=='roomStories')return d.apply(this,arguments);
-  ctx.setTransform(RS,0,0,RS,0,0);drawHub();
+  ctx.setTransform(1,0,0,1,0,0);drawHub();
   ctx.fillStyle='rgba(19,14,27,.78)';ctx.fillRect(0,0,W,H);
   ctx.fillStyle='#292232';ctx.fillRect(95,80,W-190,H-160);
   ctx.strokeStyle='#b89563';ctx.lineWidth=2;ctx.strokeRect(107,92,W-214,H-184);
