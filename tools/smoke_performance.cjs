@@ -152,6 +152,13 @@ async function main(){
    keyed:routeRecordKey(ROUTE_COURSES.length-1)==='daily-'+DAILY_FOLD.day};
  })()`);
  if(!daily.repeat||!daily.varied||!daily.keyed)throw Error('Daily route checks failed: '+JSON.stringify(daily));
+ const trails=await evaluate(`(()=>{
+  const old=G.save.inkTrail,records=G.save.routeRecords;G.save.routeRecords={};
+  const locked=!trailSelect(1);G.save.routeRecords[0]=120;
+  const equipped=trailSelect(1)&&trailChoice().name==='Copper';
+  G.save.inkTrail=old;G.save.routeRecords=records;saveGame();return {locked,equipped};
+ })()`);
+ if(!trails.locked||!trails.equipped)throw Error('Ink trail checks failed: '+JSON.stringify(trails));
  const polish=await evaluate(`(()=>{
   const e={vx:3,ground:true,t:5,seed:1};enPose(e);const phase=e._eph;enPose(e);
   return {stable:phase===e._eph,dialogue:S.c1intro.some(s=>s[0]==='say'&&s[2]==='You hear that? Even the streetlights stopped buzzing.')};
