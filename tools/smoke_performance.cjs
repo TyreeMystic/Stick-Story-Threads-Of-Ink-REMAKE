@@ -292,11 +292,12 @@ async function main(){
   startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
   const L=G.L,p=G.player,entry=!!secretEntry();
   secretEnter();const room=G.sideRoom,inside=!!room&&G.L!==L;
-  room.on=[true,true];secretStep();const opened=G.L.grid[0][room.def.gate]===0;
+   room.on=[true,true];secretStep();const opened=G.L.grid[0][room.def.gate]===0;
+  const mural=roomMural(room.def),art=!!mural&&mural===roomMural(room.def)&&mural!==roomMural(SECRET_ROOMS[1]);
   drawPlay();secretLeave();
-  return {entry,inside,opened,restored:G.L===L&&G.player===p&&!G.sideRoom};
+  return {entry,inside,opened,art,restored:G.L===L&&G.player===p&&!G.sideRoom};
  })()`);
- if(!rooms.entry||!rooms.inside||!rooms.opened||!rooms.restored)throw Error('Hidden room checks failed: '+JSON.stringify(rooms));
+ if(!rooms.entry||!rooms.inside||!rooms.opened||!rooms.art||!rooms.restored)throw Error('Hidden room checks failed: '+JSON.stringify(rooms));
  const journal=await evaluate(`(()=>{
   startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
   const held=Input.held.up,prev=Input.prev.up;

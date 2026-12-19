@@ -43,7 +43,7 @@ function secretEnter(){
  const L=buildLevel({name:def.name,theme:def.theme,w:def.gate+14,arenaPlats:false,
   spec:[['start',3],...def.spec]});
  for(let r=0;r<15;r++)L.grid[r][def.gate]=1;
- L.canvas=renderGround(L,{theme:def.theme});
+ L.canvas=paintRoomMurals(renderGround(L,def),def);
  const room={def,back,on:def.switches.map(()=>false),ticks:0,deadline:0};G.sideRoom=room;
  G.L=L;G.player=new Player(L.start*TILE,L.startY,p.roster,p.maxHp);
  G.player.setChar(p.pi);G.player.hp=p.hp;G.player.ink=p.ink;
@@ -90,7 +90,7 @@ function secretStep(){
  }
  if(room.on.every(Boolean)&&L.grid[0][room.def.gate]===1){
   for(let r=0;r<15;r++)L.grid[r][room.def.gate]=0;
-  L.canvas=renderGround(L,{theme:room.def.theme});SFX.bell&&SFX.bell();
+  L.canvas=paintRoomMurals(renderGround(L,room.def),room.def);SFX.bell&&SFX.bell();
  }
  const tx=clamp(p.cx-W/2+p.facing*90,0,Math.max(0,L.w*TILE-W));G.cam.x+=(tx-G.cam.x)*.1;
 }
