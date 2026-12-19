@@ -180,12 +180,14 @@ async function main(){
    p.x=(cache[0]+.5)*TILE-p.w/2;p.y=cache[1]*TILE-p.h-2;p.vx=p.vy=0;routeStep();
    const secret=!!(G.save.routeSecrets&&G.save.routeSecrets[i]);
    p.x=(G.L.arenaX-2)*TILE;routeStep();
+   const rivals=G.enemies.filter(e=>!e.dead&&!e.ko),gateHeld=!rivals.length||!c.done;
+   if(rivals.length){for(const e of rivals)e.dead=true;p.x=(G.L.arenaX-2)*TILE;p.vx=0;routeStep();}
    const complete=c.done&&!!G.save.routeRecords[routeRecordKey(i)];
-   routeLeave();results.push({recovered,secret,complete,hub:G.state==='hub'&&!G.course});
+   routeLeave();results.push({recovered,secret,complete,gateHeld,hub:G.state==='hub'&&!G.course});
   }
   return results;
  })()`);
- if(!Array.isArray(courses)||courses.length!==7||courses.some(c=>!c.recovered||!c.secret||!c.complete||!c.hub))
+ if(!Array.isArray(courses)||courses.length!==ROUTE_COURSES.length||courses.some(c=>!c.recovered||!c.secret||!c.complete||!c.gateHeld||!c.hub))
   throw Error('Course checks failed: '+JSON.stringify(courses));
  const daily=await evaluate(`(()=>{
   const a=makeDailyFold('2026-12-19'),b=makeDailyFold('2026-12-19'),c=makeDailyFold('2026-12-20');
