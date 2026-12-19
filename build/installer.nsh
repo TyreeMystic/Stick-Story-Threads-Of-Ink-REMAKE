@@ -1,0 +1,57 @@
+!include nsDialogs.nsh
+!include LogicLib.nsh
+
+Var StickStoryVersionDialog
+Var StickStoryCurrentRadio
+Var StickStoryPreviousRadio
+Var StickStoryVersionChoice
+
+!macro customInit
+  StrCpy $StickStoryVersionChoice "current"
+!macroend
+
+!macro customWelcomePage
+  !insertmacro MUI_PAGE_WELCOME
+  Page custom StickStoryVersionPageCreate StickStoryVersionPageLeave
+!macroend
+
+Function StickStoryVersionPageCreate
+  nsDialogs::Create 1018
+  Pop $StickStoryVersionDialog
+  ${If} $StickStoryVersionDialog == error
+    Abort
+  ${EndIf}
+
+  ${NSD_CreateLabel} 0 0 100% 28u "Choose which game version to start with. You can change this later in Settings."
+  Pop $0
+
+  ${NSD_CreateRadioButton} 0 38u 100% 18u "Current version (recommended)"
+  Pop $StickStoryCurrentRadio
+  ${NSD_Check} $StickStoryCurrentRadio
+
+  ${NSD_CreateRadioButton} 0 64u 100% 30u "Previous available version (rollback)"
+  Pop $StickStoryPreviousRadio
+
+  nsDialogs::Show
+FunctionEnd
+
+Function StickStoryVersionPageLeave
+  ${NSD_GetState} $StickStoryPreviousRadio $0
+  ${If} $0 == ${BST_CHECKED}
+    StrCpy $StickStoryVersionChoice "previous"
+  ${Else}
+    StrCpy $StickStoryVersionChoice "current"
+  ${EndIf}
+FunctionEnd
+
+!macro customInstall
+  ${ifNot} ${isUpdated}
+    ${If} $StickStoryVersionChoice == "previous"
+      FileOpen $0 "$INSTDIR\\setup-rollback-request.txt" w
+      FileWrite $0 "previous"
+      FileClose $0
+    ${Else}
+      Delete "$INSTDIR\\setup-rollback-request.txt"
+    ${EndIf}
+  ${endIf}
+!macroend
