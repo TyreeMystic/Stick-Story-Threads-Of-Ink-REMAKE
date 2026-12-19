@@ -104,6 +104,18 @@ async function main(){
  })()`);
  if(story.pendants!==1||!story.reset||!story.container||!story.reveal||!story.retry||!story.carried||!story.exitReset||!story.exit||story.safe)
   throw Error('Story checks failed: '+JSON.stringify(story));
+ const guidance=await evaluate(`(()=>{
+  startChapter(CONT_I);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
+  CT.act=2;CT.gate.open=true;CT.lock2=false;CT.lockP=0;
+  const p=G.player;p.x=107*TILE+20-p.w/2;p.y=ctBase(107)-p.h;
+  const old=Input.held.up;try{
+   Input.held.up=false;CHX[CONT_I].pre();const waiting=CT.lockP===0;
+   Input.held.up=true;CHX[CONT_I].pre();
+   return {waiting,progress:CT.lockP>0,goal:chapterGoal(CONT_I,CT,CR,107)[0]==='Open the locked passage',
+    carry:chapterGoal(CARRY_I,CT,{mode:'down'},10)[0]==='Return to Pink'};
+  }finally{Input.held.up=old;}
+ })()`);
+ if(!guidance.waiting||!guidance.progress||!guidance.goal||!guidance.carry)throw Error('Chapter guidance checks failed: '+JSON.stringify(guidance));
  const field=await evaluate(`(()=>{
   startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
   const f=fieldState(),p=G.player;if(!f||f.spots.length!==5)return {error:'No field route'};

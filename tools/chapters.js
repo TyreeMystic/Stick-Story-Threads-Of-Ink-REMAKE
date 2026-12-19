@@ -194,7 +194,9 @@ CHX[CONT_I]={
     if(!CT.ladder&&p.ch==='brown'&&p.y+p.h<=9*TILE+6&&Math.abs(p.cx-(117*TILE))<70&&pressed('up')){CT.ladder=true;for(const [c,r] of [[114,12],[115,10]])G.L.grid[r][c]=2;G.L.canvas=renderGround(G.L,CHAPTERS[CONT_I]);shake(4);SFX.heavy&&SFX.heavy();say2Now('brown','Ladder\'s down. Up you come.',100);return;}
     // locks: only Guy can pick them (hold up)
     const lk=(!CT.lock2&&ctNear(107)&&CT.act===2)?'door':(CT.act===3&&!CT.lockDone&&ctNear(160))?'dryer':null;
-    if(lk){if(!guy){if(pressed('up'))say2Now('brown',"Locked. Guy — you're up.",90);return;}CT.picking=true;CT.lockP+=1/70;if(G.t%9===0)SFX.blip&&SFX.blip();
+    if(lk){if(!guy){if(pressed('up'))say2Now('brown',"Locked. Guy — you're up.",90);return;}
+     if(!down('up')){CT.picking=false;CT.lockP=Math.max(0,CT.lockP-0.02);return;}
+     CT.picking=true;CT.lockP+=1/70;if(G.t%9===0)SFX.blip&&SFX.blip();
      if(CT.lockP>=1){CT.lockP=0;CT.picking=false;SFX.bell&&SFX.bell();if(lk==='door'){CT.lock2=true;for(let r=0;r<14;r++)G.L.grid[r][108]=0;say2Now('guy','Click. ...What? I had a misspent youth.',120);}
       else{CT.lockDone=true;CT.ambush=1;}}return;}}}
   if(!down('up')){CT.picking=false;CT.lockP=Math.max(0,CT.lockP-0.02);}},
