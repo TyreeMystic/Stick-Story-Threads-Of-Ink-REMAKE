@@ -209,12 +209,18 @@ async function main(){
    spec:[['start',3],['g',0,30,15],['b',10,10,3,5]]});
   try{
    Input.held.right=true;p.x=10*TILE-p.w-2;p.y=10*TILE-20;p.vx=5;p.vy=4;p.ground=false;
-   moveBody(p);const grabbed=!!p.__ledge;
+   moveBody(p);const grabbed=!!p.__ledge;drawPlay();
    for(let i=0;i<15&&p.__ledge;i++)ledgeAdvance(p);
    return {grabbed,climbed:!p.__ledge&&p.y+p.h<10*TILE&&p.x>=10*TILE};
   }finally{Input.held.right=held;}
  })()`);
  if(!ledges.grabbed||!ledges.climbed)throw Error('Ledge assist checks failed: '+JSON.stringify(ledges));
+ const dialogue=await evaluate(`(()=>{
+  const scenes=Object.entries(SCENE_LINES);
+  return {count:scenes.length,old:scenes.some(([id,lines])=>S[id].some(s=>s[0]==='say'&&Object.hasOwn(lines,s[2]))),
+   revised:S.cr_intro.some(s=>s[2]==='Hello? Pink? Can you hear me?')};
+ })()`);
+ if(dialogue.count!==5||dialogue.old||!dialogue.revised)throw Error('Scene dialogue checks failed: '+JSON.stringify(dialogue));
  const polish=await evaluate(`(()=>{
   const e={vx:3,ground:true,t:5,seed:1};enPose(e);const phase=e._eph;enPose(e);
   return {stable:phase===e._eph,dialogue:S.c1intro.some(s=>s[0]==='say'&&s[2]==='You hear that? Even the streetlights stopped buzzing.')};

@@ -23,7 +23,7 @@ function ledgeFind(b,side){
   if(!ledgeEnabled(b)||b.__ledge||b.__ledgeLock>0||b.ground||vy<=0||!b.hitWall||b.dashT||b.atk||b.power||b.hurtT)return r;
   const side=b.hitWall;if((down('right')?1:0)-(down('left')?1:0)!==side)return r;
   const l=ledgeFind(b,side);if(!l)return r;
-  b.__ledge=l;b.vx=0;b.vy=1;b.wallDir=side;
+  b.__ledge=l;b.vx=0;b.vy=1;b.wallDir=side;b.facing=side;
   ring(l.lip,l.top,'#e6c58c',4,20,10,2);return r;
  };
 }
@@ -52,6 +52,18 @@ function ledgeAdvance(b){
   if(this.__ledgeLock>0)this.__ledgeLock--;
   if(this.__ledge&&ledgeAdvance(this))return;
   return step.apply(this,arguments);
+ };
+}
+const LEDGE_POSE={hip:[-5,-29],neck:[4,-51],head:[8,-63],hF:[20,-61],hB:[14,-57],fF:[10,-4],fB:[-15,-9]};
+{const stick=drawStick;
+ drawStick=function(o){
+  const p=G.player,l=p&&p.__ledge;
+  if(!l||!o||Math.abs(o.x-p.cx)>1||Math.abs(o.y-(p.y+p.h))>1)return stick.apply(this,arguments);
+  const u=l.phase===2?clamp(l.age/5,0,1):0,q=lerpPose(LEDGE_POSE,POSE.idle,u*.55);
+  const release=clamp((u-.5)*2,0,1),base=[p.cx+l.side*q.hF[0],p.y+p.h+q.hF[1]];
+  const hand=[l.lip+l.side*4,l.top-2];
+  hand[0]+=(base[0]-hand[0])*release;hand[1]+=(base[1]-hand[1])*release;
+  return stick.call(this,Object.assign({},o,{pose:q,hand,facing:l.side,rot:0,sq:1}));
  };
 }
 {const items=settingsItems;settingsItems=function(){
