@@ -4,6 +4,7 @@ const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
+const expectedGameVersion=fs.readFileSync(path.join(__dirname,'version.txt'),'utf8').trim();
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const profile=fs.mkdtempSync(path.join(os.tmpdir(),'stick-story-smoke-'));
 const chrome=process.env.CHROME_PATH||'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
@@ -155,7 +156,7 @@ async function main(){
   const ended=!f.active;fieldOpen('pause');draw();G.state='pause';
   return {mask:f.mask,saved,ended,version:GAME_VERSION,safe:SAFE_ERR};
  })()`);
- if(field.mask!==7||!field.saved||!field.ended||field.version!=='1.0.0'||field.safe)
+ if(field.mask!==7||!field.saved||!field.ended||field.version!==expectedGameVersion||field.safe)
   throw Error('Field checks failed: '+JSON.stringify(field));
  const net=await evaluate(`(()=>{
   const handlers={},sent=[];
