@@ -28,7 +28,10 @@ async function main(){
  const boot=await evaluate('({state:G.state,frame:typeof smoothDraw,visibility:document.visibilityState,safe:SAFE_ERR,options:FPS_OPTS})');
  if(boot.frame!=='function'||!boot.options.includes(240))throw Error('Game did not start: '+JSON.stringify(boot));
  // Headless Chrome cannot reliably play the optional intro video.
- await evaluate('INTRO.on=false; startChapter(0); for(let i=0;i<8&&G.state==="cut"&&G.cut;i++)G.cut.end(); G.save.set.fps=240; true');await sleep(1000);
+ await evaluate('INTRO.on=false; startChapter(0); true');await sleep(700);
+ const cut=await evaluate('({state:G.state,safe:SAFE_ERR,cache:typeof actTransform})');
+ if(cut.safe)throw Error('Cutscene failed: '+JSON.stringify(cut));
+ await evaluate('for(let i=0;i<8&&G.state==="cut"&&G.cut;i++)G.cut.end(); G.save.set.fps=240; true');await sleep(1000);
  const before=await evaluate('G.t');await sleep(500);const after=await evaluate('G.t');
  if(after<=before)throw Error('Simulation stopped: '+JSON.stringify(await evaluate('({state:G.state,t:G.t,titleT:G.titleT,menuIntro:G.menuIntro,player:!!G.player,safe:SAFE_ERR,acc,fpsShow,after:(update(),G.t),state2:G.state})'))+' '+errors.join('\n'));
  const checks=await evaluate(`(()=>{let sent=[];const c={dataChannel:{bufferedAmount:40000},open:true,send:m=>sent.push(m)};
@@ -37,8 +40,16 @@ async function main(){
   return {state:G.state,step:SMOOTH_STEP,cap:G.save.set.fps,eventsSent:sent.length,dropped:COOP.droppedState,
    restored:x===G.player.x&&y===G.player.y&&cx===G.cam.x,safe:SAFE_ERR};})()`);
  if(checks.state!=='play'||checks.cap!==240||checks.eventsSent!==1||checks.dropped!==1||!checks.restored||checks.safe)throw Error('Checks failed: '+JSON.stringify(checks));
+ await send('Input.dispatchKeyEvent',{type:'keyDown',key:'d',code:'KeyD'});await sleep(450);
+ await send('Input.dispatchKeyEvent',{type:'keyUp',key:'d',code:'KeyD'});
+ const motion=await evaluate('({tick:G.player.__motion&&G.player.__motion.tick,run:G.player.__motion&&G.player.__motion.run,enabled:G.save.set.expressiveMotion!==false,safe:SAFE_ERR})');
+ if(!motion.tick||!motion.enabled||motion.safe)throw Error('Motion check failed: '+JSON.stringify(motion));
+ const body=await evaluate(`(()=>{const p=POSE.idle,q=motionBodyPose({atk:{t:5,m:{dur:20}}},p,0.5);
+  const rope=new Rope(4,7);rope.update(0,0,0);const y=rope.p[1].y;rope.update(2,0,0);
+  return {changed:q.neck[0]!==p.neck[0],handsFixed:q.hF[0]===p.hF[0],clothSteppedOnce:y===rope.p[1].y,root:rope.p[0].x};})()`);
+ if(!body.changed||!body.handsFixed||!body.clothSteppedOnce||body.root!==2)throw Error('Pose check failed: '+JSON.stringify(body));
  if(errors.length)throw Error(errors.slice(0,5).join('\n'));
- console.log(JSON.stringify({boot,checks,ticks:after-before,exceptions:errors.length}));
+ console.log(JSON.stringify({boot,cut,checks,motion,body,ticks:after-before,exceptions:errors.length}));
 }
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{
  if(ws)ws.close();proc.kill();await sleep(1000);

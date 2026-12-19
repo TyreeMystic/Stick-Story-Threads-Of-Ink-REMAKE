@@ -1,6 +1,6 @@
 // Frame pacing and visual interpolation. Simulation remains fixed at 60 Hz.
 const SMOOTH_STEP=1000/60;
-let smoothPrev=null, smoothDeadline=0, smoothCap=0;
+let smoothPrev=null, smoothDeadline=0, smoothCap=0, smoothRenderAlpha=0, smoothSimTick=0;
 function smoothVisible(e,cam){
  if(!e||!cam||!Number.isFinite(e.x)||!Number.isFinite(cam.x)||e.giant)return true;
  const z=Number.isFinite(cam.z)&&cam.z>0?cam.z:1;
@@ -48,7 +48,7 @@ function smoothDraw(alpha){
 frame=function(now){
  const elapsed=Math.max(0,Math.min(100,now-last));last=now;acc+=elapsed;
  let n=0;
- while(acc>=SMOOTH_STEP&&n<4){smoothPrev=smoothCapture();pollInput();update();acc-=SMOOTH_STEP;n++;}
+ while(acc>=SMOOTH_STEP&&n<4){smoothPrev=smoothCapture();smoothSimTick++;pollInput();update();acc-=SMOOTH_STEP;n++;}
  // Drop excess debt after a stall rather than freezing input on subsequent frames.
  if(acc>=SMOOTH_STEP)acc%=SMOOTH_STEP;
  const cap=G.save.set.fps||0;
@@ -57,7 +57,7 @@ frame=function(now){
   if(cap){const interval=1000/cap;if(!smoothDeadline||now-smoothDeadline>interval*2)smoothDeadline=now;
    do{smoothDeadline+=interval;}while(smoothDeadline<=now);}
   const began=performance.now();
-  smoothDraw(Math.max(0,Math.min(1,acc/SMOOTH_STEP)));fpsN++;
+  smoothRenderAlpha=Math.max(0,Math.min(1,acc/SMOOTH_STEP));smoothDraw(smoothRenderAlpha);fpsN++;
   smoothCost+=performance.now()-began;smoothSamples++;smoothQuality(now,cap);
   if(G.save.set.showfps)drawFps();
  }
