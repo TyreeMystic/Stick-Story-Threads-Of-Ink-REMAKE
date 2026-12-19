@@ -8,7 +8,7 @@ const QUICK_PROFILES=[
 function quickApply(p){
  const s=G.save.set;
  G.__quickBackup={fps:s.fps,gfx:Object.assign({},GFX()),worldMotion:s.worldMotion,adaptiveRes:s.adaptiveRes,hires:s.hires};
- Object.assign(GFX(),p.gfx);s.fps=p.fps;s.worldMotion=p.motion;s.adaptiveRes=true;s.hires=p.gfx.res>1;
+ Object.assign(GFX(),p.gfx);s.fps=p.fps;s.worldMotion=p.motion;s.adaptiveRes=false;s.hires=p.gfx.res>1;
  if(typeof applyRes==='function')applyRes();saveGame();
 }
 function quickUndo(){

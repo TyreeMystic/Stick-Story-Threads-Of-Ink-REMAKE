@@ -56,18 +56,8 @@ function pixelKind(th){
  if([THEMES.grave,THEMES.ruin,THEMES.desert,THEMES.gold,THEMES.storm].includes(th))return 'wild';
  return 'paper';
 }
-for(const th of Object.values(THEMES)){
- if(!th||typeof th.bg!=='function'||th.__pixelScene)continue;
- const bg=th.bg;th.__pixelScene=true;
- th.bg=function(cx,t){
-  const r=bg.apply(this,arguments);
-  if(!G.L||!(G.state==='play'||G.state==='pause')||G.save.set.worldMotion===false)return r;
-  const sprite=pixelScene(pixelKind(th)),w=1280,offset=((-(cx||0)*.18%w)+w)%w;
-  ctx.save();ctx.imageSmoothingEnabled=false;ctx.globalAlpha=.33;
-  for(let x=offset-w;x<W;x+=w)ctx.drawImage(sprite,Math.round(x),160,w,320);
-  ctx.restore();return r;
- };
-}
+// Keep the authored background layers separate and fully opaque. The small
+// decorative sprites remain available for foreground details.
 // Replace the tall foreground silhouettes with a low, cached pixel border.
 // It stays below the usual ground line so it cannot hide a landing.
 const PIXEL_EDGES=new Map();

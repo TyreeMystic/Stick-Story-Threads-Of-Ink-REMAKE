@@ -91,7 +91,7 @@ function liteLighting(){
 {const poll=pollInput;
  pollInput=function(){
   const r=poll.apply(this,arguments),s=G.save.set;
-  if(LIGHT_BUDGET.lite&&s.adaptiveLighting!==false&&GFX().light!=='off'&&s.adaptiveRes!==false&&RS>1&&G.state==='play'){
+  if(LIGHT_BUDGET.lite&&s.adaptiveLighting!==false&&GFX().light!=='off'&&s.adaptiveRes===true&&RS>1&&G.state==='play'){
    smoothResolution(1);smoothScaled=true;smoothFastSince=0;
   }
   return r;
@@ -99,7 +99,7 @@ function liteLighting(){
 }
 {const quality=smoothQuality;
  smoothQuality=function(now,cap){
-  if(LIGHT_BUDGET.lite&&G.save.set.adaptiveLighting!==false&&GFX().light!=='off'&&RS===1&&G.save.set.adaptiveRes!==false&&G.state==='play'){
+  if(LIGHT_BUDGET.lite&&G.save.set.adaptiveLighting!==false&&GFX().light!=='off'&&RS===1&&G.save.set.adaptiveRes===true&&G.state==='play'){
    smoothCost=0;smoothSamples=0;smoothFastSince=0;smoothCheck=now;return;
   }
   return quality.apply(this,arguments);

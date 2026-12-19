@@ -13,7 +13,7 @@ function smoothResolution(scale){
  RS=scale;cv.width=Math.round(W*RS);cv.height=Math.round(H*RS);_mst(RS,0,0,RS,0,0);
 }
 function smoothQuality(now,cap){
- const enabled=G.save.set.adaptiveRes!==false&&G.save.set.hires!==false;
+ const enabled=G.save.set.adaptiveRes===true&&G.save.set.hires!==false;
  const high=Math.min(2,Math.max(1.5,window.devicePixelRatio||1));
  if(!enabled||G.state!=='play'){
   if(smoothScaled){smoothResolution(G.save.set.hires===false?1:high);smoothScaled=false;}
@@ -67,9 +67,9 @@ frame=function(now){
 // Do not replay background-tab time when returning to the game.
 document.addEventListener('visibilitychange',()=>{last=performance.now();acc=0;smoothPrev=null;smoothDeadline=0;fpsN=0;fpsT=last;});
 {const items=settingsItems;settingsItems=function(){const out=items(),s=G.save.set;
- const toggle=()=>{s.adaptiveRes=s.adaptiveRes===false;saveGame();};
- out.splice(Math.max(0,out.length-1),0,{name:'Adaptive resolution',label:'Adaptive resolution: '+(s.adaptiveRes===false?'Off':'On'),
-  value:s.adaptiveRes===false?'Off':'On',group:'DISPLAY',adj:toggle,act:toggle});return out;};}
+ const toggle=()=>{s.adaptiveRes=s.adaptiveRes!==true;saveGame();};
+ out.splice(Math.max(0,out.length-1),0,{name:'Adaptive resolution',label:'Adaptive resolution: '+(s.adaptiveRes===true?'On':'Off'),
+  value:s.adaptiveRes===true?'On':'Off',group:'DISPLAY',adj:toggle,act:toggle});return out;};}
 
 // Unreliable world snapshots and player states are superseded by the next update.
 // Keep reliable events intact, and avoid queuing obsolete state on congested links.

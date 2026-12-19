@@ -370,6 +370,20 @@ async function main(){
   }finally{if(G.course)routeLeave();G.hub=hub;G.state=state;G.save.routeRecords=records;G.save.routeGhosts=old;saveGame();}
  })()`);
  if(!ghosts.saved||!ghosts.replay)throw Error('Course ghost failed: '+JSON.stringify(ghosts));
+ if(process.env.STICK_QA_DIR){
+  const dir=path.resolve(process.env.STICK_QA_DIR);fs.mkdirSync(dir,{recursive:true});
+  const shots=[
+   ['settings', "G.from='title';G.state='settings';setOpenTab(2);SETUI.sel=setFirst(setRows());draw();true"],
+   ['house', "enterHub(1,false);G.fade=null;G.flash=0;G.hub.fade=0;G.hub.menu=true;G.menuSel=hubMenuItems().length-1;draw();true"],
+   ['pause', "startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();G.state='pause';G.menuSel=0;draw();true"],
+   ['world', "G.state='play';G.banner=null;G.flash=0;G.fade=null;draw();true"]
+  ];
+  for(const [name,expr] of shots){
+   await evaluate(expr);await sleep(120);
+   const shot=await send('Page.captureScreenshot',{format:'png'});
+   fs.writeFileSync(path.join(dir,name+'.png'),Buffer.from(shot.data,'base64'));
+  }
+ }
  const localCoop=await localCoopCheck(port);
  if(errors.length)throw Error(errors.slice(0,5).join('\n'));
  console.log(JSON.stringify({boot,cut,checks,motion,body,story,field,net,courses,polish,lifts,rooms,menus,localCoop,ticks:after-before,exceptions:errors.length}));
