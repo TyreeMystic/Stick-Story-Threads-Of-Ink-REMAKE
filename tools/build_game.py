@@ -10,7 +10,18 @@ _sp = importlib.util.spec_from_file_location("src_edits", root / "tools" / "src_
 for a, b in _m.EDITS:
     assert src.count(a) == 1, "source edit must match once: " + a[:60]
     src = src.replace(a, b)
-PATCHES = ["speed.js","behind.js","remaster.js", "fixes.js", "lighting2.js", "chapters.js", "pathlight.js", "safety.js", "settings_ui.js", "updates_patch.js","cinema.js","logofonts.js","logo.js","menus.js","animation.js","movement.js","acting.js","fights.js","enemyanim.js","gun.js","classic.js","intro.js","camera.js","appupdate.js","clouds.js","wind.js","windv2.js","gameplay2.js","training.js","wardrobe.js","weapon.js","wardrobe2.js","gadgets.js","town.js","town_detail.js","music2.js","lobbymusic.js","housemusic.js","castlife.js","patchnotes.js","pc.js","charms.js","bossrush.js","ngplus.js","bossmusic.js","trophies.js","achievements.js","menuscenes.js","wardrobe3.js","inkstyle.js","fallkills.js","ending2.js","fireglow.js","fix362.js","coop.js","inksync.js","misc386.js","savebak.js","coopx.js","coopspecial.js","miniplayer.js"]
+# Avoid expensive lighting and character drawing for enemies well outside the view.
+_draw_enemies = "for(const e of G.enemies)e.draw();"
+assert src.count(_draw_enemies) == 1
+src = src.replace(_draw_enemies, "for(const e of G.enemies)if(smoothVisible(e,cam))e.draw();")
+# Slightly more forgiving platform jumps at the edge and just before landing.
+for _old, _new in [
+    ("if(pressed('jump'))this.buffer=7;", "if(pressed('jump'))this.buffer=9;"),
+    ("this.jumps=1;this.airDash=1;this.coyote=6;", "this.jumps=1;this.airDash=1;this.coyote=8;"),
+]:
+    assert src.count(_old) == 1, "movement edit must match once: " + _old
+    src = src.replace(_old, _new)
+PATCHES = ["speed.js","behind.js","remaster.js", "fixes.js", "lighting2.js", "chapters.js", "pathlight.js", "safety.js", "settings_ui.js", "updates_patch.js","cinema.js","logofonts.js","logo.js","menus.js","animation.js","movement.js","acting.js","fights.js","enemyanim.js","gun.js","classic.js","intro.js","camera.js","appupdate.js","clouds.js","wind.js","windv2.js","gameplay2.js","training.js","wardrobe.js","weapon.js","wardrobe2.js","gadgets.js","town.js","town_detail.js","music2.js","lobbymusic.js","housemusic.js","castlife.js","patchnotes.js","pc.js","charms.js","bossrush.js","ngplus.js","bossmusic.js","trophies.js","achievements.js","menuscenes.js","wardrobe3.js","inkstyle.js","fallkills.js","ending2.js","fireglow.js","fix362.js","coop.js","inksync.js","misc386.js","savebak.js","coopx.js","coopspecial.js","miniplayer.js","performance.js"]
 import subprocess as _sp, sys as _sys
 _sp.run([_sys.executable,str(root/"tools"/"gen_patchnotes.py")])
 PATCHES = [f for f in PATCHES if (root / "tools" / f).exists()]
