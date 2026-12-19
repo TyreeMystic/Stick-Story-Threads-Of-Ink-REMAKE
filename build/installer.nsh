@@ -1,20 +1,22 @@
 !include nsDialogs.nsh
 !include LogicLib.nsh
 
+!ifndef BUILD_UNINSTALLER
 Var StickStoryVersionDialog
 Var StickStoryCurrentRadio
 Var StickStoryPreviousRadio
 Var StickStoryVersionChoice
+!endif
 
 !macro customInit
   StrCpy $StickStoryVersionChoice "current"
 !macroend
 
-!macro customWelcomePage
-  !insertmacro MUI_PAGE_WELCOME
+!macro customPageAfterChangeDir
   Page custom StickStoryVersionPageCreate StickStoryVersionPageLeave
 !macroend
 
+!ifndef BUILD_UNINSTALLER
 Function StickStoryVersionPageCreate
   nsDialogs::Create 1018
   Pop $StickStoryVersionDialog
@@ -43,6 +45,7 @@ Function StickStoryVersionPageLeave
     StrCpy $StickStoryVersionChoice "current"
   ${EndIf}
 FunctionEnd
+!endif
 
 !macro customInstall
   ${ifNot} ${isUpdated}
