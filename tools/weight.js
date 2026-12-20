@@ -16,10 +16,10 @@ const WEIGHT={
  tuck:weightPose(-4,-31,9,-46,19,-55,23,-28,-9,-30,12,-28,-13,-21),
  leap:weightPose(0,-35,6,-57,12,-69,24,-74,-16,-45,-12,-6,18,-22),
  spread:weightPose(-2,-32,6,-52,14,-63,31,-48,-19,-54,17,-14,-24,-20),
- contact:weightPose(-1,-27,12,-45,22,-54,-12,-34,33,-32,18,0,-28,-13),
- pass:weightPose(0,-21,16,-38,27,-44,-5,-22,29,-15,1,0,-19,-22),
- push:weightPose(1,-28,16,-44,26,-52,35,-28,-10,-38,-16,0,14,-21),
- fly:weightPose(2,-32,14,-51,25,-59,38,-42,-11,-45,-27,-13,20,-18),
+ contact:weightPose(-1,-28,11,-47,20,-57,-14,-39,34,-38,22,0,-27,-11),
+ pass:weightPose(0,-25,13,-43,23,-52,-8,-27,30,-22,6,0,-20,-18),
+ push:weightPose(1,-28,15,-46,25,-55,32,-30,-11,-36,-18,0,12,-16),
+ fly:weightPose(2,-31,15,-50,25,-59,39,-43,-12,-46,-29,-9,21,-12),
  spring:weightPose(0,-33,13,-53,19,-65,37,-59,-11,-40,15,-19,-11,-2),
  hang:weightPose(-5,-28,11,-41,23,-46,29,-25,-12,-53,16,-21,-23,-17),
  drop:weightPose(0,-31,3,-51,13,-61,25,-40,-22,-55,11,0,-17,-12),
@@ -33,9 +33,9 @@ function weightKeys(t,keys){
  return keys[keys.length-1][1];
 }
 function weightStride(distance){
- const w=WEIGHT,step=distance/64;
+ const w=WEIGHT,step=distance/72;
  function swap(q){return {...q,hF:q.hB,hB:q.hF,fF:q.fB,fB:q.fF};}
- const pose=weightKeys(step%1,[[0,w.contact],[.29,w.pass],[.59,w.push],[.79,w.fly],[1,swap(w.contact)]]);
+ const pose=weightKeys(step%1,[[0,w.contact],[.222222,w.pass],[.555556,w.push],[.78,w.fly],[1,swap(w.contact)]]);
  return Math.floor(step)%2?swap(pose):pose;
 }
 function weightFrame(p,base){
@@ -67,11 +67,15 @@ function weightFrame(p,base){
   return weightKeys(p.vy,[[-17,w.spring],[-9,w.spring],[-2,w.hang],[2,w.hang],[11,w.drop]]);
  }
  const style=MOTION_GAITS[p.ch]||[1,1];
- const idle=lerpPose(w.rest,w.rest,0),breath=Math.sin(t*.076);
- idle.neck[1]+=breath;idle.head[1]+=breath*1.3;
- idle.head[0]+=Math.sin(t*.037)*1.6;
- idle.hF[0]+=Math.sin(t*.06)*1.4;idle.hB[0]-=Math.sin(t*.06)*1.4;
- let q=lerpPose(idle,weightStride(m.distance),clamp(Math.abs(p.vx)/5,0,1)*.96);
+ const phase=t*.042, shift=Math.sin(phase*.5);
+ const idle=lerpPose(w.rest,weightPose(-1,-32,2,-55,6,-68,12,-30,-11,-30,14,0,-13,0),.5-.5*Math.cos(phase));
+ idle.hip[0]+=2*shift;
+ idle.neck[0]+=1.5*shift;
+ idle.head[0]+=1.6*Math.sin(phase*.5-.24);
+ idle.head[1]+=.65*Math.sin(phase);
+ idle.hF[0]+=2*Math.sin(phase-.55);
+ idle.hB[0]-=1.5*Math.sin(phase-.55);
+ let q=lerpPose(idle,weightStride(m.distance),clamp(Math.abs(p.vx)/3,0,1));
  if(Math.abs(p.vx)>1){q.neck[0]+=(style[0]-1)*12;q.head[0]+=(style[0]-1)*16;q.hip[1]+=(1-style[1])*6;}
  const age=t-m.touch,stop=t-m.stop;
  if(age<14){
