@@ -12,6 +12,19 @@ const FEED = 'https://github.com/TyreeMystic/Stick-Story-Threads-Of-Ink-REMAKE/r
 const BUNDLED = path.join(__dirname, '..', 'game', 'index.html');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// Chromium reads display switches before ready. A missing preference keeps its default.
+const noSyncFile = path.join(app.getPath('userData'), 'vsync-off');
+const syncAtLaunch = !fs.existsSync(noSyncFile);
+if (!syncAtLaunch) {
+  app.commandLine.appendSwitch('disable-frame-rate-limit');
+  app.commandLine.appendSwitch('disable-gpu-vsync');
+}
+ipcMain.handle('display:sync', (event, enabled) => {
+  if (!win || event.sender !== win.webContents) throw new Error('Unexpected window');
+  if (enabled === true) fs.rmSync(noSyncFile, { force: true });
+  else if (enabled === false) fs.writeFileSync(noSyncFile, '1');
+  return { active: syncAtLaunch, next: !fs.existsSync(noSyncFile) };
+});
 // one fixed address for the game, so saves (localStorage) stay put after updates
 protocol.registerSchemesAsPrivileged([{ scheme: 'stick', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 

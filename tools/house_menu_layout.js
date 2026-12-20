@@ -58,43 +58,11 @@ menuUpdate=function(items){
   const mode=h.menu;h.menu=null;
   try{render.apply(this,arguments);}finally{h.menu=mode;}
   const items=hubMenuItems(),selected=clamp(G.menuSel|0,0,Math.max(0,items.length-1));
-  const big=items.findIndex(i=>i.big),other=items.map((_,i)=>i).filter(i=>i!==big);
-  const limit=8,pos=other.indexOf(selected),first=Math.max(0,Math.min(other.length-limit,pos-Math.floor(limit/2)));
   ctx.save();ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
-  ctx.fillStyle='rgba(12,10,20,.98)';ctx.fillRect(0,0,W,H);
-  text(mode==='door'?'HEAD OUT?':'HOUSE',W/2,88,40,'#fff','center',FONT,'900');
-  ctx.fillStyle='#292232';ctx.fillRect(85,150,610,450);
-  ctx.strokeStyle=big===selected?'#f7d21a':'#796b81';ctx.lineWidth=big===selected?4:2;ctx.strokeRect(85,150,610,450);
-  if(big>=0){
-   const ci=hubNextIdx(),ch=CHAPTERS[ci];
-   if(ch){
-    const th=THEMES[ch.theme]||THEMES.night;
-    ctx.save();ctx.beginPath();ctx.rect(89,154,602,270);ctx.clip();
-    ctx.translate(89,154);ctx.scale(602/W,270/H);
-    try{th.bg(G.t*2,G.t);}catch(e){}ctx.restore();
-    text('NEXT CHAPTER',110,452,16,'#f3d49b','left',FONT,'900');
-    const name=ch.name;ctx.save();ctx.font='900 26px '+FONT;
-    text(name,110,486,26,'#fff','left',FONT,'900');ctx.restore();
-    text('▶  Play',110,552,22,big===selected?'#f7d21a':'#d5c8da','left',FONT,'900');
-   }
-  }else{
-   text('House journal and settings',110,220,26,'#f3d49b','left',FONT,'900');
-   text('Choose an option from the list.',110,260,20,'#d5c8da','left');
-  }
-  G.menuRects=items.map(()=>({x:-10000,y:-10000,w:0,h:0}));
-  if(big>=0)G.menuRects[big]={x:85,y:150,w:610,h:450};
-  for(let k=0;k<Math.min(limit,other.length);k++){
-   const i=other[first+k],y=155+k*55,on=i===selected,x=750,w=445;
-   ctx.fillStyle=on?'#44374d':'#292232';ctx.fillRect(x,y,w,50);
-   if(on){ctx.fillStyle='#f7d21a';ctx.fillRect(x,y,4,50);}
-   let label=items[i].label,sz=21;ctx.font='700 '+sz+'px '+FONT;
-   while(ctx.measureText(label).width>w-36&&sz>15){sz--;ctx.font='700 '+sz+'px '+FONT;}
-   text(label,x+18,y+25,sz,on?'#fff':'#d5c8da','left',FONT,'700');
-   G.menuRects[i]={x,y,w,h:50};
-  }
-  if(first>0)text('▲',W-60,165,16,'#f7d21a','center');
-  if(first+limit<other.length)text('▼',W-60,588,16,'#f7d21a','center');
-  text('↑ ↓ choose   ·   '+keyName('confirm')+' select   ·   '+keyName('back')+' back',W/2,660,17,'#d5c8da','center');
-  MENU_HIT={state:'hub',count:items.length};ctx.restore();
+  ctx.fillStyle='rgba(8,11,21,.53)';ctx.fillRect(0,0,W,H);inkPanel(505);
+  const chapter=CHAPTERS[hubNextIdx()];
+  inkLabel(mode==='door'?'HEAD OUT':'HOUSE',88,102,17,INK_UI.gold,'left',800);
+  inkLabel(chapter?chapter.name:'The House',85,153,39,INK_UI.paper,'left',800,410);
+  inkList(items,82,234,377,54,8);ctx.restore();
  };
 }

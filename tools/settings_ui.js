@@ -26,7 +26,7 @@ function setOpenTab(i){SETUI.tab=(i+SET_TABS.length)%SET_TABS.length;SETUI.sel=-
 function setBack(){G.state=G.from||'title';G.menuSel=0;SFX.blip&&SFX.blip();}
 function updSettings2(){SETUI.t++;const rows=setRows();
  if(pressed('cycle'))return setOpenTab(SETUI.tab+1);if(pressed('heal'))return setOpenTab(SETUI.tab-1);
- if(SETUI.sel===-1){if(pressed('left'))return setOpenTab(SETUI.tab-1);if(pressed('right'))return setOpenTab(SETUI.tab+1);if(pressed('down')||pressed('confirm')){SETUI.sel=setFirst(rows);SFX.blip&&SFX.blip();}}
+ if(SETUI.sel===-1){if(pressed('up'))return setOpenTab(SETUI.tab-1);if(pressed('down'))return setOpenTab(SETUI.tab+1);if(pressed('right')||pressed('confirm')){SETUI.sel=setFirst(rows);SFX.blip&&SFX.blip();}}
  else{const r=rows[SETUI.sel];if(!r||r.head)SETUI.sel=setFirst(rows);
   if(pressed('up')){SETUI.sel=setMove(rows,SETUI.sel,-1);SFX.blip&&SFX.blip();}
   else if(pressed('down')){SETUI.sel=setMove(rows,SETUI.sel,1);SFX.blip&&SFX.blip();}
@@ -36,46 +36,83 @@ function updSettings2(){SETUI.t++;const rows=setRows();
   for(const t of SETUI.tabRects)if(ck.x>t.x&&ck.x<t.x+t.w&&ck.y>t.y&&ck.y<t.y+t.h)return setOpenTab(t.i);
   if(SETUI.back&&ck.x>SETUI.back.x&&ck.x<SETUI.back.x+SETUI.back.w&&ck.y>SETUI.back.y&&ck.y<SETUI.back.y+SETUI.back.h)return setBack();
   for(const r of SETUI.rects){if(ck.x>r.x&&ck.x<r.x+r.w&&ck.y>r.y&&ck.y<r.y+r.h){SETUI.sel=r.i;const it=rows[r.i];
-    if(it.num&&r.sx!=null&&ck.x>=r.sx-10){const v=Math.round(it.min+clamp((ck.x-r.sx)/r.sw,0,1)*(it.max-it.min));if(it.key){GFX()[it.key]=v;GFX().preset='custom';saveGame();}else{let guard=40;while(guard--){const cur=parseInt(setRows()[r.i].value);if(Math.abs(cur-v)<5)break;it.adj(cur<v?1:-1);}}}
+    if(it.num&&r.sx!=null&&ck.x>=r.sx-10){const v=Math.round(it.min+clamp((ck.x-r.sx)/r.sw,0,1)*(it.max-it.min));if(it.key){GFX()[it.key]=v;GFX().preset='custom';saveGame();}else{let guard=40;while(guard--){const cur=parseInt(setRows()[r.i].value);if(Math.abs(cur-v)<=5)break;it.adj(cur<v?1:-1);}}}
     else if(it.button||!it.adj)it.act&&it.act();else it.adj(ck.x<r.vx?-1:1);SFX.blip&&SFX.blip();}}}
  if(pressed('back')||pressed('pause')){if(SETUI.sel>=0){SETUI.sel=-1;SFX.blip&&SFX.blip();}else setBack();}}
-function drawSettings2(){if(G.from==='pause'&&G.L&&G.player)drawPlay();else drawTitleScene();
- const bg=ctx.createLinearGradient(0,0,W,0);bg.addColorStop(0,'rgba(6,6,14,0.93)');bg.addColorStop(1,'rgba(6,6,14,0.8)');ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
- const X0=80,X1=W-80;brushText('SETTINGS',X0,74,44,'#fff','left','#000');
- // back button
- const bb={x:X1-120,y:40,w:120,h:40};SETUI.back=bb;ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(bb.x,bb.y,bb.w,bb.h);stroke('rgba(255,255,255,0.3)',2);ctx.strokeRect(bb.x,bb.y,bb.w,bb.h);text('✕  Back',bb.x+bb.w/2,bb.y+26,16,'#fff','center',FONT,'900');
- text(keyName('back').replace(/ \/.*/,''),bb.x+bb.w/2,bb.y+bb.h+16,11,'#8a8fa0','center',FONT,'700');
- // tabs
- const ty=104,th=44;let tx=X0;SETUI.tabRects=[];ctx.font=`900 16px ${FONT}`;
- text(keyName('heal').replace(/ \/.*/,'')+' ◀',tx,ty+28,12,'#8a8fa0','left',FONT,'900');tx+=48;
- SET_TABS.forEach((t,i)=>{const lab=t.icon+'  '+t.name.toUpperCase();ctx.font=`900 16px ${FONT}`;const w=ctx.measureText(lab).width+40,on=i===SETUI.tab,foc=on&&SETUI.sel===-1;
-  ctx.fillStyle=on?'#f7d21a':'rgba(255,255,255,0.06)';ctx.beginPath();ctx.moveTo(tx+8,ty);ctx.lineTo(tx+w,ty);ctx.lineTo(tx+w-8,ty+th);ctx.lineTo(tx,ty+th);ctx.closePath();ctx.fill();
-  if(foc){stroke('#fff',3);ctx.stroke();}text(lab,tx+w/2,ty+28,16,on?'#111':'#cfcfd8','center',FONT,'900');SETUI.tabRects.push({x:tx,y:ty,w,h:th,i});tx+=w+10;});
- text('▶ '+keyName('cycle').replace(/ \/.*/,''),tx+4,ty+28,12,'#8a8fa0','left',FONT,'900');
- stroke('rgba(247,210,26,0.6)',2);line(X0,ty+th+10,X1,ty+th+10);
- // options list
- const rows=setRows(),LX=X0,LW=700,RH=40,top=ty+th+26,vis=Math.floor((H-top-60)/RH);
- if(SETUI.sel>=0){if(SETUI.sel<SETUI.scroll+1)SETUI.scroll=Math.max(0,SETUI.sel-1);if(SETUI.sel>SETUI.scroll+vis-2)SETUI.scroll=Math.min(Math.max(0,rows.length-vis),SETUI.sel-vis+2);}else SETUI.scroll=0;
- SETUI.rects=[];for(let k=0;k<vis;k++){const i=SETUI.scroll+k,it=rows[i];if(!it)break;const y=top+k*RH,cy=y+RH/2;
-  if(it.head){text(it.head,LX+4,cy+6,13,'#f7d21a','left',FONT,'900');stroke('rgba(247,210,26,0.25)',1);line(LX+130,cy+1,LX+LW,cy+1);continue;}
-  const sel=i===SETUI.sel;ctx.fillStyle=sel?'rgba(247,210,26,0.14)':(k%2?'rgba(255,255,255,0.02)':'rgba(255,255,255,0.045)');ctx.fillRect(LX,y+2,LW,RH-4);if(sel){ctx.fillStyle='#f7d21a';ctx.fillRect(LX,y+2,4,RH-4);}
-  text(it.name,LX+18,cy+6,17,sel?'#fff':'#d8d8e2','left',FONT,'700');const R={x:LX,y,w:LW,h:RH,i};const cx1=LX+LW-14;
-  if(it.button){text('›',cx1,cy+7,22,sel?'#f7d21a':'#9aa0b4','right',FONT,'900');}
-  else if(it.num){const sw=220,sx=cx1-56-sw,f=(it.v-it.min)/((it.max-it.min)||1);ctx.fillStyle='rgba(255,255,255,0.14)';ctx.fillRect(sx,cy-3,sw,6);ctx.fillStyle=sel?'#f7d21a':'#8a90a8';ctx.fillRect(sx,cy-3,sw*f,6);
-   ctx.fillStyle='#fff';circ(sx+sw*f,cy,sel?8:6,true);text(it.value,cx1,cy+6,16,sel?'#f7d21a':'#c0c4d4','right',FONT,'900');R.sx=sx;R.sw=sw;R.vx=sx+sw*f;}
-  else{ctx.font=`700 16px ${FONT}`;const vw=Math.max(120,ctx.measureText(it.value).width+64),vx=cx1-vw;ctx.fillStyle=sel?'rgba(247,210,26,0.18)':'rgba(255,255,255,0.06)';ctx.fillRect(vx,y+7,vw,RH-14);
-   text(it.value,vx+vw/2,cy+6,16,sel?'#fff':'#c0c4d4','center',FONT,'700');text('◀',vx+12,cy+6,12,sel?'#f7d21a':'#6a6e80','center',FONT,'900');text('▶',vx+vw-12,cy+6,12,sel?'#f7d21a':'#6a6e80','center',FONT,'900');R.vx=vx+vw/2;}
-  SETUI.rects.push(R);}
- if(rows.length>vis){const h=vis*RH,bh=Math.max(30,h*vis/rows.length),by=top+(h-bh)*(SETUI.scroll/Math.max(1,rows.length-vis));ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(LX+LW+8,top,4,h);ctx.fillStyle='rgba(247,210,26,0.7)';ctx.fillRect(LX+LW+8,by,4,bh);}
- // details card
- const DX=LX+LW+40,DW=X1-DX,DY=top,DH=Math.min(vis*RH,360);ctx.fillStyle='rgba(255,255,255,0.05)';ctx.fillRect(DX,DY,DW,DH);stroke('rgba(255,255,255,0.12)',2);ctx.strokeRect(DX,DY,DW,DH);
- const tab=SET_TABS[SETUI.tab];text(tab.icon,DX+DW/2,DY+86,64,'rgba(247,210,26,0.85)','center',FONT,'900');
- const it=rows[SETUI.sel];const title=it&&!it.head?it.name:tab.name;const tip=it&&!it.head?(it.tip||''):({AUDIO:'Music and sound volume.',DISPLAY:'Screen, frame rate and how the game is drawn.',GRAPHICS:'Lighting, shadows, effects and weather. Pick a preset or tweak everything.',GAMEPLAY:'How the game plays and feels.',SYSTEM:'Controls and your save data.'})[tab.id];
- text(title,DX+DW/2,DY+140,20,'#fff','center',FONT,'900');
- ctx.font=`700 15px ${FONT}`;const words=String(tip).split(' ');let l0='',yy=DY+176;for(const w of words){const t2=l0?l0+' '+w:w;if(ctx.measureText(t2).width>DW-40){text(l0,DX+DW/2,yy,15,'#b8bccc','center',FONT,'700');yy+=22;l0=w;}else l0=t2;}if(l0)text(l0,DX+DW/2,yy,15,'#b8bccc','center',FONT,'700');
- if(SETUI.tab===2&&GFX().light==='path'&&PL.tried&&!PL.ok)text("Your graphics card can't do path tracing — using 2D.",DX+DW/2,DY+DH-20,13,'#ff8a5a','center',FONT,'700');
- // footer
- text((SETUI.sel<0?'◀ ▶ tabs   ↓ options':'↑ ↓ choose   ◀ ▶ change   '+keyName('confirm').replace(/ \/.*/,'')+' select')+'   '+keyName('back').replace(/ \/.*/,'')+' back',W/2,H-20,13,'#8a8fa0','center',FONT,'700');}
+function drawSettings2(){
+ const {ink,paper,gold,blue}=INK_UI;
+ ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle=ink;ctx.fillRect(0,0,347,H);
+ for(let i=0;i<96;i++){
+  const y=i*8;ctx.fillRect(345,y,4+Math.sin(i*17)*3,10);
+ }
+ inkPage();
+ const rows=setRows(),tab=SET_TABS[SETUI.tab],sel=SETUI.sel;
+ inkLabel('Settings',56,84,47,paper,'left',800);
+ inkStroke(56,122,100,7,gold);
+ SETUI.tabRects=SET_TABS.map((t,i)=>{
+  const y=206+i*67,active=SETUI.tab===i;
+  if(active&&sel<0)inkStroke(37,y-27,274,54,gold);
+  inkLabel(t.name,60,y,25,active?(sel<0?ink:gold):'#c2c7d3','left',active?800:550);
+  if(active)inkLabel('›',270,y-2,32,sel<0?ink:gold);
+  return {x:37,y:y-31,w:277,h:62,i};
+ });
+ SETUI.back={x:40,y:611,w:240,h:70};
+ inkLabel('←   Back',60,648,21,paper);
+ inkLabel(tab.name,417,85,36,ink,'left',800);
+ inkLabel('Search   /',1187,86,19,blue,'right');
+ const opening=inkCue('tab',SETUI.tab,14);
+ const count=7,rh=60,top=139,x=405,w=800;
+ const maxScroll=Math.max(0,rows.length-count);
+ SETUI.scroll=clamp(SETUI.scroll,0,maxScroll);
+ if(sel<0)SETUI.scroll=0;
+ else if(sel<SETUI.scroll)SETUI.scroll=sel;
+ else if(sel>=SETUI.scroll+count)SETUI.scroll=sel-count+1;
+ SETUI.rects=[];
+ for(let k=0;k<count;k++){
+  const i=k+SETUI.scroll,it=rows[i];if(!it)break;
+  const kf=clamp(opening*1.45-k*.07,0,1),y=top+rh*k+12*(1-kf)**2,cy=y+rh/2,on=i===sel;
+  ctx.globalAlpha=.25+.75*kf;
+  if(it.head){inkLabel(it.head.toUpperCase(),420,cy,16,blue,'left',800);continue;}
+  if(on){ctx.fillStyle='#e2e5e8';ctx.fillRect(x,y+2,w,rh-4);ctx.fillStyle=blue;ctx.fillRect(x,y+2,5,(rh-4)*(.3+.7*inkCue('setting',tab.id+i,8)));}
+  else{ctx.fillStyle='#d9d6cd';ctx.fillRect(420,y+rh-1,w-30,1);}
+  inkLabel(it.name,425,cy,22,ink,'left',on?750:550,413);
+  const r={x,y,w,h:rh,i},right=1184;
+  if(it.button)inkLabel('›',right,cy-2,31,blue,'right');
+  else if(it.num){
+   const f=clamp((it.v-it.min)/((it.max-it.min)||1),0,1);
+   r.sx=859;r.sw=225;r.vx=r.sx+f*r.sw;
+   ctx.fillStyle='#c7c8c6';ctx.fillRect(r.sx,cy-2,r.sw,4);
+   ctx.fillStyle=blue;ctx.fillRect(r.sx,cy-2,r.sw*f,4);
+   ctx.beginPath();ctx.arc(r.vx,cy,on?9:7,0,Math.PI*2);ctx.fill();
+   inkLabel(it.value,right,cy,20,blue,'right',700);
+  }else{
+   inkLabel(it.value,right-26,cy,20,blue,'right',700,255);r.vx=1045;
+   if(on){inkLabel('‹',865,cy-2,27,blue);inkLabel('›',right,cy-2,27,blue,'right');}
+  }
+  SETUI.rects.push(r);
+ }
+ ctx.globalAlpha=1;
+ if(maxScroll){
+  const h=rh*count,len=h*count/rows.length;ctx.fillStyle='#d5d4cc';ctx.fillRect(1221,top,4,h);
+  ctx.fillStyle=blue;ctx.fillRect(1221,top+(h-len)*SETUI.scroll/maxScroll,4,len);
+ }
+ const selected=rows[sel];
+ let tip=selected&&selected.tip||'';
+ if(selected&&selected.key==='light'&&GFX().light==='path'&&PL.tried&&!PL.ok)tip='Path tracing unavailable. Using 2D lighting.';
+ if(tip){
+  ctx.font='500 18px "Segoe UI",Arial,sans-serif';let line='',y=594;
+  for(const word of tip.split(' ')){
+   if(ctx.measureText(line+' '+word).width>765){inkLabel(line,420,y,18,'#465269','left',500);line='';y+=24;}
+   line+=(line?' ':'')+word;
+  }
+  inkLabel(line,420,y,18,'#465269','left',500);
+ }
+ const ok=keyName('confirm').split(' /')[0],back=keyName('back').split(' /')[0];
+ inkLabel(sel<0?'↑ ↓   Category       '+ok+'   Open': '↑ ↓   Option       ← →   Adjust       '+back+'   Categories',420,666,17,'#48536a','left',600);
+}
+
+
 {const _u=update;update=function(){if(G.state==='settings'){updSettings2();G.t++;if(G.shake>0){G.shake*=0.87;if(G.shake<0.4)G.shake=0;}return;}if(G.state==='graphics'){G.state='settings';SETUI.tab=2;}return _u();};}
 {const _d=draw;draw=function(){if(G.state==='settings'){ctx.save();try{drawSettings2();}finally{ctx.restore();}return;}return _d();};}
 // opening Settings from anywhere starts on the first tab

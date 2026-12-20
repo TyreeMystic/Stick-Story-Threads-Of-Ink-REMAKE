@@ -1,0 +1,104 @@
+// Contact poses in local pixels. Only the illustrated skeleton changes.
+function weightPose(x,y,a,b,c,d,e,f,g,h,i,j,k,l){
+ return {hip:[x,y],neck:[a,b],head:[c,d],hF:[e,f],hB:[g,h],fF:[i,j],fB:[k,l]};
+}
+const WEIGHT={
+ rest:weightPose(-3,-30,3,-52,8,-65,14,-28,-9,-29,14,0,-13,0),
+ brace:weightPose(-5,-27,1,-49,6,-62,18,-48,-10,-39,14,0,-15,0),
+ low:weightPose(-8,-11,12,-22,24,-23,29,-2,-12,-32,20,0,-23,0),
+ brake:weightPose(-8,-19,-15,-40,-10,-53,7,-26,-34,-23,20,0,-18,0),
+ pull:weightPose(-9,-24,-16,-46,-13,-59,-32,-53,2,-39,17,0,-21,0),
+ cross:weightPose(8,-23,26,-39,32,-50,55,-41,5,-25,26,0,-18,0),
+ smash:weightPose(9,-23,26,-39,33,-50,58,-38,4,-28,24,0,-15,0),
+ follow:weightPose(9,-20,29,-33,39,-42,46,-10,3,-42,26,0,-17,0),
+ hook:weightPose(4,-30,13,-52,19,-64,28,-77,-12,-39,19,0,-19,0),
+ coil:weightPose(-6,-17,1,-39,9,-50,11,-20,-22,-29,19,0,-19,0),
+ tuck:weightPose(-4,-31,9,-46,19,-55,23,-28,-9,-30,12,-28,-13,-21),
+ leap:weightPose(0,-35,6,-57,12,-69,24,-74,-16,-45,-12,-6,18,-22),
+ spread:weightPose(-2,-32,6,-52,14,-63,31,-48,-19,-54,17,-14,-24,-20),
+ contact:weightPose(-1,-27,12,-45,22,-54,-12,-34,33,-32,18,0,-28,-13),
+ pass:weightPose(0,-21,16,-38,27,-44,-5,-22,29,-15,1,0,-19,-22),
+ push:weightPose(1,-28,16,-44,26,-52,35,-28,-10,-38,-16,0,14,-21),
+ fly:weightPose(2,-32,14,-51,25,-59,38,-42,-11,-45,-27,-13,20,-18),
+ spring:weightPose(0,-33,13,-53,19,-65,37,-59,-11,-40,15,-19,-11,-2),
+ hang:weightPose(-5,-28,11,-41,23,-46,29,-25,-12,-53,16,-21,-23,-17),
+ drop:weightPose(0,-31,3,-51,13,-61,25,-40,-22,-55,11,0,-17,-12),
+ drive:weightPose(-6,-20,15,-26,28,-28,-10,-18,-9,-36,14,-3,-32,-10),
+};
+function weightKeys(t,keys){
+ for(let i=1;i<keys.length;i++){
+  const [end,b]=keys[i],[start,a]=keys[i-1];
+  if(t<=end)return lerpPose(a,b,clamp((t-start)/(end-start),0,1));
+ }
+ return keys[keys.length-1][1];
+}
+function weightStride(distance){
+ const w=WEIGHT,step=distance/64;
+ function swap(q){return {...q,hF:q.hB,hB:q.hF,fF:q.fB,fB:q.fF};}
+ const pose=weightKeys(step%1,[[0,w.contact],[.29,w.pass],[.59,w.push],[.79,w.fly],[1,swap(w.contact)]]);
+ return Math.floor(step)%2?swap(pose):pose;
+}
+function weightFrame(p,base){
+ const w=WEIGHT,m=p.__weight;if(!m||p.dead||p.power||p.healT||p.parryT||p.wallDir)return base;
+ const t=m.time;
+ if(p.hurtT)return lerpPose(base,w.brake,.44*clamp(p.hurtT/12,0,1));
+ if(p.atk){
+  const {id,t:tick,m:move}=p.atk;
+  if(move.air&&move.hit){
+   const air={nair:weightPose(0,-34,5,-54,10,-67,30,-49,-20,-48,31,-28,-21,-12),
+    fair:weightPose(1,-33,18,-47,26,-57,46,-45,-5,-38,14,-21,-26,-14),
+    bair:weightPose(0,-34,11,-53,20,-63,32,-42,2,-30,-33,-34,12,-12),
+    uair:weightPose(0,-34,2,-56,10,-67,0,-82,-17,-40,14,-18,-9,-3),
+    dair:weightPose(-2,-36,12,-52,21,-62,30,-66,-12,-56,3,-2,-18,-25)};
+   if(!air[id])return base;
+   return weightKeys(tick,[[0,w.hang],[move.hit[0]-1,w.tuck],[move.hit[0],air[id]],[move.hit[1],air[id]],[move.dur,w.drop]]);
+  }
+  if(!['jab1','jab2','jab3','fstrong'].includes(id))return base;
+  const hit=move.hit[0],end=move.dur,heavy=!!move.heavy,up=id==='jab2';
+  const wind=up?w.coil:w.pull,impact=up?w.hook:w.cross;
+  return weightKeys(tick,[[0,id==='jab1'?w.brace:id==='jab2'?w.follow:id==='jab3'?w.hook:w.pull],
+   [hit-2,wind],[hit-1,lerpPose(wind,impact,.22)],[hit,impact],[hit+(heavy?4:1),impact],
+   [hit+(heavy?8:4),up?w.brace:w.follow],[end-2,w.brace],[end,POSE.idle]]);
+ }
+ if(p.chargeT)return lerpPose(base,w.pull,.8);
+ if(p.dashT)return lerpPose(w.low,w.drive,clamp((11-p.dashT)/2,0,1));
+ if(!p.ground){
+  if(t-m.second<22)return weightKeys(t-m.second,[[0,w.tuck],[3,w.tuck],[7,w.leap],[12,w.spread],[21,w.drop]]);
+  return weightKeys(p.vy,[[-17,w.spring],[-9,w.spring],[-2,w.hang],[2,w.hang],[11,w.drop]]);
+ }
+ const style=MOTION_GAITS[p.ch]||[1,1];
+ const idle=lerpPose(w.rest,w.rest,0),breath=Math.sin(t*.076);
+ idle.neck[1]+=breath;idle.head[1]+=breath*1.3;
+ idle.head[0]+=Math.sin(t*.037)*1.6;
+ idle.hF[0]+=Math.sin(t*.06)*1.4;idle.hB[0]-=Math.sin(t*.06)*1.4;
+ let q=lerpPose(idle,weightStride(m.distance),clamp(Math.abs(p.vx)/5,0,1)*.96);
+ if(Math.abs(p.vx)>1){q.neck[0]+=(style[0]-1)*12;q.head[0]+=(style[0]-1)*16;q.hip[1]+=(1-style[1])*6;}
+ const age=t-m.touch,stop=t-m.stop;
+ if(age<14){
+  const depth=clamp(m.speed/15,.35,1);
+  const low=lerpPose(w.brace,w.low,depth);
+  return weightKeys(age,[[0,w.brace],[2,low],[4,low],[9,w.brace],[14,q]]);
+ }
+ if(stop<10)return weightKeys(stop,[[0,w.brake],[3,w.brake],[7,w.brace],[10,q]]);
+ return q;
+}
+{
+ const step=Player.prototype.update;
+ Player.prototype.update=function(){
+  const m=this.__weight||(this.__weight={time:0,touch:-99,stop:-99,distance:0});
+  const {ground,vy,vx,x,facing,dashT,jumps}=this,r=step.apply(this,arguments);
+  m.time++;
+  if(this.ground)m.second=-99;else if(!ground&&this.jumps<jumps&&this.vy<0)m.second=m.time;
+  if(this.ground&&!ground&&vy>4){m.touch=m.time;m.speed=vy;}
+  if(this.ground&&ground&&((Math.abs(vx)>3&&this.facing!==facing)||dashT===1||(Math.abs(vx)>3&&Math.abs(this.vx)<3&&!this.atk)))m.stop=m.time;
+  if(this.ground&&!dashT&&!this.atk)m.distance+=Math.min(10,Math.abs(this.x-x));
+  return r;
+ };
+ const render=drawStick;
+ drawStick=function(o){
+  const p=motionActor;
+  if(!p||!o?.pose||G.save.set.expressiveMotion===false||!mvNew()||Math.abs(o.x-p.cx)>1||Math.abs(o.y-p.y-p.h)>1)return render.apply(this,arguments);
+  return render.call(this,{...o,pose:weightFrame(p,o.pose)});
+ };
+}
+
