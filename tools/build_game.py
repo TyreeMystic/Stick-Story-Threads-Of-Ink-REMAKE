@@ -29,6 +29,13 @@ for a, b in _m.EDITS:
 import re
 src, removed = re.subn(r"\bm_[a-z0-9_]+:'[A-Za-z0-9+/=]{40000,}',", "", src)
 assert removed == 11, "Check legacy audio before changing the compact build"
+# Part V scrolls across multiple screens vertically. Keep the original bounds elsewhere.
+for before, after in [
+    ("ctx.translate(Math.round(-cam.x+sx),Math.round(sy));", "ctx.translate(Math.round(-cam.x+sx),Math.round(sy-(G.course?.scroll||0)));"),
+    ("if(this.y>H+80)this.hazardHit(true);", "if(this.y>(G.course?.id==='threadways'?46*TILE:H+80))this.hazardHit(true);")
+]:
+    assert src.count(before)==1
+    src=src.replace(before,after)
 # Avoid expensive lighting and character drawing for enemies well outside the view.
 _draw_enemies = "for(const e of G.enemies)e.draw();"
 assert src.count(_draw_enemies) == 1
@@ -63,7 +70,7 @@ PATCHES.append("remake_campaign_art.js")
 PATCHES.append("clean_menus.js")
 PATCHES.append("combat.js")
 PATCHES.append("current_settings.js")
-PATCHES.extend(["ascents.js","choir_assets.js","hollow.js","hold_line.js","discord.js","solo_story.js","story_routes.js","rehearsal.js"])
+PATCHES.extend(["ascents.js","choir_assets.js","hollow.js","hold_line.js","discord.js","solo_story.js","story_routes.js","rehearsal.js","threadways.js"])
 import subprocess as _sp, sys as _sys
 _sp.run([_sys.executable,str(root/"tools"/"gen_patchnotes.py")])
 PATCHES = [f for f in PATCHES if (root / "tools" / f).exists()]

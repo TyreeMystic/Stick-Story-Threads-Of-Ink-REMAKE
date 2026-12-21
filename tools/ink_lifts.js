@@ -73,7 +73,7 @@ function liftTick(){
 {const step=updPlay;updPlay=function(){const r=step.apply(this,arguments);liftTick();return r;};}
 {const dp=drawPlay;drawPlay=function(){
  const r=dp.apply(this,arguments),c=G.course;
- if(c&&ROUTE_COURSES[c.id].lifts){
+ if(c&&c.id!=='threadways'&&ROUTE_COURSES[c.id].lifts){
   const u=(G.t%48)/48,on=Math.min(u,1-u)<.16;
   ctx.save();ctx.fillStyle=on?'#f3d49b':'#81bfb8';ctx.fillRect(W/2-60,12,120,3);
   ctx.fillStyle='rgba(24,19,30,.85)';ctx.fillRect(W/2-100,18,200,25);

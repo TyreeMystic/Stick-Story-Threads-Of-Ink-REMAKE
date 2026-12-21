@@ -3,7 +3,7 @@ function mobileJab(p){
  return p.ground&&p.atk&&(p.atk.id==='jab1'||p.atk.id==='jab2')&&combatSolo(p);
 }
 function combatSolo(p){
- return !!p&&p===G.player&&G.state==='play'&&!G.course&&!G.sideRoom&&!p.dead&&
+ return !!p&&p===G.player&&G.state==='play'&&(!G.course||G.course.id==='threadways')&&!G.sideRoom&&!p.dead&&
   !COOP.role&&!G.gameOver&&!p.hurtT&&!p.power&&!p.healT;
 }
 {
