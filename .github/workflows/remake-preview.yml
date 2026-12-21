@@ -67,10 +67,10 @@ jobs:
       - name: Publish the remake preview
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: remake-1.2.1-preview
-          name: Stick Story Remake Preview 1.2.1
+          tag_name: remake-1.3.0-preview
+          name: Stick Story Remake Preview 1.3.0
           body: |
-            Preview build featuring Threadways, an optional open-world chapter with three connected regions, taller climbs, pulsing ink lifts, layered routes, checkpoints, rival encounters, and persistent story pages.
+            Part V: Threadways. Travel alone as Yellow, cross the sky galleries and flood tunnels, and discover what Sombra left behind. Includes three keepers, hidden pages and a two-axis map.
 
             **StickStory-Setup.exe** includes a setup-time choice between this preview and the current stable game. **StickStory.exe** is portable.
           prerelease: true

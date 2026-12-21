@@ -43,7 +43,7 @@ AMB.downtown=0;AMBC.downtown='10,10,30';
 
 // ---------- chapter order ----------
 const CONT_I=CHAPTERS.length;
-CHAPTERS.push({name:'The Container',theme:'downtown',char:'guy',maxHp:5,tools:['nopower'],boss:'red',w:172,party:[{ch:'guy',tools:['nopower']}],spec:[]});
+CHAPTERS.push({name:'The Container',theme:'downtown',char:'guy',maxHp:5,tools:['nopower'],boss:'red',w:172,noExtend:true,party:[{ch:'guy',tools:['nopower']}],spec:[]});
 const CARRY_I=CHAPTERS.length;
 CHAPTERS.push({name:'Carried',theme:'void',char:'blue',maxHp:5,tools:['nopower'],boss:'black',w:150,party:[{ch:'blue',tools:['carryact']}],spec:[]});
 CH_CUTS[CONT_I]=['ct_intro','ct_none','ct_post'];CH_CUTS[CARRY_I]=['cr_intro','ct_none','cr_post'];S.ct_none=[];
@@ -136,7 +136,7 @@ function ctParty(){return CT.act>=2?[{ch:'brown',tools:['brownrush','haymaker','
 function ctBase(c){const L=G.L;if(!L)return 14*TILE;for(let r=0;r<ROWS;r++){const t=L.grid[r][c];if(t===1||t===2)return r*TILE;}return 14*TILE;}
 function ctNear(x){const p=G.player;return Math.abs(p.cx-(x*TILE+20))<46&&Math.abs(p.y+p.h-ctBase(x))<90;}
 CHX[CONT_I]={
- prespawn(){CHAPTERS[CONT_I].party=ctParty();CT.sus=Math.min(CT.sus,0.2);CT.prints=[];},
+ prespawn(){if(isMode('main','guy')&&CT.act>=2)CT.ladder=true;CHAPTERS[CONT_I].party=ctParty();CT.sus=Math.min(CT.sus,0.2);CT.prints=[];},
  spawn(){const L=G.L;
   // gate on the lower route only opens from the far side (Guy squeezes under), the climb only Brown can make
   for(let r=11;r<14;r++)L.grid[r][95]=CT.gate.open?0:1;
@@ -147,7 +147,7 @@ CHX[CONT_I]={
  pupd(p,ph){const guy=p.ch==='guy';
   if(ph===0){p.dashCd=guy?999:p.dashCd;p.spd=guy?(CT.act===1?(down('dash')?1.0:0.62):0.95):1.05;
    // the gate: solid for Brown, Guy fits under it
-   const L=G.L;if(!CT.gate.open)for(let r=11;r<14;r++)L.grid[r][95]=guy&&r>=12?0:1;
+   const L=G.L;if(!CT.gate.open)for(let r=11;r<14;r++)L.grid[r][95]=(guy||isMode('main'))&&r>=12?0:1;
    // can't swap to someone who isn't on this side yet
    const beyond=(!CT.gate.open&&p.cx>95*TILE+20&&p.cx<104*TILE)||(!CT.ladder&&p.y+p.h<=9*TILE+6&&p.cx>116*TILE&&p.cx<141*TILE);
    if(p.roster.length>1&&pressed('swap')&&beyond){p.swapCd=4;say2Now(guy?'guy':'brown',guy?"Open the gate first — Brown can't fit under it.":"Kick the ladder down first. Guy can't climb this.",150);}
@@ -167,7 +167,7 @@ CHX[CONT_I]={
    if(CT.sus>=1&&!CT.caughtT){CT.caughtT=1;flash('#000',1);shake(10);SFX.boom&&SFX.boom();say2Now('narr','It found you.',100);
     G.deaths=(G.deaths||0)+1;if(G.run)G.run.deaths++;fadeTo(()=>{CT.sus=0.2;CT.caughtT=0;spawnAll();},40);}
    if(p.cx>66*TILE&&!CT.said.reveal){CT.said.reveal=true;CT.act=1.5;runCut('ct_reveal',()=>{CT.act=2;CT.sus=0;G.checkpoint={x:77*TILE,y:14*TILE};spawnAll();G.state='play';AU.play('sky');
-     say2('brown',"Lead the way, quick guy. You fit where I don't. You read signs, you talk to people. I hit things.");say2('narr','Swap between Guy and Brown with the Tag button. Guy picks locks, squeezes through gaps, reads signs and talks to people. Brown fights and climbs.');});return;}}
+     if(isMode('main','guy'))return;say2('brown',"Lead the way, quick guy. You fit where I don't. You read signs, you talk to people. I hit things.");say2('narr','Swap between Guy and Brown with the Tag button. Guy picks locks, squeezes through gaps, reads signs and talks to people. Brown fights and climbs.');});return;}}
   // ---------- Act 2 ----------
   if(CT.act===2){const col=p.cx/TILE;
    if(col>85&&col<88&&!CT.said.fork){CT.said.fork=true;say2('guy',"Laundromat's up this way. Pretty sure. Shortcut.");}
@@ -176,13 +176,29 @@ CHX[CONT_I]={
    if(col>96&&!CT.said.hunt&&G.enemies.some(e=>Math.abs(e.cx-p.cx)<500)){CT.said.hunt=true;say2('hunter',"That container's OURS. Walk away.");}
    if(col>111&&col<116&&p.ground&&p.y+p.h>12*TILE&&!CT.said.climb){CT.said.climb=true;say2('brown',"Wall. I'll go up — I'll kick the fire escape down for you.");}}
   // ---------- Act 3: the laundromat ----------
-  if(CT.act===3){if(!CT.said.l3){CT.said.l3=true;say2('guy',"The dead dryer. At the back. That's where I— that's where it is.");say2('brown','Ink everywhere. Nice place you picked.');}
-   if(CT.ambush===1){CT.ambush=2;CT.wave=1;const sp=[['g',149],['b',166],['u',152],['g',164]];for(const [ty,c] of sp)G.enemies.push(makeEnemy({type:ty,x:c*TILE+8,row:14,fly:false},G.L.theme));
-    if(p.ch!=='brown'){const i=p.roster.findIndex(m=>m.ch==='brown');if(i>=0)p.setChar(i);}flash('#fff',0.4);shake(8);say2Now('brown',"Company. Stay behind me.",120);}
-   if(CT.ambush===2&&G.enemies.every(e=>e.dead||e.ko||e.hp<=0)){if(CT.wave===1){CT.wave=2;for(const [ty,c] of [['k',150],['b',165],['u',157]])G.enemies.push(makeEnemy({type:ty,x:c*TILE+8,row:14,fly:false},G.L.theme));say2Now('hunter','Get the container! GO!',110);}
+  if(CT.act===3){if(!CT.said.l3){CT.said.l3=true;if(isMode('main','guy'))say2(p.ch,'Last dryer. Hold the lock steady.');else {say2('guy',"The dead dryer. At the back. That's where I— that's where it is.");say2('brown','Ink everywhere. Nice place you picked.');}}
+   if(CT.ambush===1){
+    // Only this sealed room counts toward the ambush.
+    G.enemies=G.enemies.filter(e=>e.cx>=142*TILE&&e.cx<171*TILE);
+    CT.ambush=2;CT.wave=1;const sp=[['g',149],['b',166],['u',152],['g',164]];for(const [ty,c] of sp)G.enemies.push(makeEnemy({type:ty,x:c*TILE+8,row:14,fly:false},G.L.theme));
+    if(p.ch!=='brown'){const i=p.roster.findIndex(m=>m.ch==='brown');if(i>=0)p.setChar(i);}flash('#fff',0.4);shake(8);isMode('main','guy')?say2Now(p.ch,'Four of them. Watch the exits.',100):say2Now('brown',"Company. Stay behind me.",120);}
+   if(CT.ambush===2&&CT.wave===2){
+    const chief=G.enemies.find(e=>e.type==='k'&&!e.dead&&!e.ko);
+    if(chief&&!chief.enraged&&chief.hp<=chief.maxHp/2){
+     chief.enraged=true;chief.D={...chief.D,spd:2.7,cd:30};chief.outline='#ff6644';
+     shake(5);say2Now('hunter','Hand it over!',70);
+    }
+   }
+   if(CT.ambush===2&&G.enemies.every(e=>e.dead||e.ko||e.hp<=0)){if(CT.wave===1){
+     CT.wave=2;
+     const chief=makeEnemy({type:'k',x:(p.cx<156*TILE?166:146)*TILE,row:14,fly:false},G.L.theme);
+     chief.D={...chief.D,name:'Hunter Captain',sight:1400,spd:2.2,cd:40};
+     chief.hp=chief.maxHp=Math.max(32,chief.maxHp*2);chief.aggro=true;
+     chief.color='#542036';chief.outline='#ffcb80';
+     G.enemies.push(chief);shake(7);SFX.boom();say2Now('hunter','That container stays here.',105);}
     else if(!CT.done){CT.done=true;CT.ambush=3;const ci=CONT_I;setTimeout(()=>{},0);fadeTo(()=>chapterDone(ci),60);}}}
   // ---------- interact (doors, key, locks, signs, people, gate, ladder) ----------
-  if(pressed('up')||(down('up')&&CT.picking)){const guy=p.ch==='guy';
+  if(pressed('up')||(down('up')&&CT.picking)){const guy=p.ch==='guy'||isMode('main');
    for(const d of CT_DOORS){if(!ctNear(d.x)||(d.ct===1&&CT.act!==1)||(d.ct===2&&CT.act!==2))continue;
     if(d.kind==='key'&&!CT.key&&pressed('up')){CT.key=true;SFX.bell&&SFX.bell();toast('Found the service key','#ffd23a');return;}
     if(d.kind==='locked'&&!CT.key){if(pressed('up'))say2Now('guy',"Locked. There's always a key somewhere back here...",120);return;}
@@ -209,7 +225,7 @@ CHX[CONT_I]={
    if(ctNear(d.x))promptAt(x,base-118,d.label);}
   // signs, people
   for(const s of CT_SIGNS){const x=s.x*TILE+20,y=ctBase(s.x)-150;ctx.fillStyle='#f4f0e4';ctx.fillRect(x-60,y-18,120,30);stroke('#2a2a30',3);ctx.strokeRect(x-60,y-18,120,30);ctx.fillRect(x-3,y+12,6,140-12);
-   const readable=p.ch==='guy'||CT.act===1;ctx.save();ctx.font=`900 11px ${FONT}`;let tx=s.text;while(ctx.measureText(tx).width>110&&tx.length>4)tx=tx.slice(0,-2);ctx.restore();
+   const readable=p.ch==='guy'||CT.act===1||isMode('main');ctx.save();ctx.font=`900 11px ${FONT}`;let tx=s.text;while(ctx.measureText(tx).width>110&&tx.length>4)tx=tx.slice(0,-2);ctx.restore();
    text(readable?tx:'~~ ~~~ ~ ~~~',x,y+2,11,'#2a2a30','center',FONT,'900');if(CT.act>=2&&ctNear(s.x))promptAt(x,y-34,'Read');}
   for(const n of CT_TALK){if(CT.act<2)continue;const x=n.x*TILE+20;drawStick({x,y:ctBase(n.x),pose:idlePose(t+n.x*9),facing:p.cx<x?-1:1,color:n.col,jitter:0.3});if(ctNear(n.x))promptAt(x,14*TILE-100,'Talk');}
   // crowd at the bus stop (Act 1 cover)
@@ -217,13 +233,13 @@ CHX[CONT_I]={
   // the gate on the lower route, the fire escape, the locked door, the dead dryer
   if(CT.act>=2){const gx=95*TILE;if(!CT.gate.open){stroke('#4a4a52',4);for(let k=0;k<6;k++)line(gx+4+k*6,11*TILE,gx+4+k*6,12*TILE+10);line(gx,11*TILE,gx+TILE,11*TILE);line(gx,12*TILE+10,gx+TILE,12*TILE+10);ctx.fillStyle='#ffd23a';ctx.fillRect(gx+TILE+8,12*TILE,10,10);
     if(p.cx>gx+TILE&&p.cx<gx+TILE*2.5)promptAt(gx+TILE+14,11*TILE-20,'Open latch');}
-   if(!CT.lock2){const lx=108*TILE;ctx.fillStyle='#3a3a42';ctx.fillRect(lx,0,TILE,14*TILE);stroke('#16110c',3);ctx.strokeRect(lx,0,TILE,14*TILE);ctx.fillStyle='#c8a03a';ctx.fillRect(lx+12,12*TILE,16,20);if(ctNear(107))promptAt(lx+20,11*TILE,p.ch==='guy'?'Hold to pick lock':'Locked');}
+   if(!CT.lock2){const lx=108*TILE;ctx.fillStyle='#3a3a42';ctx.fillRect(lx,0,TILE,14*TILE);stroke('#16110c',3);ctx.strokeRect(lx,0,TILE,14*TILE);ctx.fillStyle='#c8a03a';ctx.fillRect(lx+12,12*TILE,16,20);if(ctNear(107))promptAt(lx+20,11*TILE,(p.ch==='guy'||isMode('main'))?'Hold to pick lock':'Locked');}
    const ex=117*TILE;stroke('#2a2a30',4);if(!CT.ladder){line(ex,6*TILE,ex,9*TILE);line(ex+24,6*TILE,ex+24,9*TILE);for(let y=6*TILE;y<9*TILE;y+=14)line(ex,y,ex+24,y);if(p.ch==='brown'&&p.y+p.h<=9*TILE+6&&Math.abs(p.cx-ex)<70)promptAt(ex+12,6*TILE-20,'Kick the ladder down');}
    else{line(114*TILE,14*TILE,116*TILE,9*TILE);line(114*TILE+24,14*TILE,116*TILE+24,9*TILE);for(let k=1;k<8;k++){const q=k/8;line(114*TILE+q*80,14*TILE-q*200,114*TILE+24+q*80,14*TILE-q*200);}}
    // the ink trail only Brown can see
    if(p.ch==='brown'&&CT.act===2){ctx.fillStyle='rgba(10,10,10,0.75)';for(let i=0;i<18;i++){const x=(84+i*1.3)*TILE+hash(i)*20,y=14*TILE-3-hash(i*3)*4;ctx.beginPath();ctx.ellipse(x,y,6+hash(i*5)*8,3,0,0,TAU);ctx.fill();}
     for(let i=0;i<6;i++){const ph=(t*0.01+i/6)%1;ctx.fillStyle=`rgba(0,0,0,${0.5*(1-ph)})`;circ((88+i*2)*TILE,14*TILE-10-ph*30,3,true);}}}
-  if(CT.act>=3){const dx=160*TILE+20;if(!CT.lockDone){ctx.fillStyle='#c8a03a';ctx.fillRect(dx-10,14*TILE-120,20,24);stroke('#3a3a42',4);line(dx-40,14*TILE-108,dx+40,14*TILE-108);if(ctNear(160))promptAt(dx,14*TILE-150,p.ch==='guy'?'Hold to pick the last lock':'Locked');}
+  if(CT.act>=3){const dx=160*TILE+20;if(!CT.lockDone){ctx.fillStyle='#c8a03a';ctx.fillRect(dx-10,14*TILE-120,20,24);stroke('#3a3a42',4);line(dx-40,14*TILE-108,dx+40,14*TILE-108);if(ctNear(160))promptAt(dx,14*TILE-150,(p.ch==='guy'||isMode('main'))?'Hold to pick the last lock':'Locked');}
    else if(!CT.done){const pul=0.5+0.5*Math.sin(t*0.15);ctx.fillStyle=`rgba(0,0,0,${0.6+0.3*pul})`;circ(dx,14*TILE-65,18+pul*4,true);}}
   // lock-picking progress
   if(CT.picking&&CT.lockP>0){ctx.save();stroke('#ffd23a',5);ctx.beginPath();ctx.arc(p.cx,p.y-26,14,-Math.PI/2,-Math.PI/2+TAU*CT.lockP);ctx.stroke();ctx.restore();}
@@ -236,7 +252,16 @@ CHX[CONT_I]={
  under(){if(CT.act===1&&CT.sus>0.05){const a=CT.sus;const vg=ctx.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,H*0.9);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,`rgba(0,0,0,${a*0.75})`);ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);}},
  hud(){if(CT.act===1){const x=W/2-130,y=74;meter(x,y,260,CT.sus>0.66?'IT KNOWS YOU\'RE HERE':CT.sus>0.33?'SOMETHING IS FOLLOWING':'BLEND IN',CT.sus,CT.sus>0.66?'#c8101a':'#e8e8f0',CT.sus>0.8);
    text('Walk normally. Hold '+keyName('dash').replace(/ \/.*/,'')+' to run (it notices).  Rooftops and running draw it in. Crowds, alleys and back doors lose it.',W/2,H-14,12,'rgba(255,255,255,0.75)','center',FONT,'700');}
-  if(CT.act===2||CT.act===3){const p=G.player;const other=p.roster.find((m,i)=>i!==p.pi);text((p.ch==='guy'?'GUY — picks locks · fits through gaps · reads signs · talks to people':'BROWN — fights · climbs · sees ink')+(other?'   ['+keyName('swap').replace(/ \/.*/,'')+'] swap':''),W/2,H-14,13,'rgba(255,255,255,0.8)','center',FONT,'900');}}};
+  if(CT.act===3&&!CT.done){
+   const live=G.enemies.filter(e=>!e.dead&&!e.ko&&e.hp>0);
+   if(!CT.lockDone)text((isMode('main','guy')?'Hold ':'Guy: hold ')+keyName('up')+' at the broken dryer',W/2,78,17,'#ffdfaa','center',FONT,'900');
+   else if(CT.wave===1)meter(W/2-140,78,280,'AMBUSH  /  '+live.length+' LEFT',live.length/4,'#ffcb80');
+   else if(CT.wave===2){
+    const chief=live.find(e=>e.type==='k');
+    if(chief)meter(W/2-160,78,320,'HUNTER CAPTAIN',chief.hp/chief.maxHp,chief.hp<=chief.maxHp/2?'#ff6644':'#ffcb80');
+   }
+  }
+  if(CT.act===2||CT.act===3){const p=G.player;const other=p.roster.find((m,i)=>i!==p.pi);text(isMode('main','guy')?(CT.act===2?'Pick the lock and climb the ladder to the laundry.':'Secure the container.'):(p.ch==='guy'?'GUY — picks locks · fits through gaps · reads signs · talks to people':'BROWN — fights · climbs · sees ink')+(other?'   ['+keyName('swap').replace(/ \/.*/,'')+'] swap':''),W/2,H-14,13,'rgba(255,255,255,0.8)','center',FONT,'900');}}};
 // ---------- the cutscenes ----------
 const CT_SUN=n=>['js',()=>{CT.shadowT=n;}];
 S.ct_intro=[['js',()=>{ctReset();CT.shadowT=0;}],['bg','downtown'],['music','s_calm'],['a','barista',{x:900,facing:-1}],['a','guy',{x:-40}],['fade',0,30],
@@ -332,7 +357,7 @@ CHX[CARRY_I]={
   if(col>100&&!CR.flood){CR.flood=true;CR.pink=Math.max(CR.pink,0.8);shake(10);flash('#000',0.8);SFX.boom&&SFX.boom();say2Now('narr','The void floods. The ink is at her chest now.',140);say2('pink','Blue... I can\'t see your face anymore.');say2('blue',"Then listen to my voice. Hold on, Pink. HOLD ON.");}
   if(col>128&&!CR.said.light){CR.said.light=true;say2('blue','...Light. Pink. Pink, look. LIGHT.');}
   if(p.cx>CR_EXIT&&!CR.end){if(!crCarrying()){if(!CR.said.back||G.t%200===0){CR.said.back=true;say2Now('blue',"Not without her.",80);}}else{CR.end=true;const ci=CARRY_I;fadeTo(()=>chapterDone(ci),70);}}
-  if(CR.pink>=1)crFail('Pink\'s light went out.');else if(CR.blue>=1)crFail('Blue collapsed in the dark.');},
+  if(CR.pink>=1)crFail('Pink\'s light went out.');else if(CR.blue>=1)crFail(isMode('main','guy')?'You collapsed in the dark.':'Blue collapsed in the dark.');},
  world(){const p=G.player;if(!p)return;const t=G.t;
   // ink pools on the floor
   ctx.fillStyle='rgba(0,0,0,0.85)';for(let i=0;i<30;i++){const x=(i*5.3+2)*TILE,y=(x/TILE>60&&x/TILE<100?11:14)*TILE+2;ctx.beginPath();ctx.ellipse(x,y,30+hash(i)*30,5,0,0,TAU);ctx.fill();}
@@ -343,7 +368,7 @@ CHX[CARRY_I]={
  under(){const v=Math.max(CR.mode==='drag'?0.8:0,CR.blue>0.6?(CR.blue-0.6)*1.6:0);if(v>0){const vg=ctx.createRadialGradient(W/2,H/2,H*(0.4-v*0.25),W/2,H/2,H*0.85);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,`rgba(0,0,0,${Math.min(0.95,0.35+v*0.6)})`);ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);}
   // ink she coughed onto the screen
   for(const s of CR.splats){ctx.fillStyle=`rgba(4,4,6,${Math.min(0.9,s.a)})`;ctx.beginPath();ctx.ellipse(s.x,s.y,s.r,s.r*0.8,s.s*3,0,TAU);ctx.fill();for(let k=0;k<5;k++){const a=s.s*20+k*1.3;circ(s.x+Math.cos(a)*s.r*1.2,s.y+Math.sin(a)*s.r*1.1,s.r*0.22,true);}ctx.fillRect(s.x-3,s.y,6,s.r*(1.6-s.a));}},
- hud(){const x=W/2-250,y=74;meter(x,y,220,'INK ON PINK',CR.pink,'#ff6ad0',CR.pink>0.8);meter(x+280,y,220,"BLUE — EXPOSURE",CR.blue,'#1e9bff',CR.blue>0.8);
+ hud(){const x=W/2-250,y=74;meter(x,y,220,'INK ON PINK',CR.pink,'#ff6ad0',CR.pink>0.8);meter(x+280,y,220,(isMode('guy')?'GUY':isMode('main')?'YELLOW':'BLUE')+" — EXPOSURE",CR.blue,'#1e9bff',CR.blue>0.8);
   text(CR_NAME[CR.mode]+(crCarrying()?'   ·   ['+keyName('cycle').replace(/ \/.*/,'')+'] change carry   ['+keyName('tool').replace(/ \/.*/,'')+'] set her down':'   ·   ['+keyName('tool').replace(/ \/.*/,'')+'] pick her up'),W/2,y+30,13,'rgba(255,255,255,0.85)','center',FONT,'900');
   if(CR.pink>=0.75&&CR.mode!=='drag'&&crCarrying())text('She\'s nearly gone. You can drag her — last resort.',W/2,y+48,12,'#ff9ad8','center',FONT,'700');
   if(!crCarrying()){const p=G.player;const [sx]=w2s(CR.px,CR.py);if(sx<20||sx>W-20){const ax=clamp(sx,30,W-30);text(sx<20?'◀ PINK':'PINK ▶',ax,H/2,18,'#ff6ad0',sx<20?'left':'right',FONT,'900');}}

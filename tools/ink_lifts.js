@@ -12,6 +12,28 @@ ROUTE_COURSES.push(
    ['p',10,10,6],['p',25,9,6],['p',34,7,6],['p',44,9,5],['p',61,8,6],['p',74,9,5],
    ['c',19],['c',53],['c',73]]}
 );
+function liftAnchors(L){
+ const spots=[],candidates=[];
+ for(let c=7;c<L.arenaX-5;c++){
+  for(let r=3;r<ROWS;r++){
+   if(L.grid[r][c]!==1)continue;
+   let ok=true;
+   for(let x=c-1;x<=c+1;x++){
+    if(L.grid[r][x]!==1||L.grid[r-1][x]!==0||L.grid[r-2][x]!==0)ok=false;
+   }
+   if(ok&&!L.checks.some(k=>Math.abs(k.x-(c+.5)*TILE)<100))
+    candidates.push({x:(c+.5)*TILE,y:r*TILE});
+   break;
+  }
+ }
+ const span=L.arenaX*TILE;
+ for(const f of [.16,.34,.51,.68,.83]){
+  const choices=candidates.filter(q=>spots.every(s=>Math.abs(s.x-q.x)>TILE*3));
+  choices.sort((a,b)=>Math.abs(a.x-span*f)-Math.abs(b.x-span*f));
+  if(choices.length)spots.push(choices[0]);
+ }
+ return spots.length===5?[spots[1],spots[3]]:[];
+}
 function liftLayout(){
  const L=G.L;if(!L||G.sideRoom)return [];
  if(LIFT_LAYOUTS.has(L))return LIFT_LAYOUTS.get(L);
@@ -19,8 +41,7 @@ function liftLayout(){
  if(G.course){
   pads=(ROUTE_COURSES[G.course.id].lifts||[]).map(([c,r])=>({x:(c+.5)*TILE,y:r*TILE}));
  }else if(!G.training&&!G.rush&&!CHX[G.chIdx]){
-  const f=fieldState();
-  if(f&&f.spots.length)for(const anchor of [f.spots[1],f.spots[3]]){
+  for(const anchor of liftAnchors(L)){
    const c=Math.floor(anchor.x/TILE)+3;
    for(let r=3;r<ROWS;r++){
     if(L.grid[r][c]!==1)continue;
@@ -52,7 +73,7 @@ function liftTick(){
 {const step=updPlay;updPlay=function(){const r=step.apply(this,arguments);liftTick();return r;};}
 {const dp=drawPlay;drawPlay=function(){
  const r=dp.apply(this,arguments),c=G.course;
- if(c&&ROUTE_COURSES[c.id].lifts){
+ if(c&&c.id!=='threadways'&&ROUTE_COURSES[c.id].lifts){
   const u=(G.t%48)/48,on=Math.min(u,1-u)<.16;
   ctx.save();ctx.fillStyle=on?'#f3d49b':'#81bfb8';ctx.fillRect(W/2-60,12,120,3);
   ctx.fillStyle='rgba(24,19,30,.85)';ctx.fillRect(W/2-100,18,200,25);
@@ -71,7 +92,7 @@ function liftTick(){
   for(let i=-1;i<=1;i++){ctx.beginPath();ctx.moveTo(i*9-4,-2);ctx.lineTo(i*9,-6);ctx.lineTo(i*9+4,-2);ctx.stroke();}
   if(G.course){ctx.globalAlpha=.18+pulse*.35;ctx.beginPath();ctx.ellipse(0,-10-pulse*9,14,3,0,0,TAU);ctx.stroke();}
   ctx.restore();
-  if(!G.course&&fieldNear(G.player,s))text('['+keyName('up')+'] Ink lift',s.x,s.y-35,16,'#b3fff0','center',FONT,'900');
+  if(!G.course&&G.player&&!G.player.dead&&!G.player.down&&Math.abs(G.player.cx-s.x)<42&&Math.abs(G.player.y+G.player.h-s.y)<70)text('['+keyName('up')+'] Ink lift',s.x,s.y-35,16,'#b3fff0','center',FONT,'900');
  }
  return r;
 };}

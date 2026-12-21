@@ -1,3 +1,11 @@
+// Keep the animated opening and the desktop controls on top of the title.
+{const opening=drawTitle;
+ drawTitle=function(){
+  if(G.state!=='title'||G.menuIntro<150)return opening.apply(this,arguments);
+  inkTitle();
+  if(G.mp.open)drawModePicker({big:true,k:G.mp.k,hover:G.mp.hover,sel:MODES.findIndex(m=>m.id===CUR_MODE)});
+ };
+}
 // ===================== SAFETY NET · POLE STYLE · MUTE BUTTON =====================
 // Any error inside a frame is caught: the game keeps running instead of freezing.
 let SAFE_ERR=null,SAFE_N=0;

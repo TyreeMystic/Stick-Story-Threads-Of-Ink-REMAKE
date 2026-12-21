@@ -51,3 +51,27 @@ EDITS.append(("case 'meteor':ctx.save();ctx.shadowColor=o.color;ctx.shadowBlur=3
               "case 'meteor':ctx.save();ctx.shadowColor=o.color;ctx.shadowBlur=(typeof fireSoftOn==='function'&&fireSoftOn())?20:30;"))
 EDITS.append(("circ(o.x,o.y,o.r,true);ctx.fillStyle='#fff';circ(o.x,o.y,o.r*0.5,true);ctx.restore();fireP(o.x+rand(-10,10),o.y-o.r,0,-2,16);break;",
               "{const SF=typeof fireSoftOn==='function'&&fireSoftOn();if(SF)ctx.globalAlpha*=0.92;circ(o.x,o.y,SF?o.r*0.93:o.r,true);ctx.fillStyle=SF?'#ffeccc':'#fff';circ(o.x,o.y,o.r*(SF?0.45:0.5),true);}ctx.restore();fireP(o.x+rand(-10,10),o.y-o.r,0,-2,16);break;"))
+
+# Keep keyboard focus and the highlighted mode in sync on first launch.
+EDITS.extend([
+ ("mp.first=true;mp.k=0;mp.hover=null;", "mp.first=true;mp.k=0;mp.hover=Math.max(0,MODES.findIndex(m=>m.id===CUR_MODE));"),
+ ("if(hb!=null&&hb!==mp.hover)", "if(Input.mouse.moved===G.t-1&&hb!=null&&hb!==mp.hover)"),
+ ("mp.hover!=null&&mp.k>0.7", "mp.hover!=null"),
+ ("function bigBubblePos(i){const pw=760,ph=250,px=W-pw-30,py=H-ph-84;return {x:px+80+i*Math.min(120,600/Math.max(1,MODES.length-1)),y:py+150,r:46};}",
+  "function bigBubblePos(i){const gap=Math.min(126,840/MODES.length);return {x:W/2+(i-(MODES.length-1)/2)*gap,y:H/2-10,r:Math.min(50,gap*.46)};}"),
+])
+
+EDITS.extend([
+ ("if(G.modeFirst&&G.menuIntro>150&&!mp.open){mp.open=true;mp.first=true;mp.k=0;mp.hover=Math.max(0,MODES.findIndex(m=>m.id===CUR_MODE));G.modeFirst=false;}", ""),
+ ("drawHUD();\n if(G.banner2)", "if(G.state==='pause')return;\n drawHUD();\n if(G.banner2)"),
+ ("function hitBubble(big){const m=", "function hitBubble(big){if(!big)return null;const m="),
+ ("mp.focus=true;mp.hover=Math.max(0,MODES.findIndex(m=>m.id===CUR_MODE));SFX.blip();return;", "inkModeOpen();SFX.blip();return;"),
+])
+
+
+EDITS.extend([
+ ("Math.abs(this.vx)>5.2||this.dashT>0", "this.dashT>0||(!combatSolo(this)&&Math.abs(this.vx)>5.2)"),
+ ("else if(lockMove){this.vx*=this.atk.m.slide?0.94:0.82;}", "else if(lockMove&&mobileJab(this)&&mx){const goal=mx*(mx===this.facing?4.6:3.1)*this.spd;this.vx+=clamp(goal-this.vx,-1.4,1.4);}else if(lockMove){this.vx*=this.atk.m.slide?0.94:0.82;}"),
+])
+
+EDITS.append(("poly([sh,[eB[0],eB[1]],[eB[2],eB[3]]]);poly([hip,", "poly([sh,[eB[0],eB[1]],[eB[2],eB[3]]]);if(o.armDepth&&col===o.color&&!o.flash){ctx.save();ctx.shadowBlur=0;stroke('rgba(6,14,36,.43)',w);poly([sh,[eB[0],eB[1]],[eB[2],eB[3]]]);ctx.restore();}poly([hip,"))

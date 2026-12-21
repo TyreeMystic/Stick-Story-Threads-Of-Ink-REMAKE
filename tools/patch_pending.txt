@@ -1,3 +1,4 @@
+v1.3.0: Part V - Threadways. Follow Yellow through three districts, meet Lark and Orr, and uncover the keepers’ lost pages.
 v1.2.1: build taller platform chains and pulsing ink lifts into Threadways and the new traversal routes; sharpen height cues, route previews and in-world controls.
 v1.2.0: open the optional Threadways mode into three connected worlds with distinct backdrops, branching platform routes, checkpoints, rivals and persistent story pages.
 v1.1.1: fix high-DPI scaling in the added menus; keep the course picker inside the screen with pages, route previews, hazard maps, and descriptions for every route.

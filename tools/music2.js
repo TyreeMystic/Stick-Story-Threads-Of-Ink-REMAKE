@@ -10,7 +10,10 @@ function nmThemeKey(th){if(!th)return null;for(const k in THEMES)if(THEMES[k]===
 function nmTrack(id){if(!id)return null;const [w,v]=id.split(':');return MUSIC_TRACKS[w]&&MUSIC_TRACKS[w][v]||null;}
 function nmLoad(id){
  const t=nmTrack(id);if(!t||!AU.c)return Promise.reject(0);const f=t.file;
- if(NMUS.bufs[f])return Promise.resolve(NMUS.bufs[f]);if(NMUS.loading[f])return NMUS.loading[f];if(NMUS.failed[f])return Promise.reject(0);
+ if(NMUS.bufs[f]){
+  const hit=NMUS.bufs[f];delete NMUS.bufs[f];NMUS.bufs[f]=hit;
+  return Promise.resolve(hit);
+ }if(NMUS.loading[f])return NMUS.loading[f];if(NMUS.failed[f])return Promise.reject(0);
  const key='https://stick-music.local/'+f;
  const p=(async()=>{let ab=null;
   // 1) bundled with the app
@@ -20,7 +23,11 @@ function nmLoad(id){
   // 3) download once from the game's repo and keep it
   if(!ab){const r=await fetch(MUSIC_BASE+f);if(!r.ok)throw new Error('http '+r.status);ab=await r.arrayBuffer();
    try{const c=await caches.open('stick-music');await c.put(key,new Response(ab.slice(0),{headers:{'content-type':'audio/ogg'}}));}catch(e){}}
-  const b=await AU.c.decodeAudioData(ab);NMUS.bufs[f]=b;delete NMUS.loading[f];return b;})();
+  const b=await AU.c.decodeAudioData(ab);NMUS.bufs[f]=b;
+  // Active Web Audio sources retain their buffers until playback ends.
+  const keys=Object.keys(NMUS.bufs);
+  while(keys.length>8)delete NMUS.bufs[keys.shift()];
+  delete NMUS.loading[f];return b;})();
  NMUS.loading[f]=p;p.catch(()=>{delete NMUS.loading[f];NMUS.failed[f]=1;});return p;}
 function nmStop(fade){if(!NMUS.src)return;const s=NMUS.src,g=NMUS.g,t=AU.c.currentTime;
  try{g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(g.gain.value,t);g.gain.linearRampToValueAtTime(0,t+(fade||0.5));s.stop(t+(fade||0.5)+0.05);}catch(e){}

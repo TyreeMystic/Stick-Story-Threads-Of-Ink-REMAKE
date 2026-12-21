@@ -45,6 +45,7 @@ function smoothDraw(alpha){
   draw();
  }finally{p.x=x;p.y=y;c.x=cx;c.z=z;}
 }
+let desktopUnsynced=false;
 frame=function(now){
  const elapsed=Math.max(0,Math.min(100,now-last));last=now;acc+=elapsed;
  let n=0;
@@ -62,7 +63,15 @@ frame=function(now){
   if(G.save.set.showfps)drawFps();
  }
  if(now-fpsT>=500){fpsShow=Math.round(fpsN*1000/Math.max(1,now-fpsT));fpsN=0;fpsT=now;}
- requestAnimationFrame(frame);
+ // Avoid spinning the compositor on empty callbacks between capped frames.
+ if(desktopUnsynced&&cap&&!document.hidden){
+  const next=Math.min(smoothDeadline,now+SMOOTH_STEP-acc);
+  const wait=Math.max(0,Math.ceil(next-performance.now()));
+  setTimeout(()=>frame(performance.now()),wait);
+ }else if(desktopUnsynced&&!document.hidden){
+  // Yield to input and presentation instead of queuing uncapped draws back to back.
+  setTimeout(()=>requestAnimationFrame(frame),0);
+ }else requestAnimationFrame(frame);
 };
 // Do not replay background-tab time when returning to the game.
 document.addEventListener('visibilitychange',()=>{last=performance.now();acc=0;smoothPrev=null;smoothDeadline=0;fpsN=0;fpsT=last;});
@@ -103,3 +112,33 @@ coopClock=function(sn){
 {const join=coopJoin,host=coopHost;
  coopJoin=function(){smoothNetReset();return join.apply(this,arguments);};
  coopHost=function(){smoothNetReset();return host.apply(this,arguments);};}
+
+// VSync is a desktop startup preference, independent of game mode and FPS cap.
+{
+ const desktop=window.stickApp;
+ SET_TIPS['Max FPS']='Limits frames drawn per second. Unlimited removes the game cap. Display sync and hardware can still limit FPS.';
+ if(desktop&&typeof desktop.displaySync==='function'){
+  let sync=null,pending=false;
+  async function preference(enabled){
+   if(pending)return;
+   pending=true;
+   try{sync=await desktop.displaySync(enabled);desktopUnsynced=!sync.active;}
+   catch(e){toast('Could not read or save VSync settings','#ffbb88');}
+   finally{pending=false;}
+  }
+  preference();
+  const items=settingsItems;
+  settingsItems=function(){
+   const rows=items.apply(this,arguments);
+   if(!sync)return rows;
+   const changed=sync.active!==sync.next;
+   const toggle=()=>preference(!sync.next);
+   SET_TIPS.VSync=changed?'Restart Stick Story to apply this change. The current session is still running with VSync '+(sync.active?'on.':'off.'):
+    'Sync frames to the display. Turning this off can increase FPS, power use and tearing. Restart to apply.';
+   const i=rows.findIndex(x=>x.name==='Max FPS');
+   rows.splice(i<0?0:i,0,{name:'VSync',label:'VSync',group:'DISPLAY',
+    value:(sync.next?'On':'Off')+(changed?' (restart)':''),adj:toggle,act:toggle});
+   return rows;
+  };
+ }
+}

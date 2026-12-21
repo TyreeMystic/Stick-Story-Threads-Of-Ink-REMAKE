@@ -101,7 +101,7 @@ function routeStep(){
  };
 }
 {const dp=drawPlay;drawPlay=function(){
- const r=dp.apply(this,arguments),c=G.course;if(!c)return r;
+ const r=dp.apply(this,arguments),c=G.course;if(!c||c.id==='threadways')return r;
  const def=ROUTE_COURSES[c.id];ctx.save();ctx.fillStyle='rgba(24,19,30,.85)';ctx.fillRect(W-280,12,268,78);
  text(def.name,W-26,31,19,'#f3d49b','right',FONT,'900');
  text((c.ticks/60).toFixed(2)+'s   ·   Gold '+def.gold+'s',W-26,55,16,'#fff','right');
@@ -111,7 +111,7 @@ function routeStep(){
  ctx.restore();return r;
 };}
 {const hazards=drawHazards;drawHazards=function(){
- const r=hazards.apply(this,arguments),c=G.course;if(!c)return r;
+ const r=hazards.apply(this,arguments),c=G.course;if(!c||c.id==='threadways')return r;
  const x=(G.L.arenaX-3)*TILE,y=15*TILE,t=G.t*.06;
  ctx.save();ctx.strokeStyle='#e9bf79';ctx.lineWidth=4;ctx.globalAlpha=.8;
  ctx.beginPath();ctx.moveTo(x-14,y);ctx.lineTo(x-14,y-88);ctx.lineTo(x+14,y-88);ctx.lineTo(x+14,y);ctx.stroke();

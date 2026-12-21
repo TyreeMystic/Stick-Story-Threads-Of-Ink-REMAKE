@@ -12,6 +12,19 @@ const FEED = 'https://github.com/TyreeMystic/Stick-Story-Threads-Of-Ink-REMAKE/r
 const BUNDLED = path.join(__dirname, '..', 'game', 'index.html');
 
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// Chromium reads display switches before ready. A missing preference keeps its default.
+const noSyncFile = path.join(app.getPath('userData'), 'vsync-off');
+const syncAtLaunch = !fs.existsSync(noSyncFile);
+if (!syncAtLaunch) {
+  app.commandLine.appendSwitch('disable-frame-rate-limit');
+  app.commandLine.appendSwitch('disable-gpu-vsync');
+}
+ipcMain.handle('display:sync', (event, enabled) => {
+  if (!win || event.sender !== win.webContents) throw new Error('Unexpected window');
+  if (enabled === true) fs.rmSync(noSyncFile, { force: true });
+  else if (enabled === false) fs.writeFileSync(noSyncFile, '1');
+  return { active: syncAtLaunch, next: !fs.existsSync(noSyncFile) };
+});
 // one fixed address for the game, so saves (localStorage) stay put after updates
 protocol.registerSchemesAsPrivileged([{ scheme: 'stick', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }]);
 
@@ -63,13 +76,25 @@ function applySetupVersionChoice(window) {
 }
 
 let win;
+const discord = require('./discord')();
+ipcMain.on('discord:activity', (event, data) => {
+  if (win && event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame)
+    discord.update(data);
+});
+app.on('before-quit', discord.clear);
 function open() {
   win = new BrowserWindow({
     width: 1280, height: 720, useContentSize: true, backgroundColor: '#000000', title: 'Stick Story: Threads of Ink',
     autoHideMenuBar: true, show: false, icon: path.join(__dirname, 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false }
+    webPreferences: {
+      additionalArguments: discord.configured ? ['--stick-discord'] : [], preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false }
   });
   win.removeMenu();
+  win.webContents.on('did-start-loading', () => {
+    if (!win.webContents.isLoadingMainFrame()) return;
+    discord.clear();
+  });
+  win.webContents.on('render-process-gone', discord.clear);
   win.once('ready-to-show', () => win.show());
   win.webContents.on('before-input-event', (e, i) => {
     if (i.type === 'keyDown' && (i.key === 'F11' || (i.alt && i.key === 'Enter'))) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }

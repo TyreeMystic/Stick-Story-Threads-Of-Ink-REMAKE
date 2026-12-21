@@ -5,19 +5,23 @@
 
 // ---------- big game-mode panel: with 8 modes the names ran under the bubbles ----------
 {const _dmp=drawModePicker;drawModePicker=function(o){if(!o.big)return _dmp(o);
- const t=G.t,k=o.k==null?1:o.k,n=MODES.length;const pw=760,ph=250,px=W-pw-30,py=H-ph-84,e=1-Math.pow(1-Math.min(1,k*1.6),3);
- ctx.save();ctx.translate((1-e)*(pw+60),0);
- ctx.fillStyle='rgba(6,6,12,0.88)';ctx.beginPath();ctx.moveTo(px+20,py);ctx.lineTo(px+pw,py-10);ctx.lineTo(px+pw-10,py+ph);ctx.lineTo(px,py+ph+8);ctx.closePath();ctx.fill();stroke('#f7d21a',3);ctx.stroke();
- brushText('GAME MODES',px+36,py+42,40,'#fff','left','#000');text('Pick how you want to live the story. You can change it later.',px+38,py+76,15,'#bbb','left',FONT,'700');
- const sp=Math.min(120,600/Math.max(1,n-1)),base=Math.min(40,sp*0.4);const L=[];
- MODES.forEach((m,i)=>{const kk=Math.max(0,Math.min(1,(k-0.35-i*0.08)/0.22));if(kk<=0)return;const pop=kk<1?1+Math.sin(kk*Math.PI)*0.35:1;const b=bigBubblePos(i),hov=o.hover===i;
-  L.push({m,i,x:b.x,y:b.y-6,hov,kk,r:(hov?Math.min(46,base*1.2):base)*pop*Math.min(1,kk*1.5)});});
- // bubbles first (the hovered one last, on top), then every name on top of all of them
- for(const b of L.filter(b=>!b.hov).concat(L.filter(b=>b.hov)))modeBubble(b.m,b.x,b.y,b.r,b.hov,o.sel===b.i,t);
- for(const b of L){const words=b.m.name.split(' ');const lines=words.length>1&&sp<110?[words.slice(0,Math.ceil(words.length/2)).join(' '),words.slice(Math.ceil(words.length/2)).join(' ')]:[b.m.name];
-  const sz=b.hov?13:11,y0=b.y+base*1.2+16;ctx.globalAlpha=Math.min(1,b.kk*2);
+ const t=G.t,n=MODES.length,sp=Math.min(126,840/n),base=38;
+ const px=W/2-456,py=H/2-183;
+ ctx.save();
+ ctx.fillStyle='rgba(6,8,18,.88)';ctx.fillRect(0,0,W,H);
+ ctx.fillStyle='#101421';ctx.fillRect(px,py,912,366);
+ ctx.fillStyle='#f7d21a';ctx.fillRect(px,py,912,4);
+ text('Choose a mode',W/2,py+58,36,'#fff','center',FONT,'900');
+ text('Each mode has its own save.',W/2,py+90,18,'#bec5d6','center',FONT,'600');
+ const L=MODES.map((m,i)=>{const b=bigBubblePos(i),hov=o.hover===i;
+  return {m,i,x:b.x,y:b.y,hov,kk:1,r:hov?46:base};});
+ for(const b of L)modeBubble(b.m,b.x,b.y,b.r,b.hov,o.sel===b.i,t);
+ for(const b of L){const words=b.m.name.split(' ');
+  const lines=words.length>1?[words.slice(0,Math.ceil(words.length/2)).join(' '),words.slice(Math.ceil(words.length/2)).join(' ')]:[b.m.name];
+  const sz=14,y0=b.y+68;
   lines.forEach((ln,j)=>{ctx.save();ctx.font=`900 ${sz}px ${FONT}`;ctx.lineWidth=4;ctx.strokeStyle='rgba(6,6,12,0.95)';ctx.lineJoin='round';ctx.textAlign='center';ctx.strokeText(ln,b.x,y0+j*(sz+2));ctx.restore();text(ln,b.x,y0+j*(sz+2),sz,b.hov?b.m.col:'#ddd','center',FONT,'900');});ctx.globalAlpha=1;}
- if(o.hover!=null){const m=MODES[o.hover];text(m.desc,px+pw/2,py+ph-8,16,'#fff','center',FONT,'700');}
+ if(o.hover!=null){const m=MODES[o.hover];text(m.desc,W/2,py+302,19,'#fff','center',FONT,'700');
+  text('◀  ▶   Choose      '+keyName('confirm').split(' /')[0]+'   Confirm',W/2,py+342,16,'#c1c7da','center',FONT,'700');}
  ctx.restore();};}
 
 // ---------- the menu after you've finished everything: a mountain storm worth the ending ----------

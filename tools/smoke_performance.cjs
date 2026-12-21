@@ -148,16 +148,10 @@ async function main(){
  if(!guidance.waiting||!guidance.progress||!guidance.goal||!guidance.carry)throw Error('Chapter guidance checks failed: '+JSON.stringify(guidance));
  const field=await evaluate(`(()=>{
   startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
-  const f=fieldState(),p=G.player;if(!f||f.spots.length!==5)return {error:'No field route'};
-  const place=s=>{p.x=s.x-p.w/2;p.y=s.y-p.h;p.dead=false;};
-  for(let i=1;i<=3;i++){place(f.spots[i]);fieldTick();}
-  fieldStart(f);place(f.spots[4]);fieldTick();
-  const saved=fieldJournal().notes[f.ci]===7&&fieldJournal().best[f.ci]>0;
-  const ended=!f.active;fieldOpen('pause');draw();G.state='pause';
-  return {mask:f.mask,saved,ended,version:GAME_VERSION,safe:SAFE_ERR};
+  drawPlay();G.state='pause';draw();
+  return {removed:typeof fieldState==='undefined'&&!pauseItems().some(i=>i.label==='Field journal'),version:GAME_VERSION,safe:SAFE_ERR};
  })()`);
- if(field.mask!==7||!field.saved||!field.ended||field.version!==expectedGameVersion||field.safe)
-  throw Error('Field checks failed: '+JSON.stringify(field));
+ if(!field.removed||field.version!==expectedGameVersion||field.safe)throw Error('Campaign checks failed: '+JSON.stringify(field));
  const net=await evaluate(`(()=>{
   const handlers={},sent=[];
   const c={metadata:{wire:COOP_WIRE,version:'old'},open:true,on:(k,fn)=>(handlers[k]||(handlers[k]=[])).push(fn),
@@ -196,13 +190,7 @@ async function main(){
    keyed:routeRecordKey(ROUTE_COURSES.indexOf(DAILY_FOLD))==='daily-'+DAILY_FOLD.day};
  })()`);
  if(!daily.repeat||!daily.varied||!daily.keyed)throw Error('Daily route checks failed: '+JSON.stringify(daily));
- const trails=await evaluate(`(()=>{
-  const old=G.save.inkTrail,records=G.save.routeRecords;G.save.routeRecords={};
-  const locked=!trailSelect(1);G.save.routeRecords[0]=120;
-  const equipped=trailSelect(1)&&trailChoice().name==='Copper';
-  G.save.inkTrail=old;G.save.routeRecords=records;saveGame();return {locked,equipped};
- })()`);
- if(!trails.locked||!trails.equipped)throw Error('Ink trail checks failed: '+JSON.stringify(trails));
+ if(!await evaluate("typeof trailSelect==='undefined'&&typeof INK_TRAILS==='undefined'"))throw Error('Ink trails still active');
  const netSmooth=await evaluate(`(()=>{
   const o={__buf:[{tm:100,x:0,y:0},{tm:140,x:40,y:20}]};
   const p=coopRenderPoint(o,150,30),stale=coopRenderPoint(o,700,30);
@@ -294,51 +282,10 @@ async function main(){
  if(!lifts.launched||!lifts.latched||!lifts.art)throw Error('Lift checks failed: '+JSON.stringify(lifts));
  const rooms=await evaluate(`(()=>{
   startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
-  const L=G.L,p=G.player,entry=!!secretEntry();
-  secretEnter();const room=G.sideRoom,inside=!!room&&G.L!==L;
-   room.on=[true,true];secretStep();const opened=G.L.grid[0][room.def.gate]===0;
-  const mural=roomMural(room.def),art=!!mural&&mural===roomMural(room.def)&&mural!==roomMural(SECRET_ROOMS[1]);
-  drawPlay();secretLeave();
-  return {entry,inside,opened,art,restored:G.L===L&&G.player===p&&!G.sideRoom};
+  const removed=typeof secretEntry==='undefined'&&typeof roomStoryOpen==='undefined';
+  drawPlay();return {removed,valid:!!G.player&&!!G.L&&!G.sideRoom};
  })()`);
- if(!rooms.entry||!rooms.inside||!rooms.opened||!rooms.art||!rooms.restored)throw Error('Hidden room checks failed: '+JSON.stringify(rooms));
- const journal=await evaluate(`(()=>{
-  startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
-  const held=Input.held.up,prev=Input.prev.up;
-  try{
-   secretEnter();const room=G.sideRoom,p=G.player;room.on.fill(true);
-   const x=(G.L.arenaX-3)*TILE;p.x=x-p.w/2;p.y=15*TILE-p.h-2;p.vx=p.vy=0;
-   Input.held.up=true;Input.prev.up=false;secretStep();
-   const recorded=!!(G.save.roomStories||{})[SECRET_ROOMS.indexOf(room.def)]&&!G.sideRoom;
-   const hub=G.hub,state=G.state;G.hub={menu:null};roomStoryOpen();G.hub=null;draw();
-   const readable=roomStoryItems()[SECRET_ROOMS.indexOf(room.def)].label===room.def.name;
-   G.hub=hub;G.state=state;return {recorded,readable};
-  }finally{Input.held.up=held;Input.prev.up=prev;if(G.sideRoom)secretLeave();}
- })()`);
- if(!journal.recorded||!journal.readable)throw Error('Room journal failed: '+JSON.stringify(journal));
- const seals=await evaluate(`(()=>{
-  startChapter(2);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
-  secretEnter();const room=G.sideRoom,p=G.player,held=Input.held.up,prev=Input.prev.up;
-  try{
-   const visit=i=>{const s=secretSwitch(room.def.switches[i]);p.x=s.x-p.w/2;p.y=s.y-p.h-2;p.vx=p.vy=0;
-    Input.held.up=true;Input.prev.up=false;secretStep();};
-   visit(0);const rejected=!room.on.some(Boolean);visit(1);visit(0);visit(2);
-   drawPlay();return {rejected,opened:room.on.every(Boolean)&&G.L.grid[0][room.def.gate]===0};
-  }finally{Input.held.up=held;Input.prev.up=prev;secretLeave();}
- })()`);
- if(!seals.rejected||!seals.opened)throw Error('Ordered seals failed: '+JSON.stringify(seals));
- const timed=await evaluate(`(()=>{
-  startChapter(0);for(let i=0;i<8&&G.state==='cut'&&G.cut;i++)G.cut.end();
-  const ci=G.chIdx;G.chIdx=3;secretEnter();const room=G.sideRoom,p=G.player,held=Input.held.up,prev=Input.prev.up;
-  try{
-   const visit=i=>{const s=secretSwitch(room.def.switches[i]);p.x=s.x-p.w/2;p.y=s.y-p.h-2;p.vx=p.vy=0;
-    Input.held.up=true;Input.prev.up=false;secretStep();};
-   visit(0);const started=room.deadline>room.ticks;
-   Input.held.up=false;room.deadline=room.ticks+1;secretStep();const reset=!room.on.some(Boolean)&&!room.deadline;
-   visit(0);visit(1);return {started,reset,opened:room.on.every(Boolean)};
-  }finally{Input.held.up=held;Input.prev.up=prev;secretLeave();G.chIdx=ci;}
- })()`);
- if(!timed.started||!timed.reset||!timed.opened)throw Error('Timed seals failed: '+JSON.stringify(timed));
+ if(!rooms.removed||!rooms.valid)throw Error('Campaign room check failed');
  const menus=await evaluate(`(()=>{
   const state=G.state,hub=G.hub;
   quickApply(QUICK_PROFILES[3]);const cap=G.save.set.fps;quickUndo();

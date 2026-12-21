@@ -1,6 +1,9 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('stickApp', {
   isApp: true,
+  discordReady: process.argv.includes('--stick-discord'),
+  discord: data => ipcRenderer.send('discord:activity',data),
+  displaySync: enabled => ipcRenderer.invoke('display:sync', enabled),
   check: () => ipcRenderer.invoke('upd:check'),
   apply: () => ipcRenderer.invoke('upd:apply'),
   rollbackList: () => ipcRenderer.invoke('rollback:list'),
