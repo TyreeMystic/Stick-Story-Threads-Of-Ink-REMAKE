@@ -53,12 +53,32 @@ function weightFrame(p,base){
    if(!air[id])return base;
    return weightKeys(tick,[[0,w.hang],[move.hit[0]-1,w.tuck],[move.hit[0],air[id]],[move.hit[1],air[id]],[move.dur,w.drop]]);
   }
+  if(id==='dashatk'&&move.hit)return weightKeys(tick,[[0,w.low],[move.hit[0]-1,w.drive],[move.hit[0],w.smash],[move.hit[1],w.follow],[move.dur,w.rest]]);
   if(!['jab1','jab2','jab3','fstrong'].includes(id))return base;
-  const hit=move.hit[0],end=move.dur,heavy=!!move.heavy,up=id==='jab2';
-  const wind=up?w.coil:w.pull,impact=up?w.hook:w.cross;
-  return weightKeys(tick,[[0,id==='jab1'?w.brace:id==='jab2'?w.follow:id==='jab3'?w.hook:w.pull],
-   [hit-2,wind],[hit-1,lerpPose(wind,impact,.22)],[hit,impact],[hit+(heavy?4:1),impact],
-   [hit+(heavy?8:4),up?w.brace:w.follow],[end-2,w.brace],[end,POSE.idle]]);
+  const hit=move.hit[0],end=move.dur;
+  // The lead hand snaps straight, the far arm crosses underneath it.
+  const lead=weightPose(5,-28,21,-47,28,-59,49,-47,9,-34,21,0,-16,0);
+  const chamber=weightPose(-4,-23,4,-44,10,-56,22,-41,-9,-25,18,0,-16,0);
+  const rear=p.atk.launch?{...w.hook,hF:[-4,-36],hB:[24,-76]}:
+    weightPose(8,-25,24,-43,30,-55,9,-27,51,-50,22,0,-18,0);
+  const reset=weightPose(0,-27,9,-47,16,-59,1,-29,30,-41,19,0,-15,0);
+  let strike;
+  if(id==='jab1'||id==='jab2'){
+   const first=id==='jab1',impact=first?lead:rear;
+   const load=first?weightPose(-5,-26,-3,-47,3,-60,-18,-34,15,-43,17,0,-15,0):
+    weightPose(-6,-23,1,-43,8,-55,22,-40,-18,-30,18,0,-16,0);
+   strike=weightKeys(tick,[[0,first?w.brace:chamber],[hit-3,load],[hit-2,load],
+    [hit-1,lerpPose(load,impact,.32)],[hit,impact],[hit+2,impact],
+    [hit+5,first?chamber:reset],[end,w.rest]]);
+  }else{
+   strike=weightKeys(tick,[[0,id==='jab3'?reset:w.pull],[hit-3,w.pull],
+    [hit-1,lerpPose(w.pull,w.smash,.22)],[hit,w.smash],[hit+3,w.smash],
+    [hit+7,w.follow],[end-2,w.brace],[end,w.rest]]);
+  }
+  if(!mobileJab(p))return strike;
+  const stride=weightStride(m.distance),mix=clamp(Math.abs(p.vx)/3,0,1);
+  const legs=lerpPose(strike,stride,mix);
+  return {...strike,fF:legs.fF,fB:legs.fB,hip:lerpPose(strike,stride,mix*.55).hip};
  }
  if(p.chargeT)return lerpPose(base,w.pull,.8);
  if(p.dashT)return lerpPose(w.low,w.drive,clamp((11-p.dashT)/2,0,1));
@@ -95,14 +115,17 @@ function weightFrame(p,base){
   if(this.ground)m.second=-99;else if(!ground&&this.jumps<jumps&&this.vy<0)m.second=m.time;
   if(this.ground&&!ground&&vy>4){m.touch=m.time;m.speed=vy;}
   if(this.ground&&ground&&((Math.abs(vx)>3&&this.facing!==facing)||dashT===1||(Math.abs(vx)>3&&Math.abs(this.vx)<3&&!this.atk)))m.stop=m.time;
-  if(this.ground&&!dashT&&!this.atk)m.distance+=Math.min(10,Math.abs(this.x-x));
+  if(this.ground&&!dashT&&(!this.atk||mobileJab(this))){
+   const travel=clamp((this.x-x)*this.facing,-10,10);
+   m.distance=(m.distance+travel+144)%144;
+  }
   return r;
  };
  const render=drawStick;
  drawStick=function(o){
   const p=motionActor;
   if(!p||!o?.pose||G.save.set.expressiveMotion===false||!mvNew()||Math.abs(o.x-p.cx)>1||Math.abs(o.y-p.y-p.h)>1)return render.apply(this,arguments);
-  return render.call(this,{...o,pose:weightFrame(p,o.pose)});
+  return render.call(this,{...o,armDepth:!o.weapon&&!o.hand&&!!p.atk&&["jab1","jab2","jab3"].includes(p.atk.id),pose:weightFrame(p,o.pose)});
  };
 }
 

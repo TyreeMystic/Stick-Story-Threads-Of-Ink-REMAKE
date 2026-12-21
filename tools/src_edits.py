@@ -68,3 +68,10 @@ EDITS.extend([
  ("mp.focus=true;mp.hover=Math.max(0,MODES.findIndex(m=>m.id===CUR_MODE));SFX.blip();return;", "inkModeOpen();SFX.blip();return;"),
 ])
 
+
+EDITS.extend([
+ ("Math.abs(this.vx)>5.2||this.dashT>0", "this.dashT>0||(!combatSolo(this)&&Math.abs(this.vx)>5.2)"),
+ ("else if(lockMove){this.vx*=this.atk.m.slide?0.94:0.82;}", "else if(lockMove&&mobileJab(this)&&mx){const goal=mx*(mx===this.facing?4.6:3.1)*this.spd;this.vx+=clamp(goal-this.vx,-1.4,1.4);}else if(lockMove){this.vx*=this.atk.m.slide?0.94:0.82;}"),
+])
+
+EDITS.append(("poly([sh,[eB[0],eB[1]],[eB[2],eB[3]]]);poly([hip,", "poly([sh,[eB[0],eB[1]],[eB[2],eB[3]]]);if(o.armDepth&&col===o.color&&!o.flash){ctx.save();ctx.shadowBlur=0;stroke('rgba(6,14,36,.43)',w);poly([sh,[eB[0],eB[1]],[eB[2],eB[3]]]);ctx.restore();}poly([hip,"))

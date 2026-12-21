@@ -1,4 +1,7 @@
 // Solo combat branches. Keep existing moves and collision checks authoritative.
+function mobileJab(p){
+ return p.ground&&p.atk&&(p.atk.id==='jab1'||p.atk.id==='jab2')&&combatSolo(p);
+}
 function combatSolo(p){
  return !!p&&p===G.player&&G.state==='play'&&!G.course&&!G.sideRoom&&!p.dead&&
   !COOP.role&&!G.gameOver&&!p.hurtT&&!p.power&&!p.healT;
@@ -8,6 +11,9 @@ function combatSolo(p){
  Player.prototype.startAtk=function(id,charge){
   const launch=combatSolo(this)&&id==='jab2'&&down('up');
   const r=start.apply(this,arguments);
+  if(mobileJab(this)&&down('left')!==down('right')){
+   this.atk.m={...this.atk.m,vx:null};
+  }
   if(launch&&this.atk){
    this.atk.launch=true;
    this.atk.m={...this.atk.m,ang:87,kb:12,box:[-6,-79,104,75]};
@@ -138,3 +144,4 @@ function combatSolo(p){
   return r;
  };
 }
+

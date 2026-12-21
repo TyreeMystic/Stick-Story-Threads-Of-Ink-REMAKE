@@ -26,7 +26,7 @@ for _old, _new in [
 ]:
     assert src.count(_old) == 1, "movement edit must match once: " + _old
     src = src.replace(_old, _new)
-PATCHES = ["speed.js","behind.js","remaster.js", "fixes.js", "lighting2.js", "chapters.js", "pathlight.js", "safety.js", "settings_ui.js", "updates_patch.js","cinema.js","logofonts.js","logo.js","menus.js","animation.js","movement.js","acting.js","fights.js","enemyanim.js","gun.js","classic.js","intro.js","camera.js","appupdate.js","clouds.js","wind.js","windv2.js","gameplay2.js","training.js","wardrobe.js","weapon.js","wardrobe2.js","gadgets.js","town.js","town_detail.js","music2.js","lobbymusic.js","housemusic.js","castlife.js","patchnotes.js","pc.js","charms.js","bossrush.js","ngplus.js","bossmusic.js","trophies.js","achievements.js","menuscenes.js","wardrobe3.js","inkstyle.js","fallkills.js","ending2.js","fireglow.js","fix362.js","coop.js","inksync.js","misc386.js","savebak.js","coopx.js","coopspecial.js","miniplayer.js","performance.js","weight.js","character_motion.js","story_polish.js","motion_finish.js","companion_talk.js","rollback_ui.js","net_resilience.js","coop_relay.js","route_courses.js","world_finish.js","dialogue_pass.js","ink_lifts.js","pixel_scenery.js","companion_memories.js","quick_settings.js","menu_finish.js","pixel_finish.js"]
+PATCHES = ["speed.js","behind.js","remaster.js", "fixes.js", "lighting2.js", "chapters.js", "pathlight.js", "safety.js", "settings_ui.js", "updates_patch.js","cinema.js","logofonts.js","logo.js","menus.js","animation.js","movement.js","acting.js","fights.js","enemyanim.js","gun.js","classic.js","intro.js","camera.js","appupdate.js","clouds.js","wind.js","windv2.js","gameplay2.js","training.js","wardrobe.js","weapon.js","wardrobe2.js","gadgets.js","town.js","town_detail.js","music2.js","lobbymusic.js","housemusic.js","castlife.js","patchnotes.js","pc.js","charms.js","bossrush.js","ngplus.js","bossmusic.js","trophies.js","achievements.js","menuscenes.js","wardrobe3.js","inkstyle.js","fallkills.js","ending2.js","fireglow.js","fix362.js","coop.js","inksync.js","misc386.js","savebak.js","coopx.js","coopspecial.js","miniplayer.js","performance.js","weight.js","character_motion.js","story_polish.js","motion_finish.js","companion_talk.js","net_resilience.js","coop_relay.js","route_courses.js","world_finish.js","dialogue_pass.js","ink_lifts.js","pixel_scenery.js","companion_memories.js","quick_settings.js","menu_finish.js","pixel_finish.js"]
 PATCHES.append("daily_fold.js")
 PATCHES.append("coop_render_smooth.js")
 PATCHES.append("ink_ferries.js")
@@ -48,6 +48,7 @@ PATCHES.append("remake_courses.js")
 PATCHES.append("remake_campaign_art.js")
 PATCHES.append("clean_menus.js")
 PATCHES.append("combat.js")
+PATCHES.append("current_settings.js")
 import subprocess as _sp, sys as _sys
 _sp.run([_sys.executable,str(root/"tools"/"gen_patchnotes.py")])
 PATCHES = [f for f in PATCHES if (root / "tools" / f).exists()]
