@@ -330,10 +330,18 @@ function hostStep(){
  if(r.mode==='fall'){if(++r.t>257||pressed('confirm')){r.t=0;r.mode='room'}return}
  if(r.mode!=='room'){
   const count=r.mode==='upgrade'?3:r.mode==='loadout'?1+(memo().best>=3)+(memo().best>=5):2;
+  const click=Input.click;
+  let choose=false;
+  if(click?.fresh){
+   click.fresh=false;
+   const cards=r.mode==='upgrade'||r.mode==='loadout';
+   const i=cards?Math.floor((click.x-103)/365):Math.floor((click.y-300)/89);
+   if(i>=0&&i<count&&(cards?click.y>=203&&click.y<=583&&click.x-103-i*365<344:click.x>=154&&click.x<=1116&&click.y-300-i*89<72)){sel=i;choose=true}
+  }
   if(pressed('up')||pressed('left'))sel=(sel+count-1)%count;
   if(pressed('down')||pressed('right'))sel=(sel+1)%count;
   if(pressed('back')||pressed('pause')){if(r.mode==='pause')r.mode='room';else if(r.mode==='upgrade')return;else{const old=previous;start();previous=old}return}
-  if(pressed('confirm')||pressed('jump')){
+  if(choose||pressed('confirm')||pressed('jump')){
    if(r.mode==='upgrade')prize(r.offer[sel]);
    else if(r.mode==='loadout'){r.gun=sel;floor()}
    else if(sel){const old=previous;start();previous=old}
@@ -382,7 +390,7 @@ function step(){
  }
 }
 
-const stations=['The ledger','Specimen jars','Relay forge','The descent','The rack','Tape deck','The mirror'];
+const stations=['Run stats','Enemies','Forge','Start run','Upgrades','Recordings','Outfit'];
 const foeNames={x:'Rattlejaw',q:'Tooth spider',d:'Sentry eye',o:'Drowned wisp',s:'The shroud'};
 const hints={x:'Dash past the snap. Strike from behind.',q:'It springs along its red line.',d:'Turn the shots back with parry.',o:'Cold light. Never stand still.',s:'Hold the torch toward its face.'};
 const relics=[['Stitched lining',32,'Start with one extra heart'],['Carbon soles',68,'Start with Slipstream'],['Return cell',115,'Start with one pit rescue']];
@@ -521,13 +529,14 @@ function refuge(){
  hero({...actor(0),x:roomX,y:541,face:roomDir,feet:roomStep,vx:down('right')||down('left')?5:0},1.32);
  label('THE STILLROOM',55,54,31);label('PART IV   /   YELLOW     •     LOOPBREAKER',56,89,14,ice);
  label('Deepest   '+m.best+'     /     Shards   '+m.shards,1225,62,19,amber,'right');
+ label(['Review your runs and boss victories','Inspect creatures you encountered','Spend shards on permanent upgrades','Select a weapon and descend','Browse your discovered circuits','Read Yellow’s memories','Change Yellow’s clothes'][idx],640,595,20,amber,'center');
  label(remote?'The host is preparing the run':keyName('up')+'   '+stations[idx]+'       ·       Move to browse       ·       Back to the street',640,634,19,bone,'center');
  label('Hollow Choir     /     Music and creatures from Loopbreaker',640,680,13,'#8da4a7','center');
  if(!screen)return;
  box(0,0,W,H,'#020609d9');box(220,115,840,490,'#101e24');box(220,115,840,3,amber);
  label(stations[screen-1],272,171,32);label((page+1)+' / '+pages(),1004,171,17,ice,'right');
  const row=(s,j,c=bone)=>label(s,274,239+j*46,20,c,'left',730);
- if(screen===1){
+ if(screen===1){hero({...actor(0),x:850,y:452,face:-1},2.8);
   const vals=page?['Outfits     Loopbreaker','Run blueprints     '+Object.keys(m.found).length+' / '+upgrades.length,'Boss victories     '+Object.values(m.bosses).reduce((x,y)=>x+y,0),'Loop breaks     '+m.victories,'Shards held     '+m.shards]:['Runs     '+m.runs,'Deepest room     '+m.best,'Rooms cleared     '+m.clears,'Deaths     '+m.deaths,'Kills     '+Object.values(m.kills).reduce((x,y)=>x+y,0)];
   vals.forEach((v,i)=>row(v,i));
  }
@@ -537,10 +546,10 @@ function refuge(){
    foe({x:853,y:335,ax},8,{x:400,y:340});row(foeNames[ax],0,amber);row('Felled   '+(m.kills[ax]||0),1);row(hints[ax],4);
   }}
  }
- if(screen===3){const [name,cost,desc]=relics[page];row(name,0,amber);row(desc,1);row('Permanent   /   '+cost+' shards     •     You have '+m.shards,3);row(m.relics[page]?'Installed':keyName('confirm')+'   Install',4,ice)}
+ if(screen===3){illustration([1,3,5][page],871,307,amber,.85);const [name,cost,desc]=relics[page];row(name,0,amber);row(desc,1);row('Permanent   /   '+cost+' shards     •     You have '+m.shards,3);row(m.relics[page]?'Installed':keyName('confirm')+'   Install',4,ice)}
  if(screen===5)upgrades.slice(page*5,page*5+5).forEach(([s,t],i)=>row(m.found[page*5+i]?s+'    /    '+t:'Unrecovered schematic',i));
  if(screen===6){row('Recording '+(page+1),0,ice);row(m.notes[page]?lore[page]:'Only static.',2)}
- if(screen===7){row('Loopbreaker   /   Yellow',0,amber);row('Green shirt, white stripe and an orange scarf.',1);row('Always worn below. Optional outside.',2);row(keyName('confirm')+'   Equip or remove on Yellow',4,ice)}
+ if(screen===7){hero({...actor(0),x:874,y:409,face:-1},2.6);row('Loopbreaker   /   Yellow',0,amber);row('Green shirt, white stripe and an orange scarf.',1);row('Always worn below. Optional outside.',2);row(keyName('confirm')+'   Equip or remove on Yellow',4,ice)}
  label('Left / Right   Browse      •      Back   Close',274,550,16,ice);
 }
 
@@ -606,17 +615,77 @@ function world(){
  box(0,657,W,63,'#04080cde');label(msg,640,688,18,bone,'center');
 }
 function pickLine(i){return ['I remember the way back.','The voices sound like me.','The door is breathing again.'][i%3]}
+const cardTypes=[0,1,1,2,3,4,3,1,5,1,3,3,4,2,5,4,3,1,5,2,4,1,5,2,4,1,2,3,4,0];
+function illustration(kind,x,y,c,size=1){
+ ctx.save();ctx.translate(x,y);ctx.scale(size,size);ctx.rotate(-.08);
+ glow(0,0,123,c+'38');
+ const rim='#070d15',metal='#698286',pale='#dfeadf';
+ const bar=(a,b,u,v,w,color)=>{stroke(color,w);line(a,b,u,v)};
+ const disc=(x,y,r,col)=>ascDisc(x,y,r,col);
+ const poly=ascPoly;
+ for(let i=0;i<12;i++){const a=i*2.4+scene*.005,r=70+i%4*11;box(Math.cos(a)*r,Math.sin(a)*r*.72,3,3,c+'90')}
+ ctx.rotate(-.32);
+ if(kind===0||kind===6){
+  const end=kind===6?93:70;
+  bar(-80,0,18,0,16,rim);bar(-78,0,-24,0,9,metal);
+  for(let i=-72;i< -23;i+=10)bar(i,-4,i-3,4,3,rim);
+  poly(pale,[-21,-13],[end,-13],[end-21,10],[-23,14]);
+  poly(c,[-20,0],[end,-13],[end-21,10],[-23,14]);
+  bar(-24,-23,-24,23,9,rim);bar(-24,-20,-24,20,4,c);
+  if(kind===6)bar(0,-23,104,-23,3,c);
+ }else if(kind===2){
+  poly(metal,[-62,-9],[-21,-9],[-38,48],[-72,42]);box(-62,-29,117,41,rim);box(-58,-26,97,20,pale);box(33,-19,41,23,metal);
+  for(let i=-24;i<28;i+=13)box(i,-28,7,34,c);
+  disc(-43,-9,12,rim);disc(-43,-9,6,c);bar(72,-7,98,-7,4,c);
+ }else if(kind===1){
+  ctx.rotate(.4);disc(-24,-17,33,c);disc(24,-17,33,c);poly(c,[-55,-7],[55,-7],[0,58]);
+  box(-6,-27,12,50,rim);box(-25,-8,50,12,rim);
+ }else if(kind===3){
+  for(let i=-1;i<=1;i++)poly(i===0?pale:c,[i*41-36,-43],[i*41+11,0],[i*41-36,43],[i*41-12,43],[i*41+38,0],[i*41-12,-43]);
+ }else if(kind===4){
+  bar(-66,0,20,0,31,metal);poly(rim,[-6,-13],[26,-26],[26,26],[-6,13]);bar(27,-23,27,23,6,c);poly(c+'92',[30,-17],[91,-44],[91,44],[30,17]);
+ }else{
+  poly(c,[-51,-45],[0,-55],[51,-45],[42,21],[0,65],[-42,21]);
+  poly(rim,[-40,-36],[0,-44],[40,-36],[32,17],[0,50],[-32,17]);bar(-19,7,-1,22,7,c);bar(-1,22,22,-21,7,c);
+ }
+ ctx.restore();
+}
+function cards(r){
+ const guns=r.mode==='loadout';
+ label('HOLLOW CHOIR    /    '+(guns?'ARMORY':'ROOM '+r.floor+' CLEARED'),640,62,16,ice,'center');
+ label(guns?'Choose your weapon':'Choose one upgrade',640,117,42,bone,'center');
+ label(guns?'Keep your Stillroom upgrades. Campaign charms stay outside.':'This upgrade lasts until the end of your run.',640,164,18,'#afc2c6','center');
+ for(let i=0;i<3;i++){
+  const active=sel===i,id=guns?i:r.offer[i],locked=guns&&i>0&&(r.library||memo()).best<i*2+1;
+  const [name,desc]=guns?[kit[i],['Fast close-range combos','Fires at the nearest enemy ahead','Slower strikes with extra reach'][i]]:upgrades[id];
+  const x=103+365*i,y=active?203:218,c=locked?'#829598':active?amber:ice;
+  box(x,y,344,365,active?'#213339':'#101c24');box(x,y,344,4,c);
+  ctx.strokeStyle=c+'74';ctx.lineWidth=1;ctx.strokeRect(x+7,y+8,330,350);
+  const kind=guns?[0,2,6][i]:cardTypes[id];
+  label(guns?['MELEE','RANGED','HEAVY'][i]:['DAMAGE','HEALTH','TECH','MOVEMENT','LIGHT','PARRY'][kind],x+23,y+31,14,c);
+  if(!guns&&r.mods[id])label('×'+r.mods[id]+' → ×'+(r.mods[id]+1),x+315,y+31,14,c,'right');
+  ctx.save();if(locked)ctx.globalAlpha=.43;illustration(kind,x+172,y+127+Math.sin(scene*.055+i)*3,c);ctx.restore();
+  label(name,x+172,y+219,26,bone,'center',312);
+  label(desc,x+172,y+257,17,'#c2d1cf','center',306);
+  box(x+28,y+296,288,43,active?amber:'#1a2a32');
+  label(locked?'Unlock at room '+(i*2+1):active?keyName('confirm')+(guns?'   Start run':'   Take upgrade'):'Available',x+172,y+318,16,active?'#101921':c,'center');
+ }
+ label(remote?'Waiting for the host':'←   →    Choose      /      '+keyName('confirm')+'   Confirm'+(guns?'      /      Back   Stillroom':''),640,636,18,ice,'center');
+}
 function render(){
  const r=run;ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;
  if(r.mode==='refuge')refuge();
  else if(r.mode==='room'||r.mode==='fall')world();
  else{
   vault(0,true);box(0,0,W,H,'#02060ac9');
+  if(r.mode==='loadout'||r.mode==='upgrade'){cards(r);ctx.restore();return}
+  if(r.mode==='dead')foe({ax:'s',x:1020,y:159},7,{x:545,y:200});
+  else hero({...actor(0),x:1024,y:225,face:-1},2.1);
   const info={
    loadout:['Take a prototype','No campaign charms. Only Stillroom gear and the circuits you find here.'],
    upgrade:['Splice a circuit','Choose one. Effects stack until this run ends.'],
-   pause:['Between breaths','Current build'],
-   dead:['The room remembers','Your gear is gone. The Stillroom keeps what you found.'],
+   pause:['Run paused','Room '+r.floor+'    /    '+kit[r.gun]+'    /    '+r.bells+' voices'],
+   dead:['Run ended   /   Room '+r.floor,'Your gear is gone. The Stillroom keeps what you found.'],
    free:['Silence','Yellow wakes on the street. The rain has stopped. For once, the house is quiet.']
   }[r.mode];
   label('LOOPBREAKER    /    THE HOLLOW CHOIR',155,98,16,ice);
