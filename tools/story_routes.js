@@ -4,13 +4,14 @@
  const say=(id,line)=>['say',id,line],actor=(id,x,facing=1)=>['a',id,{x,facing}];
  const out=['fade',1,32],open=['fade',0,32];
  // Title, actors, opening exchange, warning before the final battle, last words.
+ KIT.violet.splice(0,KIT.violet.length,'mend');
  const routes={
- story:['The quiet road','pink','blue','Race you to the crossing.','You said your ankle hurt.','The roof is tied to his ink. Watch the beams when he falls.','Save me the chipped cup.'],
- easy:['One step','pink','blue','That first jump looks a long way down.','Look at me. We go on three.','Wait for my light. We can get through together.','One breath. Then another. Just like we practiced.'],
+ story:['The quiet road','pink','blue','Race you to the crossing.','You said your ankle hurt.','If you get hit, come straight back to me. Don’t try to hide it.','Save me the chipped cup.'],
+ easy:['One step','pink','blue','That first jump looks a long way down.','Look at me. We go on three.','Stay close. I need both hands to close that cut.','One breath. Then another. Just like we practiced.'],
  main:['Borrowed light','yellow','blue','Tell me how it started. Leave nothing out.','Then walk it in my shoes, Yellow.','All those powers you copied. Do you remember who taught you each one?','When you use my light, remember the clinic, too.'],
  guy:['The spare key','guy','brown','You know I can’t shoot lightning, right?','Good. Lightning’s lousy at picking locks.','Guy found the service stairs. Keep that doorway clear.','Tell Guy the spare key’s under the teapot.'],
- hard:['Fault lines','blue','pink','See that crack? One hit and this bridge folds.','Then stop jumping on it.','Two supports left. Hit the wrong one and the ceiling goes.','You can put the weight down now.'],
- true:['Two cups','yellow','violet','Why do you always set two cups out?','So you have to come back and wash yours.','If the beam drops, catch my wrist. I can hold it for one breath.','You owe me the washing up.'],
+ hard:['Fault lines','blue','pink','See that crack? One hit and this bridge folds.','Then stop jumping on it.','Yellow, that cut’s still open. Let me see it.','You can put the weight down now.'],
+ true:['Two cups','yellow','violet','Why do you always set two cups out?','So you have to come back and wash yours.','Watch his hand. That’s where the spear came from when he hit Blue.','You owe me the washing up.'],
  real:['Roll call','pink','blue','If the lights go out, how do I find you?','Two knocks. Wait for two back. Nobody gets left behind.','Two knocks from the east stair. Blue’s got everyone clear.','Count again. Even him.']
  };
  function scene(bg,a,b,one,two){
@@ -23,7 +24,7 @@
  main:[['You’re doing my walk again.','Your left foot drags. I never noticed.'],['Can you copy a memory?','Only the parts that hurt.'],['Which of those voices is yours?','The one asking you to stay.']],
  guy:[['You picked a lock with a needle?','Two locks. One was on the inside.'],['Please tell me you brought the key.','I brought the door.'],['You kept the broken handle?','Only souvenir I could afford.']],
  hard:[['You’re bleeding through the bandage.','Tie it tighter. We’ve got stairs.'],['We get one shot at that bridge.','Then wait for my signal.'],['You flinch every time it rains.','Sounds like the roof giving way.']],
- true:[['I broke your cup.','I can mend the crack. Keep the pieces.'],['Your hand’s cold.','Then don’t let go.'],['How long can you hold a light wall?','One breath. After that, you pull me clear.']],
+ true:[['I broke your cup.','Keep the pieces. I’ve got glue.'],['Your hand’s cold.','Then don’t let go.'],['What do I do while you’re healing me?','Keep your eyes on him. I’ll have my hands full.']],
  real:[['Two knocks on every door?','Every door. Even the ones we boarded up.'],['I heard someone under the street.','Knock back. I’ll find a way down.'],['How many people are in the shelter?','All of them. We need a bigger table.']]
  };
  const rescue={
@@ -55,21 +56,36 @@
    ['sfx','boom'],['shake',16],['cam',640,1],['aura',V,'#c899ff'],actor(B,1100,-1),
    ['dash',B,840,16],say(C,'Everyone’s out!'),say(V,r[6]),['pose',SOM,'idle'],
    ['walk',SOM,950,48,true],say(B,'Sombra. You’re coming with us. You’ve got a lot to answer for.'),out]);
-  end.push(...base.slice(8,15),['sfx','boom'],['shake',12],['cam',400,1.25],
-   ['a','debris',{x:300,y:-200,alpha:1}],['tween','debris',{y:280},28],
-   ['dash',V,290,12],['aura',V,'#daafff'],['flash','#debaff',.45],
-   say(V,'Cyan! Get the last family through. I’ve got the beam.'),
-   ['walk',C,70,38],['tween','debris',{y:344},26],say(C,'Clear!'),['sfx','heavy']);
-  if(mode==='true')return end.concat([['dash',Y,350,10],say(Y,'Now, Violet!'),
-   ['dash',V,580,15,true],['dash',Y,650,15],['tween','debris',{y:540},10],['shake',18],
-   ['cam',610,1.8],say(Y,'You’re still holding my hand.'),say(V,r[6]),out]);
-  return end.concat([say(V,'My wall’s splitting!'),['dash',Y,390,12,true],['aura',V,null],
-   ['tween','debris',{y:540},8],['shake',24],['sfx','heavy'],['pose',V,'lie'],
-   ['tween','debris',{x:75,y:560},34],['pose',Y,'kneel'],['cam',340,2],
-   say(Y,'Use Mend. Here, take my ink.'),say(V,'I spent the last of it holding the wall.'),
-   say(Y,'They’re safe. All of them.'),say(V,r[6]),['wait',55],say(V,'Promise me you won’t shut everyone out.'),
-   say(Y,'I promise.'),['wait',75],say(Y,'Violet?'),['wait',95],out]);
+  // Sombra is still alive. Keep his casting hand and the clinic pair in one shot.
+  end[5]=actor(V,635,-1);
+  end.push(['cam',530,1.35],['pose',Y,'hurt'],['fx','ink',540,492,'#b82a43'],
+   ['pose',Y,'kneel'],say(C,'Yellow, your side!'),['walk',C,205,24,true],
+   ['walk',V,603,16],['face',V,-1],['face',Y,1],['pose',V,'kneel'],say(V,'Hand here. Press down.'),
+   ['aura',Y,'#cb99ff'],['wait',38],say(V,'There. Take a breath.'),
+   ['pose',Y,'idle'],['aura',Y,null],['pose',SOM,'stance'],['fx','ink',725,485,'#15101c'],
+   ['a','lastSpear',{x:720,y:483}],['wait',22],say(C,'His hand!'),['atk',SOM]);
+  if(mode==='true')return end.concat([
+   ['dash',V,375,12,true],['dash',Y,315,12,true],['tween','lastSpear',{x:490,y:535},14],
+   ['clash',490,535],['del','lastSpear'],['ash',SOM],['wait',50],['cam',350,2],
+   ['pose',V,'idle'],['face',V,-1],['face',Y,1],say(V,'You saw it.'),say(Y,'I was watching his hand. Just like you said.'),
+   say(V,r[6]),out]);
+  return end.concat([['tween','lastSpear',{x:603,y:503},12],['sfx','heavy'],['shake',12],
+   ['pose',V,'hurt'],['del','lastSpear'],['fx','ink',603,503,'#741d38'],['wait',14],
+   ['ash',SOM],['pose',V,'lie'],['pose',Y,'kneel'],['cam',565,2.1],
+   say(Y,'Violet?'),['wait',24],say(V,'Did it close?'),say(Y,'Yeah. Look. It stopped bleeding.'),
+   say(V,r[6]),say(V,'Promise you’ll still go home.'),say(Y,'I promise.'),['wait',28],say(Y,'Your turn. Tell me where to put my hands.'),
+   ['wait',55],say(Y,'Violet, show me.'),['wait',85],['walk',C,485,52],
+   ['pose',C,'kneel'],['wait',65],say(C,'Yellow... she’s gone.'),['wait',90],out]);
  }
+ const drawActor=Cut.prototype.drawActor;
+ Cut.prototype.drawActor=function(a,pose){
+  if(a.id!=='lastSpear')return drawActor.apply(this,arguments);
+  ctx.save();ctx.translate(a.x,a.y);ctx.rotate(-.09);
+  ctx.fillStyle='#10091a';ctx.strokeStyle='#db99ef';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(40,-11);ctx.lineTo(32,-4);
+  ctx.lineTo(110,-2);ctx.lineTo(110,2);ctx.lineTo(32,4);ctx.lineTo(40,11);
+  ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+ };
  function edit(name,base,mode){
   const r=routes[mode]||routes.story;
   if(name==='c1intro'){const first=scene('night',...r.slice(1,5));first.splice(4,0,['cap',MODE(mode).name,r[0]]);return [['music','s_calm'],...first,['routeReset'],...base]}
