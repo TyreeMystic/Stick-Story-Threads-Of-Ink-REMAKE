@@ -49,7 +49,7 @@ PATCHES.append("remake_campaign_art.js")
 PATCHES.append("clean_menus.js")
 PATCHES.append("combat.js")
 PATCHES.append("current_settings.js")
-PATCHES.append("ascents.js")
+PATCHES.extend(["ascents.js","choir_assets.js","hollow.js"])
 import subprocess as _sp, sys as _sys
 _sp.run([_sys.executable,str(root/"tools"/"gen_patchnotes.py")])
 PATCHES = [f for f in PATCHES if (root / "tools" / f).exists()]
