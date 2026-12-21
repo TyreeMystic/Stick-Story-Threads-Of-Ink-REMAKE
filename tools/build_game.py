@@ -10,6 +10,16 @@ src = src.replace("</head>", "<script>" + peer + "</script></head>", 1)
 ver = (root / "tools" / "version.txt").read_text().strip()
 assert "const GAME_VERSION='25.1';" in src
 src = src.replace("const GAME_VERSION='25.1';", "const GAME_VERSION='" + ver + "';")
+# Replace the title-only label with a single display overlay outside the camera.
+_title_version = "{const _dt=drawTitle;drawTitle=function(){_dt.apply(this,arguments);ctx.save();ctx.globalAlpha=0.55;text('v'+GAME_VERSION,W-12,16,12,'#fff','right',FONT,'700');ctx.restore();};}"
+assert src.count(_title_version) == 1
+src = src.replace(_title_version, """{
+ const badge=document.createElement('span');
+ badge.id='game-version';
+ badge.textContent='v'+GAME_VERSION;
+ badge.style.cssText='position:fixed;top:6px;right:8px;pointer-events:none;z-index:2147483646;font:600 clamp(11px,1vw,15px)/1.4 Segoe UI,sans-serif;letter-spacing:.04em;color:#fffc;background:#0a0c14a8;padding:1px 6px;border-radius:4px';
+ document.body.appendChild(badge);
+}""")
 import importlib.util
 _sp = importlib.util.spec_from_file_location("src_edits", root / "tools" / "src_edits.py"); _m = importlib.util.module_from_spec(_sp); _sp.loader.exec_module(_m)
 for a, b in _m.EDITS:
