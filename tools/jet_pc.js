@@ -9,18 +9,28 @@
    if(w){stroke('#170e1b',w);ctx.stroke()}
   };
   for(const side of [-1,1]){
-   for(const [c,w] of [['#190d21',4.2],['#b979d7',2.9]]){
+   for(const [c,w] of [['#b979d7',3.1]]){
     stroke(c,w);line(12*side,0,18*side,0);line(16*side,-2.8,16*side,2.8);
    }
   }
-  ellipse(0,0,13.6,11.2,'#d767b1',1.4);ellipse(0,-1.1,13,9.6,pink);
+  ellipse(0,0,13.6,11.2,'#d767b1');ellipse(0,-1.1,13,9.6,pink);
   for(const i of [-1,1]){
-   ellipse(i*6,-2,5.1,4.9,'white',.9);
+   ellipse(i*6,-2,5.1,4.9,'white');
    ellipse(i*6+.8,-2.5,2.65,2.45,'#100914');
   }
   ctx.fillStyle='#300613';ctx.beginPath();ctx.moveTo(-2.1,2);ctx.quadraticCurveTo(0,3.1,2.3,1.7);ctx.bezierCurveTo(2.4,8,-2.1,8,-2.1,2);ctx.fill();
   ellipse(.2,5.45,1.05,.57,'#f02650');ctx.restore();
  }
+ function equipJet(id){
+  if(!id||!G.save.jetPink||G.save.jetEquipped)return;
+  const clothes=G.save.wardrobe||={},k=wdKey(id);
+  (clothes[k]||={}).style='jetPink';G.save.jetEquipped=true;saveGame();
+ }
+ const drawPlayer=Player.prototype.draw;
+ Player.prototype.draw=function(){
+  if(this===G.player&&G.state==='play')equipJet(this.ch);
+  return drawPlayer.apply(this,arguments);
+ };
  const oldStyle=wd2Styled,oldOpts=wdOpts;
  WD_NAMES.jetPink='Jet to the Top';WD2_DESC.jetPink='Pink ink, purple ears and a big smile.';
  wdOpts=function(id,slot){
@@ -32,7 +42,7 @@
   const base=drawStick;
   drawStick=function(o){
    if(!o?.pose||o.alpha!=null&&o.alpha<.65)return base.call(this,o);
-   const r=base.call(this,{...o,color:o.flash?'#fff':pink,outline:'#24152d',outlineW:2});
+   const r=base.call(this,{...o,color:o.flash?'#fff':pink,outline:null,noLine:true,glow:null});
    if(r?.head)face(...r.head,r.hr+Math.max(2,r.lw*.48),o.facing||1);
    return r;
   };
@@ -44,7 +54,7 @@
   withCtx(g,()=>{
    for(let i=0;i<52;i++){
     const pose=i===0?WEIGHT.rest:i===1?WEIGHT.coil:i===2?WEIGHT.low:i<27?weightStride((i-3)*6):weightJump(-15+(i-27)*1.2,(i-27)*2,100);
-    const r=drawStick({x:i%8*120+60,y:Math.floor(i/8)*108+99,pose,color:pink,outline:'#190f21',outlineW:3,jitter:0,facing:1});
+    const r=drawStick({x:i%8*120+60,y:Math.floor(i/8)*108+99,pose,color:pink,outline:null,noLine:true,jitter:0,facing:1});
     face(...r.head,r.hr+3);
    }
   });
@@ -81,8 +91,9 @@
   if(app!=='jetTop')return launch.apply(this,arguments);
   if(frame||!pcState())return;
   pcSaveNote();PC.start=false;PC.app=null;PC.keys=[];
-  const first=!G.save.jetPink;if(first){G.save.jetPink=true;saveGame()}
+  const first=!G.save.jetPink;if(first)G.save.jetPink=true;equipJet(G.hub.lead||G.player?.ch||'blue');
   let data={};try{data=JSON.parse(localStorage.getItem(storageKey)||'{}')||{}}catch{}
+  if(!data.actor)data.actor='stick';
   const config=JSON.stringify({data,first,sprites:sprites()}).replaceAll('<','\\u003c');
   const src=new TextDecoder().decode(Uint8Array.from(atob(JET_SOURCE),c=>c.charCodeAt(0)));
   frame=document.createElement('iframe');frame.title=appName;

@@ -170,13 +170,34 @@ function move(p,keys){
  }
  const speed=p.charge?0:p.swing&&pad?(['jab1','jab2'].includes(p.swing.id)?(dir===p.face?4.6:3.1):0):6.5;
  p.vx=p.dash?p.face*14:p.vx+clamp(dir*speed-p.vx,-1.45,1.45);
- const old=p.y;p.x=clamp(p.x+p.vx+(r.rule==='Crosswind'&&!pad?Math.sin(n/68)*1.25:0),24,r.end+106);
- p.feet+=Math.abs(p.vx);p.vy=p.dash?0:Math.min(18,p.vy+.77);p.y+=p.vy;p.on=-1;
- for(let i=0;i<r.pads.length;i++){
-  const t=r.pads[i];if(t.broken&&n>=t.broken){if(n>t.broken+145)t.broken=0;else continue}
-  if(old<=t.y&&p.y>=t.y&&p.vy>=0&&Math.abs(p.x-px(t,n))<t.w/2+6){
-   p.y=t.y;p.on=i;p.vy=0;p.air=1+m[10];break;
+ const old=p.y;
+ const dx=p.vx+(r.rule==='Crosswind'&&!pad?Math.sin(n/68)*1.25:0);
+ p.feet+=Math.abs(p.vx);p.vy=p.dash?0:Math.min(18,p.vy+.77);
+ // Resolve both axes in short steps so a dash cannot skip an edge.
+ const steps=Math.ceil(Math.max(Math.abs(dx),Math.abs(p.vy),1)/3);
+ let sx=dx/steps,sy=p.vy/steps;p.on=-1;
+ for(let j=0;j<steps;j++){
+  let x=clamp(p.x+sx,24,r.end+106);
+  for(const t of r.pads){
+   if(t.broken&&n>=t.broken){if(n>t.broken+145)t.broken=0;else continue}
+   if(p.y<=t.y||p.y-60>=t.y+57)continue;
+   const mid=px(t,n),limit=t.w/2+9;
+   if(Math.abs(x-mid)<limit){
+    x=mid+(p.x<mid?-limit:limit);sx=p.vx=p.dash=0;
+   }
   }
+  p.x=x;let y=p.y+sy;p.on=-1;
+  for(let i=0;i<r.pads.length;i++){
+   const t=r.pads[i];
+   if(t.broken&&n>=t.broken||Math.abs(x-px(t,n))>=t.w/2+9)continue;
+   if(p.y<=t.y&&y>=t.y&&sy>=0){
+    y=t.y;p.on=i;sy=p.vy=0;p.air=1+m[10];break;
+   }
+   if(sy<0&&p.y-60>=t.y+57&&y-60<=t.y+57){
+    y=t.y+117;sy=p.vy=0;break;
+   }
+  }
+  p.y=y;
  }
  if(p.on>=0){p.lastY=p.y;p.launch=p.second=-99}
  if(p.y>(p.lastY??502)+350||p.y>710||(r.rule==='Rising water'&&p.y>Math.max(554,690-n*(m[28]?.032:.055)))){
