@@ -38,6 +38,23 @@ function weightStride(distance){
  const pose=weightKeys(step%1,[[0,w.contact],[.222222,w.pass],[.555556,w.push],[.78,w.fly],[1,swap(w.contact)]]);
  return Math.floor(step)%2?swap(pose):pose;
 }
+// Launch and recovery run on simulation ticks, with the apex tied to velocity.
+const AIR_KEYS={
+ push:weightPose(-3,-25,9,-45,17,-55,-12,-31,26,-32,12,-5,-17,0),
+ drive:weightPose(0,-32,10,-53,16,-65,-13,-43,32,-61,14,-20,-12,-1),
+ float:weightPose(-1,-30,6,-52,12,-64,-17,-47,28,-43,12,-15,-19,-9),
+ coil:weightPose(-4,-26,7,-44,16,-54,20,-23,-8,-25,-13,-21,12,-24),
+ switch:weightPose(1,-33,7,-55,12,-67,28,-66,-15,-42,-14,-3,15,-22),
+ fall:weightPose(-2,-31,1,-53,6,-66,-21,-59,23,-54,15,-6,-18,-14),
+ reach:weightPose(0,-33,3,-55,8,-68,-17,-43,21,-41,8,0,-12,-6)
+};
+function weightJump(vy,age,second){
+ const j=AIR_KEYS;
+ const drift=weightKeys(vy,[[-11,j.drive],[-7,j.drive],[-2,j.float],[1,j.float],[6,j.fall],[12,j.reach]]);
+ if(second>=0&&second<15)return weightKeys(second,[[0,j.coil],[2,j.coil],[5,j.switch],[8,j.switch],[15,drift]]);
+ if(age>=0&&age<5)return weightKeys(age,[[0,j.push],[1,j.push],[4,j.drive],[5,drift]]);
+ return drift;
+}
 function weightFrame(p,base){
  const w=WEIGHT,m=p.__weight;if(!m||p.dead||p.power||p.healT||p.parryT||p.wallDir)return base;
  const t=m.time;
@@ -82,10 +99,7 @@ function weightFrame(p,base){
  }
  if(p.chargeT)return lerpPose(base,w.pull,.8);
  if(p.dashT)return lerpPose(w.low,w.drive,clamp((11-p.dashT)/2,0,1));
- if(!p.ground){
-  if(t-m.second<22)return weightKeys(t-m.second,[[0,w.tuck],[3,w.tuck],[7,w.leap],[12,w.spread],[21,w.drop]]);
-  return weightKeys(p.vy,[[-17,w.spring],[-9,w.spring],[-2,w.hang],[2,w.hang],[11,w.drop]]);
- }
+ if(!p.ground)return weightJump(p.vy,t-m.launch,t-m.second);
  const style=MOTION_GAITS[p.ch]||[1,1];
  const phase=t*.042, shift=Math.sin(phase*.5);
  const idle=lerpPose(w.rest,weightPose(-1,-32,2,-55,6,-68,12,-30,-11,-30,14,0,-13,0),.5-.5*Math.cos(phase));
@@ -112,6 +126,7 @@ function weightFrame(p,base){
   const m=this.__weight||(this.__weight={time:0,touch:-99,stop:-99,distance:0});
   const {ground,vy,vx,x,facing,dashT,jumps}=this,r=step.apply(this,arguments);
   m.time++;
+  if(ground&&!this.ground&&this.vy<0)m.launch=m.time;
   if(this.ground)m.second=-99;else if(!ground&&this.jumps<jumps&&this.vy<0)m.second=m.time;
   if(this.ground&&!ground&&vy>4){m.touch=m.time;m.speed=vy;}
   if(this.ground&&ground&&((Math.abs(vx)>3&&this.facing!==facing)||dashT===1||(Math.abs(vx)>3&&Math.abs(this.vx)<3&&!this.atk)))m.stop=m.time;
@@ -125,7 +140,7 @@ function weightFrame(p,base){
  drawStick=function(o){
   const p=motionActor;
   if(!p||!o?.pose||G.save.set.expressiveMotion===false||!mvNew()||Math.abs(o.x-p.cx)>1||Math.abs(o.y-p.y-p.h)>1)return render.apply(this,arguments);
-  return render.call(this,{...o,armDepth:!o.weapon&&!o.hand&&!!p.atk&&["jab1","jab2","jab3"].includes(p.atk.id),pose:weightFrame(p,o.pose)});
+  return render.call(this,{...o,rot:p.flipT&&!p.ground&&!p.atk&&!p.power&&!p.hurtT&&!p.dead&&!p.wallDir?0:o.rot,armDepth:!o.weapon&&!o.hand&&!!p.atk&&["jab1","jab2","jab3"].includes(p.atk.id),pose:weightFrame(p,o.pose)});
  };
 }
 
