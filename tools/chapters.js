@@ -43,7 +43,7 @@ AMB.downtown=0;AMBC.downtown='10,10,30';
 
 // ---------- chapter order ----------
 const CONT_I=CHAPTERS.length;
-CHAPTERS.push({name:'The Container',theme:'downtown',char:'guy',maxHp:5,tools:['nopower'],boss:'red',w:172,party:[{ch:'guy',tools:['nopower']}],spec:[]});
+CHAPTERS.push({name:'The Container',theme:'downtown',char:'guy',maxHp:5,tools:['nopower'],boss:'red',w:172,noExtend:true,party:[{ch:'guy',tools:['nopower']}],spec:[]});
 const CARRY_I=CHAPTERS.length;
 CHAPTERS.push({name:'Carried',theme:'void',char:'blue',maxHp:5,tools:['nopower'],boss:'black',w:150,party:[{ch:'blue',tools:['carryact']}],spec:[]});
 CH_CUTS[CONT_I]=['ct_intro','ct_none','ct_post'];CH_CUTS[CARRY_I]=['cr_intro','ct_none','cr_post'];S.ct_none=[];
@@ -177,9 +177,25 @@ CHX[CONT_I]={
    if(col>111&&col<116&&p.ground&&p.y+p.h>12*TILE&&!CT.said.climb){CT.said.climb=true;say2('brown',"Wall. I'll go up — I'll kick the fire escape down for you.");}}
   // ---------- Act 3: the laundromat ----------
   if(CT.act===3){if(!CT.said.l3){CT.said.l3=true;say2('guy',"The dead dryer. At the back. That's where I— that's where it is.");say2('brown','Ink everywhere. Nice place you picked.');}
-   if(CT.ambush===1){CT.ambush=2;CT.wave=1;const sp=[['g',149],['b',166],['u',152],['g',164]];for(const [ty,c] of sp)G.enemies.push(makeEnemy({type:ty,x:c*TILE+8,row:14,fly:false},G.L.theme));
+   if(CT.ambush===1){
+    // Only this sealed room counts toward the ambush.
+    G.enemies=G.enemies.filter(e=>e.cx>=142*TILE&&e.cx<171*TILE);
+    CT.ambush=2;CT.wave=1;const sp=[['g',149],['b',166],['u',152],['g',164]];for(const [ty,c] of sp)G.enemies.push(makeEnemy({type:ty,x:c*TILE+8,row:14,fly:false},G.L.theme));
     if(p.ch!=='brown'){const i=p.roster.findIndex(m=>m.ch==='brown');if(i>=0)p.setChar(i);}flash('#fff',0.4);shake(8);say2Now('brown',"Company. Stay behind me.",120);}
-   if(CT.ambush===2&&G.enemies.every(e=>e.dead||e.ko||e.hp<=0)){if(CT.wave===1){CT.wave=2;for(const [ty,c] of [['k',150],['b',165],['u',157]])G.enemies.push(makeEnemy({type:ty,x:c*TILE+8,row:14,fly:false},G.L.theme));say2Now('hunter','Get the container! GO!',110);}
+   if(CT.ambush===2&&CT.wave===2){
+    const chief=G.enemies.find(e=>e.type==='k'&&!e.dead&&!e.ko);
+    if(chief&&!chief.enraged&&chief.hp<=chief.maxHp/2){
+     chief.enraged=true;chief.D={...chief.D,spd:2.7,cd:30};chief.outline='#ff6644';
+     shake(5);say2Now('hunter','Hand it over!',70);
+    }
+   }
+   if(CT.ambush===2&&G.enemies.every(e=>e.dead||e.ko||e.hp<=0)){if(CT.wave===1){
+     CT.wave=2;
+     const chief=makeEnemy({type:'k',x:(p.cx<156*TILE?166:146)*TILE,row:14,fly:false},G.L.theme);
+     chief.D={...chief.D,name:'Hunter Captain',sight:1400,spd:2.2,cd:40};
+     chief.hp=chief.maxHp=Math.max(32,chief.maxHp*2);chief.aggro=true;
+     chief.color='#542036';chief.outline='#ffcb80';
+     G.enemies.push(chief);shake(7);SFX.boom();say2Now('hunter','That container stays here.',105);}
     else if(!CT.done){CT.done=true;CT.ambush=3;const ci=CONT_I;setTimeout(()=>{},0);fadeTo(()=>chapterDone(ci),60);}}}
   // ---------- interact (doors, key, locks, signs, people, gate, ladder) ----------
   if(pressed('up')||(down('up')&&CT.picking)){const guy=p.ch==='guy';
@@ -236,6 +252,15 @@ CHX[CONT_I]={
  under(){if(CT.act===1&&CT.sus>0.05){const a=CT.sus;const vg=ctx.createRadialGradient(W/2,H/2,H*0.35,W/2,H/2,H*0.9);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,`rgba(0,0,0,${a*0.75})`);ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);}},
  hud(){if(CT.act===1){const x=W/2-130,y=74;meter(x,y,260,CT.sus>0.66?'IT KNOWS YOU\'RE HERE':CT.sus>0.33?'SOMETHING IS FOLLOWING':'BLEND IN',CT.sus,CT.sus>0.66?'#c8101a':'#e8e8f0',CT.sus>0.8);
    text('Walk normally. Hold '+keyName('dash').replace(/ \/.*/,'')+' to run (it notices).  Rooftops and running draw it in. Crowds, alleys and back doors lose it.',W/2,H-14,12,'rgba(255,255,255,0.75)','center',FONT,'700');}
+  if(CT.act===3&&!CT.done){
+   const live=G.enemies.filter(e=>!e.dead&&!e.ko&&e.hp>0);
+   if(!CT.lockDone)text('Guy: hold '+keyName('up')+' at the broken dryer',W/2,78,17,'#ffdfaa','center',FONT,'900');
+   else if(CT.wave===1)meter(W/2-140,78,280,'AMBUSH  /  '+live.length+' LEFT',live.length/4,'#ffcb80');
+   else if(CT.wave===2){
+    const chief=live.find(e=>e.type==='k');
+    if(chief)meter(W/2-160,78,320,'HUNTER CAPTAIN',chief.hp/chief.maxHp,chief.hp<=chief.maxHp/2?'#ff6644':'#ffcb80');
+   }
+  }
   if(CT.act===2||CT.act===3){const p=G.player;const other=p.roster.find((m,i)=>i!==p.pi);text((p.ch==='guy'?'GUY — picks locks · fits through gaps · reads signs · talks to people':'BROWN — fights · climbs · sees ink')+(other?'   ['+keyName('swap').replace(/ \/.*/,'')+'] swap':''),W/2,H-14,13,'rgba(255,255,255,0.8)','center',FONT,'900');}}};
 // ---------- the cutscenes ----------
 const CT_SUN=n=>['js',()=>{CT.shadowT=n;}];
