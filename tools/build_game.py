@@ -62,6 +62,9 @@ if not _sha:
     except Exception: _sha = "main"
 MUSIC_HEAD = "const MUSIC_TRACKS=" + json.dumps(_tracks, separators=(",", ":")) + ";const MUSIC_BASE='https://raw.githubusercontent.com/TyreeMystic/Stick-Story-Threads-Of-Ink-REMAKE/" + _sha + "/music/';"
 patch = MUSIC_HEAD + "\n" + "\n".join((root / "tools" / f).read_text(encoding="utf-8") for f in PATCHES)
+import base64
+jet = base64.b64encode((root / 'tools' / 'jet_game.html').read_bytes()).decode('ascii')
+patch += "\nconst JET_SOURCE='" + jet + "';\n" + (root / 'tools' / 'jet_pc.js').read_text(encoding='utf-8')
 i = src.rfind("</script>")
 assert i > 0
 (root / "game" / "index.html").write_text(src[:i] + "\n" + patch + "\n" + src[i:], encoding="utf-8")
