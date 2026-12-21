@@ -9,7 +9,7 @@
  story:['The quiet road','pink','blue','Race you to the crossing.','You said your ankle hurt.','If you get hit, come straight back to me. Don’t try to hide it.','Save me the chipped cup.'],
  easy:['One step','pink','blue','That first jump looks a long way down.','Look at me. We go on three.','Stay close. I need both hands to close that cut.','One breath. Then another. Just like we practiced.'],
  main:['Borrowed light','yellow','blue','Tell me how it started. Leave nothing out.','Then walk it in my shoes, Yellow.','All those powers you copied. Do you remember who taught you each one?','When you use my light, remember the clinic, too.'],
- guy:['The spare key','guy','brown','You know I can’t shoot lightning, right?','Good. Lightning’s lousy at picking locks.','Guy found the service stairs. Keep that doorway clear.','Tell Guy the spare key’s under the teapot.'],
+ guy:['The spare key','guy','brown','You know I can’t shoot lightning, right?','Good. Lightning’s lousy at picking locks.','Guy found the service stairs. Keep that doorway clear.','Your spare key’s under the teapot.'],
  hard:['Fault lines','blue','pink','See that crack? One hit and this bridge folds.','Then stop jumping on it.','Yellow, that cut’s still open. Let me see it.','You can put the weight down now.'],
  true:['Two cups','yellow','violet','Why do you always set two cups out?','So you have to come back and wash yours.','Watch his hand. That’s where the spear came from when he hit Blue.','You owe me the washing up.'],
  real:['Roll call','pink','blue','If the lights go out, how do I find you?','Two knocks. Wait for two back. Nobody gets left behind.','Two knocks from the east stair. Blue’s got everyone clear.','Count again. Even him.']
@@ -87,6 +87,10 @@
   ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
  };
  function edit(name,base,mode){
+  if(mode==='main'||mode==='guy'){
+   const solo=soloScene(name,base,mode);
+   if(solo)return solo;
+  }
   const r=routes[mode]||routes.story;
   if(name==='c1intro'){const first=scene('night',...r.slice(1,5));first.splice(4,0,['cap',MODE(mode).name,r[0]]);return [['music','s_calm'],...first,['routeReset'],...base]}
   const bridge=['c7intro','c10intro','f1intro'].indexOf(name);
@@ -99,7 +103,16 @@
    const k=base.findIndex(c=>c[0]==='cam');
    return [...base.slice(0,k),say(V,r[5]),...base.slice(k)];
   }
-  if(name==='f20post')return finale(mode,base,r);
+  if(name==='f20post'){
+   const script=finale(mode,base,r);
+   if(mode!=='guy'&&mode!=='main')return script;
+   const lead=mode==='guy'?'guy':Y;
+   return script.filter(c=>c[1]!==C||c[0]==='say').map(c=>{
+    if(c[0]==='say'&&c[1]===C)return say('narr',c[2].startsWith('Yellow,')?'Blood seeps through the bandage.':c[2]==='His hand!'?'A spear forms in Sombra’s hand.':'Violet’s hand goes still.');
+    const copy=c.slice();if(copy[1]===Y)copy[1]=lead;
+    return copy;
+   });
+  }
   if(name==='__fc'&&(mode==='true'||mode==='real')){
    const ep=mode==='true'?scene('rainy',V,Y,'Two cups. One chipped. Still want that one?','Always. Slide over. I’ll dry.'):
     [['bg','sky'],...['pink',B,'orange','green',C,V,Y].map((id,i)=>actor(id,185+145*i,i>3?-1:1)),
@@ -142,6 +155,7 @@
  drawFinalCredits=function(...args){
   const saved=FCRED.slice();
   try{
+   if(CUR_MODE==='guy'||CUR_MODE==='main'){FCRED[17]=CUR_MODE==='guy'?'Guy':'Yellow';FCRED[18]='';FCRED[22]=FCRED[17]+' · Violet · Pink · Blue';}
    if(CUR_MODE==='true'){FCRED[14]='';FCRED[30]='Two cups. Every morning.'}
    if(CUR_MODE==='real'){FCRED[9]='EVERYONE CAME HOME';FCRED[30]='Two knocks. Two back.'}
    return credits.apply(this,args);
