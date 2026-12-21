@@ -76,13 +76,25 @@ function applySetupVersionChoice(window) {
 }
 
 let win;
+const discord = require('./discord')();
+ipcMain.on('discord:activity', (event, data) => {
+  if (win && event.sender === win.webContents && event.senderFrame === win.webContents.mainFrame)
+    discord.update(data);
+});
+app.on('before-quit', discord.clear);
 function open() {
   win = new BrowserWindow({
     width: 1280, height: 720, useContentSize: true, backgroundColor: '#000000', title: 'Stick Story: Threads of Ink',
     autoHideMenuBar: true, show: false, icon: path.join(__dirname, 'icon.png'),
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false }
+    webPreferences: {
+      additionalArguments: discord.configured ? ['--stick-discord'] : [], preload: path.join(__dirname, 'preload.js'), contextIsolation: true, backgroundThrottling: false }
   });
   win.removeMenu();
+  win.webContents.on('did-start-loading', () => {
+    if (!win.webContents.isLoadingMainFrame()) return;
+    discord.clear();
+  });
+  win.webContents.on('render-process-gone', discord.clear);
   win.once('ready-to-show', () => win.show());
   win.webContents.on('before-input-event', (e, i) => {
     if (i.type === 'keyDown' && (i.key === 'F11' || (i.alt && i.key === 'Enter'))) { win.setFullScreen(!win.isFullScreen()); e.preventDefault(); }

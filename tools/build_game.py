@@ -15,6 +15,10 @@ _sp = importlib.util.spec_from_file_location("src_edits", root / "tools" / "src_
 for a, b in _m.EDITS:
     assert src.count(a) == 1, "source edit must match once: " + a[:60]
     src = src.replace(a, b)
+# Legacy recordings have synth fallbacks in SONGS. Keep effects and game-over audio.
+import re
+src, removed = re.subn(r"\bm_[a-z0-9_]+:'[A-Za-z0-9+/=]{40000,}',", "", src)
+assert removed == 11, "Check legacy audio before changing the compact build"
 # Avoid expensive lighting and character drawing for enemies well outside the view.
 _draw_enemies = "for(const e of G.enemies)e.draw();"
 assert src.count(_draw_enemies) == 1
@@ -49,7 +53,7 @@ PATCHES.append("remake_campaign_art.js")
 PATCHES.append("clean_menus.js")
 PATCHES.append("combat.js")
 PATCHES.append("current_settings.js")
-PATCHES.extend(["ascents.js","choir_assets.js","hollow.js","hold_line.js"])
+PATCHES.extend(["ascents.js","choir_assets.js","hollow.js","hold_line.js","discord.js"])
 import subprocess as _sp, sys as _sys
 _sp.run([_sys.executable,str(root/"tools"/"gen_patchnotes.py")])
 PATCHES = [f for f in PATCHES if (root / "tools" / f).exists()]
