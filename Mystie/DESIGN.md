@@ -17,6 +17,10 @@ story, characters, art, music or code with it. Final title: to be decided.
   middle lock points down between the eyes.
 - Face: large, small forehead, strong flat brows, big wide eyes with a tiny narrow pupil.
 - Head big, hair not oversized.
+- Hair is like a lion's mane: thick clumps push outwards, only some hang down.
+- Tall, long legs. The scarf is a separate thick piece resting on top of the jumper.
+- **No sheath.** The katana goes down through the scarf into his jumper. It does not want to
+  hurt him, so the blade goes soft like cloth while stored and turns hard when drawn.
 - Clothes: maroon knitted **jumper** with sleeves cut halfway up the arm, tight black thermals
   underneath, dusty brown tattered scarf worn loose below the chin, dark trousers, trainers. Modern, **not medieval**. Smooth shapes, not lumpy.
 - Weapon: a **katana**, kept in his scarf.

@@ -39,11 +39,24 @@ def crease(m,V,F,lines,w=.3,tex='ink',off=.06):
         P=[]
         for p in curve(L_,12): h=b.find_nearest(p.tolist());P.append(np.array(h[0])+np.array(h[1])*off)
         m.tube(tex,P,[w*sin(pi*(i+.6)/12.2)**.7 for i in range(12)],5)
+def drape(P,skins,gap):
+    """push points out of the clothes underneath. skins: [(V,F,axis fn)]"""
+    from mathutils.bvhtree import BVHTree
+    P=np.array(P,float);g=np.broadcast_to(gap,(len(P),))
+    for V,F,ax in skins:
+        b=BVHTree.FromPolygons(V.tolist(),F.tolist())
+        for i,p in enumerate(P):
+            l,n,_,dist=b.find_nearest(p.tolist())
+            if dist>14: continue
+            l=np.array(l);n=np.array(n);n=-n if n@(l-ax(l))<0 else n;h=(p-l)@n
+            if h<g[i]: P[i]=p+n*(g[i]-h)
+    return P
+def gridF(k,n): i,j=np.mgrid[0:k-1,0:n-1];q=(i*n+j).ravel();return np.concatenate([np.stack([q,q+n+1,q+1],1),np.stack([q,q+n,q+n+1],1)])
 def curve(P,n=7):
     P=np.array(P,float);t=np.linspace(0,1,n);k=len(P)-1;return sum(comb(k,i)*((1-t)**(k-i)*t**i)[:,None]*P[i] for i in range(k+1))
 def build():
     m=Mesh();m.grad=False
-    m.push(tr(.6,0,149),sc(1.17),tr(0,0,-146.6))
+    m.push(sc(.9),tr(0,0,27));m.push(tr(.6,0,149),sc(1.15),tr(0,0,-146.6))
     # ---- head -----------------------------------------------------------
     h=Clay(3.5);h.ell((-.6,0,160.6),(12.2,11.8,11.6)); h.ell((2.2,0,152.8),(8.8,10.5,7.6),5); h.ell((4.0,0,147.6),(5.8,6.8,4.4),5); h.cone((9.6,0,153),(10.7,0,151.6),.7,.85,1.6)
     for q in(-1,1): h.ell((-.6,q*12.3,154.4),(2.4,1.3,3.7),1.2);h.ell((-.9,q*13.0,155.6),(2.6,.9,2.6),.8); h.ell((8.0,q*5.4,151.4),(2.2,2.6,2.0),3)
@@ -66,20 +79,19 @@ def build():
             A_=A_-T_[i]*(A_@T_[i]);A_/=np.linalg.norm(A_);B_=np.cross(T_[i],A_);G[i+1]=C[i]+R[i]*(lx[:,None]*A_+ly[:,None]*B_*flat*1.25)
         G[0]=C[0];q=Mesh();q.surf('h',G,np.linspace(0,1,13)[None]*np.ones((n+1,1)),np.linspace(0,v,n+1)[:,None]*np.ones((1,13)));P_,N_,U_,_,F_=q.flat()['h']
         m.raw('mystie_hair',P_,U_*[1,.8]+[w*.37%1,0],F_);m.raw('ink#o',P_+N_*line,np.zeros((len(P_),2)),F_[:,::-1])
-    r=np.random.default_rng(12)
-    def wave(th,ph0,ph1,w,R,drift,fl,dn=-1.5):   # follow the dome, then sweep out and sideways in one curve
-        a=[dome(th+drift*k*k,ph0+(ph1-ph0)*k,R*(1+.05*sin(k*3.1))) for k in(0,.33,.66,1)];e=a[-1];o=e-c0;o[2]=0;o/=np.linalg.norm(o);tan=np.array([-o[1],o[0],0])*np.sign(drift)
-        lock(a+[e+o*fl*.75+tan*fl*.55+np.array([0,0,dn-1.5]),e+o*fl*1.35+tan*fl*1.5+np.array([0,0,dn+1.2])],w*1.08,.40,n=22)
-    sg=lambda th:-1 if th<180 else 1
-    for i,th in enumerate(np.linspace(94,266,9)): wave(th,60,140-abs(th-180)*.07+(i%2)*8,6.4,.95,9*sg(th)*(1 if i%3 else -.6),3.6+(i%2)*1.2,-1.8)
-    for i,th in enumerate(np.linspace(84,276,9)): wave(th,34,112+(i%2)*11,7.6,1.04,10*sg(th)*(1 if i%3!=1 else -.6),3.6+(i%3)*.9,-1.4)
-    for i,th in enumerate(np.linspace(74,286,8)): wave(th,14,82+(i%2)*12,8.4,1.13,12*sg(th)*(1 if i%3 else -.6),4.4+(i%2)*1.2,-1.6)
-    for i,th in enumerate(np.linspace(62,298,7)): wave(th,2,50+(i%2)*13,8.6,1.20,13*sg(th)*(1 if i%2 else -.7),4.2+(i%3)*.8,-1.8)
-    lock([(-2,2,174.6),(0,5,177.6),(0,8.4,178.6),(-1,11.6,177.4)],3.0);lock([(-4,-1,175),(-6,-5,178),(-8,-8.4,178.4),(-9.6,-11.6,176.4)],3.0)
-    # face framing: in front of the ears, kicks out at the jaw
+    r=np.random.default_rng(21)
+    def mane(th,ph,L_,w,fall,curl,lift):      # fall 0 = straight out, 1 = lies down
+        t=radians(th);p=radians(ph);rad=np.array([sin(p)*cos(t),sin(p)*sin(t),cos(p)]);dn=np.array([cos(p)*cos(t),cos(p)*sin(t),-sin(p)]);sd=np.array([-sin(t),cos(t),0])
+        b=c0+np.array([12.6,13.4,12.8])*rad;d=rad*(1-fall*.55)+dn*fall;d/=np.linalg.norm(d)
+        up_=np.array([0,0,1.]);lock([b-rad*4-dn*5,b+rad*1.4+d*L_*.10,b+rad*2.6+d*L_*.42+sd*curl*L_*.05,b+rad*2.0+d*L_*.74+sd*curl*L_*.20,b+rad*1.6+d*L_*.95+sd*curl*L_*.40+up_*lift*L_*.10,b+rad*2.0+d*L_*1.05+sd*curl*L_*.58+up_*lift*L_*.26],w,.42,up=rad*.8-dn*.55+up_*.1,n=22)
+    # thick wavy clumps, layered like a mane: back/nape first, crown last. A few hang, most push out
+    for ph,ths,L_,w,fall,lift in((140,np.linspace(116,244,5),11.5,7.6,.62,.5),(116,np.linspace(98,262,6),13.0,9.0,.62,.8),(90,np.linspace(88,272,6),13.5,9.6,.60,.9),(63,np.linspace(74,286,6),14.0,10.0,.66,.9),(36,np.linspace(50,310,6),13.5,9.4,.78,.9)):
+        for k,th in enumerate(ths):
+            sgn=(1 if th>180 else -1)*(1 if k%3!=1 else -.8); mane(th+r.uniform(-6,6),ph+r.uniform(-5,5),L_*r.uniform(.86,1.16),w*r.uniform(.9,1.1),fall+r.uniform(-.10,.12),sgn,lift*r.uniform(.6,1.3))
+    # the ruff around his face: out at the temple and cheek, the lowest one hangs to the scarf
     for q in(-1,1):
-        lock([(2,q*6,174.6),(6.4,q*13.4,170.6),(6.0,q*15.4,163),(3.4,q*14.8,157.5),(2.4,q*15.4,154.6)],4.6,.36,(.8,q*.8,.1))
-        lock([(0,q*6,174.6),(2.4,q*15.6,170),(1.0,q*17.4,160),(-1.6,q*15.4,150),(-1.2,q*17,145.4),(-.4,q*20.4,143.6)],5.4,.36,(.4,q,0))
+        for th,ph,L_,w,fall,lift,cu in((62,62,13.5,7.4,.58,1.0,-.9),(70,88,13.5,7.6,.56,.9,-.8),(78,112,12.5,7.0,.60,.9,-.9),(74,126,12.5,5.6,.95,.5,-.5)): mane(q*th%360,ph,L_*(1.06 if q>0 else .96),w,fall,(1 if q<0 else -1)*cu,lift)
+    for P_ in([(-5,1,172),(-3,2,177),(-3.4,6,180.4),(-6,11,181.4)],[(-3,-2,172),(-1,-4,177),(-2,-8,179.6),(-5.4,-12.4,179.4)],[(-8,-1,171),(-11,-1,176),(-15,-3,178),(-19.5,-6,177.4)]):lock(P_,5.0,.42,n=18)
     # fringe: arch, long middle lock swooping to the nose, arch
     F_=(1,0,.12)
     lock([(0,-3.0,175.6),(9.0,-7.2,173.8),(13.2,-10.6,168.4),(12.4,-12.6,163.2),(10.4,-13.8,159.2)],5.4,.34,(1,-.42,.1))
@@ -88,14 +100,14 @@ def build():
     lock([(0,4,176),(9.6,5.0,174.8),(14.4,6.2,169.4),(14.4,7.6,165.2),(13.4,9.6,161.8)],5.0,.32,F_)
     lock([(0,1,176.4),(9.8,1.0,175.4),(15.4,1.2,169.8),(15.8,.9,163.4),(14.6,-.6,158),(13.6,-2.2,153.8)],6.0,.30,F_,n=20)
     lock([(0,-2,176.6),(8.6,-1.6,176.2),(14.6,-2.4,171.4),(15.6,-3.8,166.4),(14.9,-5.4,162.6)],3.6,.34,F_)
-    m.stack.pop()
+    m.stack.pop();m.stack.pop();m.push(sc(.9),sc(1.07,1.07,1.195))     # long legs and torso
     # ---- body: solid and athletic ------------------------------------------
     sh=(-1,20.5,133.5)
     pose={-1:dict(el=(2.5,-29.5,109),wr=(12,-28.5,87.5)),1:dict(el=(-2.5,30,109),wr=(7,30.5,86))}
     b=Clay(4)
     for q in(-1,1):
         b=Clay(4);sv=np.array([sh[0],q*sh[1],sh[2]]);e=np.array(pose[q]['el']);w=np.array(pose[q]['wr']);mid=(sv+e)/2
-        b.cone(sv*.65+e*.35,e,5.9,5.0,3);b.ell(sv*.35+e*.65+(1.4,0,0),(5.0,5.2,8.0),4);b.ell(sv*.4+e*.6+(-1.6,0,0),(4.8,5.0,8.5),4);b.cone(e,e+(w-e)*.35,4.9,5.3,2.5);b.cone(e+(w-e)*.35,w,5.3,3.5,2.5)
+        b.cone(sv*.65+e*.35,e,5.9,5.0,3);b.ell(sv*.35+e*.65+(1.4,0,0),(5.0,5.2,8.0),4);b.ell(sv*.4+e*.6+(-1.6,0,0),(4.2,4.6,7.5),4);b.cone(e,e+(w-e)*.35,4.9,5.3,2.5);b.cone(e+(w-e)*.35,w,5.3,3.5,2.5)
         V,F=b.mesh(.8,2600);put(m,'mystie_black',V,F,30)
         crease(m,V,F,[[e+(5,q*3,3),e+(6,0,1.5),e+(4,-q*4,3)],[e+(5,q*4,-2),e+(6,0,-3),e+(4,-q*4,-1.5)],[w+(4,q*2,5),w+(5,0,3.6),w+(3,-q*3,5)]],.2)
     feet={-1:(1.5,-12.5),1:(-3,13.5)};p=Clay(4.5);p.ell((-.3,0,90),(9.8,13.2,7));p.ell((-4.0,0,86),(7.0,11.8,8))
@@ -132,13 +144,14 @@ def build():
     fx_,fy_=PI(SX[:,0],SX[:,1]),PI(SX[:,0],SX[:,2])
     def body(zs,n=44):
         return np.array([[(np.sign(cos(t))*abs(cos(t))**.86*fx_(z)-.6+(.9*max(cos(t),0) if 112<z<132 else 0),np.sign(sin(t))*abs(sin(t))**.86*fy_(z),z+(1.0*sin(t*2+.6)*np.clip((98-z)/8,0,1)*(z>90))) for t in np.linspace(pi,3*pi,n+1)] for z in zs])
-    zs=[90.4,91.6,93,95,98,101,105,109,113,117,121,125,128,131,133.5,136,138,140];G=body(zs);n=45;U=np.linspace(0,1,n)[None]*np.ones((len(zs),1));W=((140-np.array(zs))/51)[:,None]*np.ones((1,n));shell('mystie_jumper',G,U,W);JV=G.reshape(-1,3);k_,n_=G.shape[:2];i_,j_=np.mgrid[0:k_-1,0:n_-1];q_=(i_*n_+j_).ravel();JF=np.concatenate([np.stack([q_,q_+n_+1,q_+1],1),np.stack([q_,q_+n_,q_+n_+1],1)]);JN=1
+    zs=[90.4,91.6,93,95,98,101,105,109,113,117,121,125,128,131,133.5,136,138,140];G=body(zs);n=45;U=np.linspace(0,1,n)[None]*np.ones((len(zs),1));W=((140-np.array(zs))/51)[:,None]*np.ones((1,n));shell('mystie_jumper',G,U,W);JV=G.reshape(-1,3);k_,n_=G.shape[:2];i_,j_=np.mgrid[0:k_-1,0:n_-1];q_=(i_*n_+j_).ravel();JF=np.concatenate([np.stack([q_,q_+n_+1,q_+1],1),np.stack([q_,q_+n_,q_+n_+1],1)]);SK=[(JV,JF,lambda l:np.array([-.6,0,l[2]]))]
     crease(m,JV,JF[:,::-1] if False else JF,[[(12,q*17,122),(14,q*12,119),(14,q*7,118.5)] for q in(-1,1)]+[[(9,q*17,110),(13,q*11,106),(14,q*5,105)] for q in(-1,1)]+[[(9,-15,100),(13,-8,97.5),(14,-1,98)],[(9,15,97),(13,9,94.5),(14,4,95)],[(-12,-12,112),(-13,-5,108),(-13,2,107)],[(-12,13,100),(-13,6,97),(-13,-1,97.5)],[(-11,16,120),(-14,10,116),(-14,5,115)]],.26)
     zs=[82,83.4,86,89,90.6];G=body(zs);U=np.linspace(0,6,n)[None]*np.ones((5,1));W=np.linspace(1,0,5)[:,None]*np.ones((1,n));shell('mystie_rib',G,U,W)
     for q in(-1,1):
         sv=np.array([sh[0]+.4,q*15.0,sh[2]-.6]);e=np.array(pose[q]['el']);from scipy.interpolate import CubicSpline as CS
         C=CS([0,.35,.7,1],np.array([sv,sv*.72+e*.28+(0,q*2.0,1.4),sv*.46+e*.54+(0,q*1.3,0),sv*.22+e*.78+(0,q*.5,0)]))(np.linspace(0,1,12));T_=np.gradient(C,axis=0);T_/=np.linalg.norm(T_,axis=1)[:,None];A_=np.array([1.,0,0]);th=np.linspace(0,2*pi,25);rr=np.interp(np.linspace(0,1,12),[0,.15,.4,.75,1],[8.4,8.7,8.5,8.3,8.5]);G=[]
         for i in range(12):A_=A_-T_[i]*(A_@T_[i]);A_/=np.linalg.norm(A_);B_=np.cross(T_[i],A_);G.append([C[i]+rr[i]*(A_*cos(t)+B_*sin(t)) for t in th])
+        SK.append((np.array(G).reshape(-1,3),gridF(12,25),lambda l,a=C[0].copy(),d_=(C[-1]-C[0])/np.linalg.norm(C[-1]-C[0]):a+d_*((l-a)@d_)))
         shell('mystie_jumper',G,np.linspace(0,.6,25)[None]*np.ones((12,1)),np.linspace(0,.5,12)[:,None]*np.ones((1,25)))
         G=[[C[-1]+T_[-1]*l+r*(A_*cos(t)+B_*sin(t)) for t in th] for l,r in((-.5,8.2),(-.3,8.95),(1.7,8.95),(2.0,8.5),(1.6,7.6),(-3,7.2))];shell('mystie_rib',G,np.linspace(0,3.5,25)[None]*np.ones((6,1)),np.array([0,.1,.9,1,1,1])[:,None]*np.ones((1,25)),line=.3)
     # ---- the scarf: one enormous soft cowl --------------------------------------
@@ -146,16 +159,20 @@ def build():
     G=np.array([[((rx+.6*sin(2*t+1.2+i*.3))*cos(t)-.9+(i in(1,2))*1.5*max(cos(t+.5),0),(ry+.6*sin(2*t+1.2+i*.3))*sin(t),z-5.2*dp*max(cos(t+.18),-.30)*(1 if i>3 else .7)+.8*sin(t*3+.4)*dp+(i in(1,2))*(.9*sin(t*13)+.7*sin(t*21+1))) for t in A] for i,(rx,ry,z,dp) in enumerate(CR)])
     # smooth subdivision across the folds
     from scipy.interpolate import CubicSpline as CS;G=np.array(PI(np.arange(len(CR)),G.reshape(len(CR),-1))(np.linspace(0,len(CR)-1,25))).reshape(25,n+1,3)
-    shell('mystie_scarf',G,np.linspace(0,3,n+1)[None]*np.ones((25,1)),np.linspace(0,1.1,25)[:,None]*np.ones((1,n+1)),line=.38);SV=G.reshape(-1,3);k_,n_=G.shape[:2];i_,j_=np.mgrid[0:k_-1,0:n_-1];q_=(i_*n_+j_).ravel();SF=np.concatenate([np.stack([q_,q_+n_+1,q_+1],1),np.stack([q_,q_+n_,q_+n_+1],1)])
+    gp=np.repeat(np.concatenate([[.5,1.4],np.full(9,2.7),np.linspace(2.6,.6,14)]),n+1);G=drape(G.reshape(-1,3),SK,gp).reshape(25,n+1,3)
+    for _ in range(2): G[1:-1]=G[1:-1]*.6+(G[:-2]+G[2:])*.2;Q_=(np.roll(G[:,:-1],1,1)+np.roll(G[:,:-1],-1,1))*.5;G[:,:-1]=G[:,:-1]*.6+Q_*.4;G[:,-1]=G[:,0]
+    G=drape(G.reshape(-1,3),SK,gp*.85).reshape(25,n+1,3);G[:,-1]=G[:,0]
+    shell('mystie_scarf',G,np.linspace(0,3,n+1)[None]*np.ones((25,1)),np.linspace(0,1.1,25)[:,None]*np.ones((1,n+1)),line=.46);SV=G.reshape(-1,3);k_,n_=G.shape[:2];i_,j_=np.mgrid[0:k_-1,0:n_-1];q_=(i_*n_+j_).ravel();SF=np.concatenate([np.stack([q_,q_+n_+1,q_+1],1),np.stack([q_,q_+n_,q_+n_+1],1)])
     crease(m,SV,SF,[[(12,-20,131),(17,-9,127),(18,3,125.5)],[(14,18,133),(18,9,128),(18,2,127.6)],[(12,-15,140),(15,-7,136),(16,1,134.6)],[(12,14,140),(15.5,8,136.5),(16,3,135.6)],[(-14,-16,133),(-18,-7,133),(-18,3,132)],[(-12,14,142),(-15,6,141),(-15,-3,141)]],.28)
     for sg,P0 in((1,[(-13,7,139),(-24,10,137),(-23,13,112),(-30,17,92),(-36,21,74)]),(-1,[(-13,1,138),(-23,2,134),(-22,-2,116),(-27,-5,100),(-31,-9,88)])):   # two long tails
         C=curve(P0,14);w=np.linspace(4.2,7.4,14);T_=np.gradient(C,axis=0);T_/=np.linalg.norm(T_,axis=1)[:,None];Sd=np.array([.12,1,.0]);G=np.zeros((14,5,3))
         for i in range(14):
-            for j,u in enumerate(np.linspace(-1,1,5)): G[i,j]=C[i]+Sd*w[i]*u+np.array([-1.1*cos(u*2.6+i*.5),0,(i==13)*1.8*sin(u*5)])
+            for j,u in enumerate(np.linspace(-1,1,5)): G[i,j]=C[i]+Sd*w[i]*u+np.array([-1.1*cos(u*2.6+i*.5),0,(i==13)*2.4*sin(u*7+sg)])
+        G=drape(G.reshape(-1,3),SK,1.6).reshape(14,5,3)
         U=np.linspace(0,.6,5)[None]*np.ones((14,1));W=np.linspace(0,2,14)[:,None]*np.ones((1,5));m.surf('mystie_scarf',G,U,W);m.surf('mystie_scarf',G+[.5,0,0],U,W,flip=True,tint=(.7,.7,.72));
         for E in(G[:,0],G[:,-1],G[-1]):m.tube('ink',E,.36,5)
     # ---- sword, sheathed through the scarf at his back -------------------------------
-    hd=np.array([-.12,-.62,.78]);hd/=np.linalg.norm(hd);o=np.array([-20.,-9,137.]);x=np.cross(hd,[1,0,0]);x/=np.linalg.norm(x)
+    hd=np.array([-.12,-.62,.78]);hd/=np.linalg.norm(hd);H0=np.array([-21.5,-29.0,150.5]);hd=np.array([-.34,-.74,.58]);hd/=np.linalg.norm(hd);o=H0-hd*4.4;x=np.cross(hd,[1,0,0]);x/=np.linalg.norm(x)
     y=np.cross(hd,x);bow=lambda l:o+hd*l+y*(.0021*(l-8)**2)          # one gentle curve through grip and sheath
     def bar(tex,L_,rx,ry,vv,line=.28):
         th=np.linspace(0,2*pi,13);G=[];
@@ -164,7 +181,13 @@ def build():
         shell(tex,G,np.linspace(0,1,13)[None]*np.ones((len(L_),1)),np.linspace(0,vv,len(L_))[:,None]*np.ones((1,13)),line)
     bar('mystie_tsuka',[8,12,17,22,27,31],[1,1.02,.96,.96,1.02,1],(1.35,1.75),1);bar('mystie_gold',[30.8,31,32.6,33.2],[.2,1.08,1.05,.1],(1.4,1.8),1);bar('mystie_gold',[7.0,7.1,8.4,8.5],[.3,1.1,1.1,.9],(1.45,1.85),1)
     bar('mystie_metal',[5.6,5.7,6.7,6.8],[.1,1,1,.1],(4.3,4.6),1);bar('mystie_gold',[4.4,4.5,5.5,5.6],[.8,1,1,.8],(1.7,2.2),1)
-    bar('mystie_saya',list(np.linspace(4.4,-66,12))+[-67.5],[1]*11+[.95,.1],(1.75,2.25),1,.32);bar('mystie_scarf',[-9,-8.8,-5.2,-5],[.9,1.18,1.18,.9],(1.8,2.3),.3)
+    from scipy.interpolate import CubicSpline as CS;C=CS([0,.22,.45,.62,.78,1],[H0,(-19.0,-22.6,148.6),(-17.0,-17.6,150.6),(-13.6,-12.6,150.4),(-10.6,-8.6,145.0),(-10.2,-6.0,130)])(np.linspace(0,1,20));T_=np.gradient(C,axis=0);T_/=np.linalg.norm(T_,axis=1)[:,None];A_=x.copy();G=[]
+    for i in range(20):
+        A_=A_-T_[i]*(A_@T_[i]);A_/=np.linalg.norm(A_);B_=np.cross(T_[i],A_);k=.35*sin(i*1.1);G.append([C[i]+B_*k+A_*a*2.9+B_*b*.55 for a,b in((1,0),(.25,1),(-1,.35),(-1,-.35),(.25,-1),(1,0))])
+    m.tube('ink',[g[1]*.5+g[4]*.5 for g in G],.10,4)
+    shell('mystie_blade',G,np.array([0,.3,.95,1,.3,0])[None]*np.ones((20,1)),np.linspace(0,1,20)[:,None]*np.ones((1,6)),.3)
+    crease(m,JV,JF,[[(-15,-6.5,127),(-15,-4.5,113),(-14,-3.5,99)],[(-15,-1.0,125),(-15,.2,112),(-14,-.6,101)]],.24)      # its soft outline under the knit
+    m.stack.pop()
     return m
 def knit():
     im=Image.new('RGB',(512,256),'#5f4042');d=ImageDraw.Draw(im)
@@ -179,6 +202,6 @@ def knit():
     im.save(f'{TEX}/mystie_tsuka.png',optimize=True)
 def paint():
     knit();face()
-    for i,(n,c) in enumerate(dict(black='#2b2a36',pants='#35343d',scarf='#67554f',shoe='#2a2933',rubber='#eceaf0',saya='#1d1b25',gold='#d3a548',metal='#a9a5b6',skin='#f3f1f6',hair='#ffffff').items()): flat('mystie_'+n,c,.0 if n in('skin','hair') else .02,40+i)
+    for i,(n,c) in enumerate(dict(black='#2b2a36',pants='#35343d',scarf='#67554f',shoe='#2a2933',rubber='#eceaf0',saya='#1d1b25',gold='#d3a548',metal='#a9a5b6',blade='#b4c2d8',skin='#f3f1f6',hair='#ffffff').items()): flat('mystie_'+n,c,.0 if n in('skin','hair') else .02,40+i)
 if __name__=='__main__':
     paint();m=build();print('tris',m.save(sys.argv[1]),'drawn',sum(len(v[4]) for k,v in m.flat().items() if '#o' not in k))
