@@ -72,7 +72,7 @@ def build():
     def dome(th,ph,R=1.,th2=0):
         t=radians(th);p=radians(ph);return c0+np.array([15.0*R*sin(p)*cos(t),15.9*R*sin(p)*sin(t),(14.4 if p<pi/2 else 18.5)*R*cos(p)])
     melt=None
-    def lock(P,w,flat=.42,up=None,line=.32,n=16,tip=1.6,v=1.,fat=0):
+    def lock(P,w,flat=.42,up=None,line=.32,n=16,tip=1.6,v=1.,fat=0,k=.9):
         P=np.array(P,float);d=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]);
         from scipy.interpolate import CubicSpline
         C=CubicSpline(d/d[-1],P)(np.linspace(0,1,n));t=np.linspace(0,1,n);R=w*np.minimum(1,.45+1.9*t)*np.maximum(1-t**1.7,0)**1.0+.02
@@ -81,16 +81,18 @@ def build():
         if fat: lx=np.sign(np.cos(th))*np.abs(np.cos(th))**1.1;ly=np.sin(th)*np.where(np.sin(th)>0,.95,.7)
         for i in range(n):                              # carry the frame along the curl so the ribbon never flips
             A_=A_-T_[i]*(A_@T_[i]);A_/=np.linalg.norm(A_);B_=np.cross(T_[i],A_);G[i+1]=C[i]+R[i]*(lx[:,None]*A_+ly[:,None]*B_*flat*1.25)
-        if fat and melt is not None:melt.append((C,R,np.cross(T_,G[1:,0]-C),flat));return
+        if fat and melt is not None:melt.append((C,np.maximum(R,.34*(np.linspace(0,1,n)<.99)),np.cross(T_,G[1:,0]-C),flat,k));return
         G[0]=C[0];q=Mesh();q.surf('h',G,np.linspace(0,1,13)[None]*np.ones((n+1,1)),np.linspace(0,v,n+1)[:,None]*np.ones((1,13)));P_,N_,U_,_,F_=q.flat()['h']
         m.raw('mystie_hair',P_,U_*[1,.8]+[w*.37%1,0],F_);m.raw('ink#o',P_+N_*line,np.zeros((len(P_),2)),F_[:,::-1])
     r=np.random.default_rng(4);style=os.environ.get('HAIR','F');new=style in'EF'
+    if new: melt=[]
     def curl(th,ph,L_,w,a1=150,k=0,a0=25,plump=.75,out=0.,pw=1.7,fat=2.3):
         """one fat clump: lies along the head, then rolls outward to a soft point. k swings the roll sideways"""
         t=radians(th);p=radians(ph);rad=np.array([sin(p)*cos(t),sin(p)*sin(t),cos(p)]);dn=np.array([cos(p)*cos(t),cos(p)*sin(t),-sin(p)]);sd=np.array([-sin(t),cos(t),0]);e=dn*cos(radians(k))+sd*sin(radians(k))
+        if new: L_*=1.08
         P=[c0+np.array([12.6,13.4,12.8])*rad+rad*(out-6.5)-e*L_*.34,c0+np.array([12.6,13.4,12.8])*rad+rad*(out-1.2)-e*L_*.10]
         for i in range(18): a=radians(a0+(a1-a0)*((i+.5)/18)**pw);P.append(P[-1]+L_*1.12/18*(e*cos(a)+rad*sin(a)))
-        lock(P,w,plump,up=rad,n=24,fat=fat)
+        lock(P,w*(1.06 if new else 1),plump,up=rad,n=24,fat=1.4 if new else fat)
     rows=dict(
      A=[(124,4,122,14,7.6,150),(92,5,96,16,8.6,155),(60,5,82,16,8.8,150),(30,3,112,14,8.4,140)],
      B=[(122,4,120,13,8.6,205),(86,5,94,14,9.8,215),(48,4,88,14,10.4,210)],
@@ -104,7 +106,7 @@ def build():
             if abs(th-180)<8:q=1 if j_%2 else -1
             curl(th+r.uniform(-5,5),ph+r.uniform(-5,5),L_*r.uniform(.9,1.12),w*r.uniform(.94,1.08),a1+r.uniform(-14,14),(q*r.uniform(15,38) if abs(th-180)>48 else -q*r.uniform(18,48)),plump=dict(A=.75,B=.95,C=.8,D=.75).get(style,.8))
     if new:
-        melt=[];X=1.0 if style=='E' else .55                    # how much the ends kick out
+        X=1.0 if style=='E' else .55                    # how much the ends kick out
         for q in(-1,1):
             curl(q*82,74,17*(1.05 if q>0 else .95),8.2,95+45*X,q*30,a0=16,plump=.7,fat=2.0)
             lock([(-3,q*3,174),(4.2,q*10.0,173.8),(9.0,q*13.8,167.4),(8.6,q*15.6,160),(6.6,q*(16.4+X),154.0),(6.0,q*(17.4+2.6*X),151.2)],7.4,.6,(.6,q,.2),n=24,fat=2.0)
@@ -113,16 +115,20 @@ def build():
             lock([(-6,q*9,170),(-5.4,q*15.6,164),(-5.4,q*17.4,156),(-5.4,q*16.4,149),(-5.2,q*(16.6+2*X),145),(-4.6,q*(17+4.6*X),143.6)],6.8,.62,(0,q,0),n=24,fat=2.2)
         for dy,x1 in((1,-3),(-1,-1)):
             lock([(-4+x1,-dy*3,170),(-3+x1,dy*1,176.2),(-3+x1,dy*6.4,177.0),(-3.4+x1,dy*11.4,173.8),(-3.4+x1,dy*(14.6+X),171.4),(-3+x1,dy*(16+2*X),171.8+X)],7.6,.62,(0,dy*.4,1),n=24,fat=2.3)
+        for q in(-1,1):                                  # bridges: start in the front hair, sweep out into the side curls
+            j=1.06 if q>0 else .95
+            lock([(-5,q*2,171),(-.5,q*8.6,176.4),(1.2,q*15.4,174.4),(.6,q*20.4*j,170.6),(-.4,q*24.0*j,169.8),(-.8,q*26.0*j,172.0)],7.6,.62,(.3,q*.7,.8),n=24,fat=2.2,k=3.4)
+            lock([(-2,q*3,173),(6.4,q*8.4,174.6),(9.0,q*14.6,169.4),(6.2,q*19.6*j,163.8),(3.4,q*23.6*j,161.6),(2.4,q*26.0*j,163.2)],7.4,.6,(.8,q*.7,.5),n=24,fat=2.2,k=3.4)
+            lock([(2,q*8,171),(8.8,q*13.0,167.6),(8.4,q*17.2,160.6),(6.0,q*20.4*j,155.4),(4.6,q*23.4*j,153.4),(4.2,q*25.0*j,154.8)],6.4,.6,(.7,q*.8,.2),n=24,fat=2.2,k=3.0)
         for q in(-1,1):                                  # front: sits low, hugs the forehead, ends point down
-            lock([(-4,q*3,174),(7.4,q*6.8,175.4),(13.2,q*11.2,169.4),(12.4,q*14.2,162.8),(10.4,q*15.4,157.4),(9.4,q*(16+X),153.8)],6.2,.5,(1,q*.5,.2),n=24,fat=2.2)
+            lock([(-4,q*3,174),(7.4,q*6.8,175.4),(13.2,q*11.2,169.4),(12.2,q*13.8,163.4),(10.6,q*15.2,158.6),(9.8,q*(16.4+X),155.8)],6.2,.5,(1,q*.5,.2),n=24,fat=2.1,k=3.0)
         lock([(-4,5,174.6),(8.0,5.8,176.0),(14.4,8.0,170.0),(15.2,9.6,164.2),(14.2,11.4,160.8)],5.2,.5,(1,.3,.2),n=24,fat=2.0)
         lock([(-4,-4,174.6),(8.0,-4.6,176.2),(14.8,-6.4,170.0),(15.5,-8.6,164.2),(14.4,-10.8,160.6)],5.2,.5,(1,-.3,.2),n=24,fat=2.0)
         lock([(-4,1,175),(8.0,1.2,177.2),(15.2,1.8,171.4),(16.7,1.6,165.0),(16.0,.4,159.4),(15.0,-1.2,155.6)],5.8,.5,(1,0,.2),n=24,fat=1.9)
-        B_k=.7 if style=='E' else 1.6
         class Melt(Clay):
             def field(s,P):
                 D=np.full(len(P),1e3)
-                for C,R,N,fl in melt:
+                for C,R,N,fl,B_k in melt:
                     lo=C.min(0)-R.max()-6;hi=C.max(0)+R.max()+6;I=np.where(((P>lo)&(P<hi)).all(1))[0];Q=P[I]
                     if not len(I):continue
                     q=np.full(len(I),1e3)
@@ -132,8 +138,8 @@ def build():
                     d=D[I];h=np.maximum(B_k-np.abs(d-q),0)/B_k;D[I]=np.minimum(d,q)-h*h*B_k*.25
                 return D
         M=Melt(1)
-        for C,R,_,_ in melt:M.path(C,R)
-        V,F=M.mesh(.5,16000);put(m,'mystie_hair',V,F,line=.34)
+        for C,R,*_ in melt:M.path(C,R)
+        V,F=M.mesh(.5,26000,1);put(m,'mystie_hair',V,F,line=.34)
     if not new:
       K=dict(A=(1,1,150),B=(.9,1.12,205),C=(1.15,1.2,155),D=(1.25,1.1,145))[style]
       for q in(-1,1):                                  # beside the face: one rolls out at the temple, one at the cheek

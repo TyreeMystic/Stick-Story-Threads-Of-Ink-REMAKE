@@ -32,13 +32,13 @@ class Clay:
             if k<=0: D=np.minimum(D,q)
             else: h=np.maximum(k-np.abs(D-q),0)/k;D=np.minimum(D,q)-h*h*k*.25
         return D
-    def mesh(s,step=1.,tris=1500):
+    def mesh(s,step=1.,tris=1500,smooth=3):
         lo,hi=s.bounds();n=np.ceil((hi-lo)/step).astype(int)+1;g=np.stack(np.meshgrid(*[lo[i]+np.arange(n[i])*step for i in range(3)],indexing='ij'),-1).reshape(-1,3)
         D=np.concatenate([s.field(c) for c in np.array_split(g,max(1,len(g)//200000))]).reshape(n);V,F,_,_=marching_cubes(D,0.);V=V*step+lo
         a=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);vol=(V[F[:,0]]*a).sum()
         if vol<0:F=F[:,::-1]
         me=bpy.data.meshes.new('t');me.from_pydata(V.tolist(),[],F.tolist());ob=bpy.data.objects.new('t',me);bpy.context.scene.collection.objects.link(ob)
-        m=ob.modifiers.new('s','SMOOTH');m.factor=.5;m.iterations=3
+        m=ob.modifiers.new('s','SMOOTH');m.factor=.5;m.iterations=smooth
         m=ob.modifiers.new('d','DECIMATE');m.ratio=min(1.,tris/len(F));m.use_symmetry=False
         e=ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh();e.calc_loop_triangles()
         V=np.array([v.co for v in e.vertices]);F=np.array([t.vertices for t in e.loop_triangles]);bpy.data.objects.remove(ob);return V,F
