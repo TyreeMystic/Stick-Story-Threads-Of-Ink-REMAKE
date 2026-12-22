@@ -141,3 +141,11 @@ Files: `guest.py` (paint and model), `guest_anim.py` (skeleton, moves, `look_of`
 `guest_play.py` (preview), `town_fight.py` (the fight film), `export_fbx.py guest` -> `Content/Raw/Fbx/Guest.fbx`.
 The mask is a swapped picture (`guest_mask`, `_angry`, `_broken`), the star a swapped colour (`lan_gold`, `lan_red`, off).
 The slash and hit sparks are preview only. Not done: its thinking (when to follow, when to strike), sound, health.
+
+## Playable (first version)
+- One area: the festival street, the bridge and the square, with six Guests. Beating all six clears it. The bridge is a resting place: fall after it and you wake there.
+- Mystie: run, three-hit combo, dodge (claws pass through him), lock on, hurt, fall. Touching the sword (E, or any attack) gives strength and speed for one minute: he runs about half as fast again.
+- Gold star: the sword does about half damage and the Guest keeps coming. Red star: a blow does double damage and breaks its attack. After that, or after three blows on a gold star, its next attack is furious: it cannot be broken, only dodged.
+- Only one Guest attacks at a time. A freed wish gives back a quarter of his health.
+- The rules are in Source/Mystie/MystieCore.h, shared by Unreal and the browser version.
+- Not in yet: jump, Hoshi, bosses, upgrades, outfits, talking, saving, music. The Unreal version has no sound.

@@ -7,6 +7,8 @@ def data():
     L=['// Written by Tools/art/export_game.py. Do not edit by hand.','#pragma once','namespace Mystie {']
     S=[s for s in J['solids'] if s['size'][2]>31 and s['at'][2]-s['size'][2]/2<150];L.append(f'struct FBox2 {{ float X,Y,Yaw,HX,HY,Top; }};\nstatic const int NumSolids={len(S)};\nstatic const FBox2 Solids[]={{'+',\n'.join('{'+','.join(f'{v:.3f}f' for v in(s['at'][0],s['at'][1],np.radians(s['yaw']),s['size'][0]/2,s['size'][1]/2,s['at'][2]+s['size'][2]/2))+'}' for s in S)+'};')
     for n,who,c in(('MystieAttackTravel','mystie','attack'),('GuestAttackTravel','guest','attack'),('GuestHurtTravel','guest','hurt'),('GuestDieTravel','guest','die')):t=np.load(f'{ANIM}/{who}_{c}.npz')['travel'];L.append(f'static const int {n}Num={len(t)};\nstatic const float {n}[]={f(t)};')
+    L.append(f'struct FLamp {{ float X,Y,Z,R,G,B,Power; }};\nstatic const int NumLamps={len(J["lights"])};\nstatic const FLamp Lamps[]={{'+',\n'.join('{'+','.join(f'{float(v):.3f}f' for v in(*l['at'],*l['color'],l['power']))+'}' for l in J['lights'])+'};')
+    from anim import get;m=get('mystie');b=[p-m.J['sword_hard'] for p in m.blade];L.append('static const float Blade[2][3]={'+','.join('{'+','.join(f'{float(v):.3f}f' for v in p)+'}' for p in b)+'};        // hilt end and tip of the sword, measured from its bone')
     open(HERE+'/../../Source/Mystie/MystieData.h','w').write('\n'.join(L)+'\n}\n')
 def lit(P,N):                  # light from every lamp, the moon and the sky, like the preview pictures
     E=np.array([.10,.16,.34])*.55*(.75+.25*N[:,2:3])*1.25;m=np.array([-900,-1500,1700.]);m/=np.linalg.norm(m);E=E+.30*np.array([.5,.66,1])/np.pi*np.clip(N@m,0,1)[:,None]
