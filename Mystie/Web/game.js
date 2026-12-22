@@ -2,7 +2,7 @@
 // Game axes: X up the street, Y right, Z up (cm). three.js: x = X, y = Z, z = Y.
 import * as T from './lib/three.js';
 const $=i=>document.getElementById(i),V3=T.Vector3,test=new URLSearchParams(location.search).has('test');
-const MSG={1:'The festival ended hours ago. The lanterns are still lit.',2:'That lantern is moving.',3:'There was nobody inside. A paper wish floats out.',4:'Rested at the bridge. If you fall, you will wake here.',5:'Six wishes set free. The street is quiet now. Press R to play again.',6:'Get up, Mystie.',7:'Red star! Strike now and its attack breaks.',8:'It is furious. You cannot stop this one. Dodge!'};
+const MSG={1:'The festival ended hours ago. The lanterns are still lit.',2:'That lantern is moving.',3:'There was nobody inside. A paper wish floats out.',4:'Rested at the bridge. If you fall, you will wake here.',5:'Six wishes set free. The street is quiet now. Press R, or View on a controller, to play again.',6:'Get up, Mystie.',7:'Red star! Strike now and its attack breaks.',8:'It is furious. You cannot stop this one. Dodge!'};
 const HERO=['idle','run','attack','dodge','hurt','die'],GUEST=['idle','walk','attack','hurt','die'],NG=6;
 
 // ---------- loading, with real progress
@@ -99,11 +99,27 @@ cv.addEventListener('touchstart',e=>{e.preventDefault();document.body.classList.
 cv.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches){const f=fing[t.identifier];if(!f)continue;if(f.left){let x=(t.clientX-f.x0)/52,y=(t.clientY-f.y0)/52;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l;}hand.mx=x;hand.my=-y;st.firstElementChild.style.translate=`${x*40}px ${y*40}px`;}else{hand.lx+=(t.clientX-f.x)*.0062;hand.ly-=(t.clientY-f.y)*.0048;}f.x=t.clientX;f.y=t.clientY;}},{passive:false});
 const lift=e=>{for(const t of e.changedTouches){if(fing[t.identifier]?.left){hand.mx=hand.my=0;st.style.display='none';}delete fing[t.identifier];}};cv.addEventListener('touchend',lift);cv.addEventListener('touchcancel',lift);
 for(const[i,b]of[['tA',1],['tD',2],['tS',4],['tL',8]])$(i).addEventListener('pointerdown',e=>{e.preventDefault();hand.tap|=b;});
+// controller: Xbox, PlayStation, Switch and most others. A button counts once per press
+const pad={now:null,id:-1,held:new Set(),tap:new Set()};
+function stick(x=0,y=0,curve){const l=Math.hypot(x,y);if(l<.18)return[0,0];const k=Math.min(1,(l-.18)/.76)**curve/l;return[x*k,y*k];}
+function readPad(){
+	let L=[];try{L=[...(navigator.getGamepads?.()||[])].filter(p=>p&&p.connected&&p.axes.length>=2&&p.buttons.length>=8);}catch{}
+	const busy=p=>p.buttons.some(b=>b.pressed)||p.axes.slice(0,4).some(v=>Math.abs(v)>.5);
+	const p=L.find(p=>p.index!==pad.id&&busy(p)&&!L.some(q=>q.index===pad.id&&busy(q)))||L.find(p=>p.index===pad.id)||L[0]||null;
+	if((p?.index??-1)!==pad.id){pad.id=p?.index??-1;pad.held.clear();showKeys(p);if(!p&&playing)pause();}
+	const h=new Set();p?.buttons.forEach((b,i)=>{if(b.pressed||b.value>.45)h.add(i);});pad.tap=new Set([...h].filter(i=>!pad.held.has(i)));pad.held=h;pad.now=p;
+}
+function rumble(ms,strong,weak){try{if(pad.now)pad.now.vibrationActuator?.playEffect?.('dual-rumble',{duration:ms,strongMagnitude:strong,weakMagnitude:weak})?.catch?.(()=>{});}catch{}}
 function hands(dt){
 	let mx=hand.mx+(key.KeyD?1:0)-(key.KeyA?1:0),my=hand.my+(key.KeyW?1:0)-(key.KeyS?1:0),lx=hand.lx+((key.ArrowRight?1:0)-(key.ArrowLeft?1:0))*2.4*dt,ly=hand.ly+((key.ArrowUp?1:0)-(key.ArrowDown?1:0))*1.5*dt,d=hand.tap;
-	for(const p of navigator.getGamepads?.()||[]){if(!p||p.mapping!=='standard')continue;const z=v=>Math.abs(v)<.16?0:v,b=i=>p.buttons[i]?.pressed;mx+=z(p.axes[0]);my-=z(p.axes[1]);lx+=z(p.axes[2])*2.9*dt;ly-=z(p.axes[3])*1.9*dt;d|=(b(2)||b(7)?1:0)|(b(0)||b(1)?2:0)|(b(3)||b(4)?4:0)|(b(11)||b(5)?8:0)|(b(9)?16:0);break;}
+	const p=pad.now;if(p){const l=stick(p.axes[0],p.axes[1],1),r=stick(p.axes[2],p.axes[3],1.7);mx+=l[0];my-=l[1];lx+=r[0]*3.3*dt;ly-=r[1]*2.1*dt;const b=i=>pad.tap.has(i);
+		d|=(b(2)||b(7)?1:0)|(b(0)||b(1)?2:0)|(b(3)||b(4)?4:0)|(b(11)||b(5)?8:0);}
 	hand.lx=hand.ly=0;hand.tap=0;return[mx,my,lx,ly,d];}
-$('keys').innerHTML=(matchMedia('(pointer:coarse)').matches?[['Left side','move'],['Right side','look'],['Buttons','fight']]:[['WASD','move'],['Mouse','look'],['Click','attack'],['Space','dodge'],['E','touch the sword: fast for 1 minute'],['Q','lock on'],['Controller','works too']]).map(([a,b])=>`<span><b>${a}</b> ${b}</span>`).join('');
+function showKeys(p){
+	const sony=/054c|playstation|dualsense|dualshock|^wireless controller/i.test(p?.id||''),n=sony?['Cross','Square','Triangle','R1','Options']:/057e|nintendo|pro controller/i.test(p?.id||'')?['B','Y','X','R','Plus']:['A','X','Y','RB','Menu'];
+	const L=p?[['Left stick','move'],['Right stick','look'],[n[1],'attack'],[n[0],'dodge'],[n[2],'touch the sword: fast for 1 minute'],[n[3],'lock on'],[n[4],'pause']]:matchMedia('(pointer:coarse)').matches?[['Left side','move'],['Right side','look'],['Buttons','fight']]:[['WASD','move'],['Mouse','look'],['Click','attack'],['Space','dodge'],['E','touch the sword: fast for 1 minute'],['Q','lock on'],['Controller','press any button on it']];
+	$('keys').innerHTML=L.map(([a,b])=>`<span><b>${a}</b> ${b}</span>`).join('');if(!playing&&!$('go').disabled)$('go').textContent=(started_?'Carry on':'Play')+(p?` (${n[0]})`:'');}
+let started_=false,pause=()=>{};showKeys(null);
 $('wish').innerHTML='<i></i>'.repeat(NG);
 
 // ---------- go
@@ -166,7 +182,7 @@ function draw(dt){
 		if(started&&O[12]===i&&see){const v=new V3(O[o],O[o+2]+150,O[o+1]).project(cam);if(v.z<1){markOn=true;$('mark').style.left=(v.x+1)*50+'%';$('mark').style.top=(1-v.y)*50+'%';}}});
 	$('mark').style.display=markOn?'block':'none';for(const a of Object.values(stars.geometry.attributes))a.needsUpdate=true;
 	// blows
-	for(let i=0;i<6;i++){const q=114+5*i,a=O[q+3];if(started&&a<(was.age[i]??9)&&a<.2){const mine=O[25]<was.hp,s=O[q+4];burst(O[q],O[q+2],O[q+1],Math.round(10+14*s),mine?[1,.25,.2]:s>1.3?[1,.75,.35]:[.8,.9,1],420+380*s);if(mine){tone(170,50,.3,.8);hush(500,120,.25,.7);red=1;}else{tone(s>1.3?300:210,60,.16,.7,'triangle');hush(3200,700,.13,.8,.7);if(s>1.3)tone(1900,1700,.6,.14);}}was.age[i]=a;}
+	for(let i=0;i<6;i++){const q=114+5*i,a=O[q+3];if(started&&a<(was.age[i]??9)&&a<.2){const mine=O[25]<was.hp,s=O[q+4];burst(O[q],O[q+2],O[q+1],Math.round(10+14*s),mine?[1,.25,.2]:s>1.3?[1,.75,.35]:[.8,.9,1],420+380*s);rumble(mine?260:s>1.3?170:90,mine?.9:s>1.3?.7:.3,mine?.6:.45);if(mine){tone(170,50,.3,.8);hush(500,120,.25,.7);red=1;}else{tone(s>1.3?300:210,60,.16,.7,'triangle');hush(3200,700,.13,.8,.7);if(s>1.3)tone(1900,1700,.6,.14);}}was.age[i]=a;}
 	was.hp=O[25];
 	const b=bits.geometry.attributes;sp.forEach((s,i)=>{s.t+=run;const k=s.t<s.l?1-s.t/s.l:0;if(k){s.vy-=700*run;s.x+=s.vx*run;s.y+=s.vy*run;s.z+=s.vz*run;}b.position.setXYZ(i,s.x||0,s.y||0,s.z||0);b.tint.setXYZ(i,...(s.c||[0,0,0]).map(v=>v*k*1.5));b.size.setX(i,k?26+16*k:0);});for(const a of Object.values(b))a.needsUpdate=true;
 	pp.forEach((p,i)=>{p.t+=run;if(p.t>6){pm.setMatrixAt(i,hid);return;}p.vy+=(26-p.vy)*run*.8;p.x+=(p.vx+Math.sin(p.s+p.t*2)*26)*run;p.y+=p.vy*run;p.z+=(p.vz+Math.cos(p.s+p.t*1.6)*26)*run;dummy.position.set(p.x,p.y,p.z);dummy.rotation.set(p.s+p.t*1.4,p.s*2+p.t*2,Math.sin(p.t*3+p.s)*.6);dummy.scale.setScalar(Math.min(1,(6-p.t)/1.5));dummy.updateMatrix();pm.setMatrixAt(i,dummy.matrix);});pm.instanceMatrix.needsUpdate=true;
@@ -179,14 +195,25 @@ function draw(dt){
 }
 let last=performance.now();
 function frame(n){
-	const dt=Math.min(.1,Math.max(.001,(n-last)/1000));last=n;const paused=!playing;
+	const dt=Math.min(.1,Math.max(.001,(n-last)/1000));last=n;readPad();
+	if(!playing){if(document.hasFocus()&&(pad.tap.has(0)||pad.tap.has(9))){go(true);pad.tap.clear();}}
+	else if(pad.tap.has(9))pause();else if(O[15]&&pad.tap.has(8))hand.tap|=16;      // start over only once all six are free
+	const paused=!playing;
 	if(!paused){const h=hands(dt),k=dt>.04?2:1;for(let i=0;i<k;i++)G.step(dt/k,h[0],h[1],h[2]/k,h[3]/k,i?0:h[4]);}
 	draw(dt);fpsT+=dt;fpsN++;if(fpsT>1.5){const f=fpsN/fpsT;if(f<38&&scale>.65){scale=Math.max(.65,scale*.85);size();}fpsT=fpsN=0;}
 	requestAnimationFrame(frame);}
-const go=()=>{sound();A?.resume?.();if(!started){G.start();started=true;}playing=true;document.body.classList.add('play');if(matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');else lock();$('go').blur();last=performance.now();};
-$('go').addEventListener('click',go);
-const pause=()=>{if(!playing||test)return;playing=false;document.body.classList.remove('play');$('go').textContent='Carry on';$('line').textContent='Paused.';A?.suspend?.();document.exitPointerLock?.();};
+const go=byPad=>{sound();A?.resume?.();if(!started){G.start();started=started_=true;}playing=true;document.body.classList.add('play');if(matchMedia('(pointer:coarse)').matches)document.body.classList.add(byPad===true?'pad':'touch');else if(byPad!==true)lock();$('go').blur();last=performance.now();};
+$('go').addEventListener('click',()=>go());for(const e of['pointerdown','keydown'])addEventListener(e,()=>{if(playing)A?.resume?.();});
+pause=()=>{if(!playing)return;playing=false;document.body.classList.remove('play');showKeys(pad.now);$('line').textContent='Paused.';A?.suspend?.();document.exitPointerLock?.();};
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement)pause();});document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});addEventListener('keydown',e=>{if(e.code==='Escape'||e.code==='KeyP')pause();});
-$('go').disabled=false;$('go').textContent='Play';
+$('go').disabled=false;showKeys(pad.now);
 if(test)window.GAME={G,O,draw,T,scene,cam,R,begin(){started=true;G.start();document.body.classList.add('play');},size(s){scale=s;size();},texs,view};else requestAnimationFrame(frame);
 })().catch(e=>{console.error(e);$('go').textContent='Could not load';$('line').textContent='The game could not start here. Try a newer browser on a computer. ('+e.message+')';});
+
+// ---------- a desktop app with its own icon, installed from the Claude desktop app
+(async()=>{
+	const d=await self.claude?.use?.('desktop');if(!d)return;
+	if(d.app?.dock){const b=await(await fetch('icon.png')).blob(),r=new FileReader();r.onload=()=>d.app.dock.setIcon(r.result).catch(console.warn);r.readAsDataURL(b);return;}
+	const b=$('install'),show=s=>{if(s==='opened'||s==='cancelled')return;const open=s==='installed'&&d.install.open;b.hidden=!(open||s==='available');b.textContent=open?'Open the desktop app':'Put on my desktop';b.onclick=()=>d.install[open?'open':'request']().then(show,console.warn);};
+	show(await d.install?.state());
+})().catch(console.warn);

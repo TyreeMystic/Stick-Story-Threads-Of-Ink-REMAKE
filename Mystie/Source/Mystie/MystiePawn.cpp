@@ -195,7 +195,7 @@ Mystie::FInput AMystiePawn::ReadHands(float DeltaSeconds) const
 	if (Down(EKeys::SpaceBar) || Down(EKeys::LeftShift) || Down(EKeys::RightMouseButton) || Down(EKeys::Gamepad_FaceButton_Bottom) || Down(EKeys::Gamepad_FaceButton_Right)) In.Down |= Mystie::B_Dodge;
 	if (Down(EKeys::E) || Down(EKeys::F) || Down(EKeys::Gamepad_FaceButton_Top) || Down(EKeys::Gamepad_LeftShoulder)) In.Down |= Mystie::B_Sword;
 	if (Down(EKeys::Q) || Down(EKeys::MiddleMouseButton) || Down(EKeys::Gamepad_RightThumbstick) || Down(EKeys::Gamepad_RightShoulder)) In.Down |= Mystie::B_Lock;
-	if (Down(EKeys::R) || Down(EKeys::Gamepad_Special_Right)) In.Down |= Mystie::B_Restart;
+	if (Down(EKeys::R) || (Game.Clear && Down(EKeys::Gamepad_Special_Left))) In.Down |= Mystie::B_Restart;
 	return In;
 }
 

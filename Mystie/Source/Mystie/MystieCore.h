@@ -36,7 +36,7 @@ struct FInput{float MoveX=0,MoveY=0,LookX=0,LookY=0;int Down=0;};   // move: x =
 struct FGame{
 	static const int MaxGuests=6,MaxSparks=6;
 	FActor Hero,Guest[MaxGuests];FSpark Spark[MaxSparks];int NextSpark=0;
-	float CamYaw=0,CamPitch=-.10f,CamDist=430,EyeX=0,EyeY=0,EyeZ=0,AtX=0,AtY=0,AtZ=0,CamFX=0,CamFY=0,CamFZ=0;
+	float CamYaw=0,CamPitch=-.10f,CamDist=430,CamSide=0,EyeX=0,EyeY=0,EyeZ=0,AtX=0,AtY=0,AtZ=0,CamFX=0,CamFY=0,CamFZ=0;
 	float Power=0,Freeze=0,Shake=0,Fade=1,Safe=0,DodgeWait=0,DodgeYaw=0,DownTime=0,MsgTime=0,Clock=0;
 	int Msg=0,Was=0,Combo=0,Wishes=0,Lock=-1;bool Queued=false,Bridge=false,Clear=false,Told=false,Raged=false;float CheckX=-2900,CheckY=34,CheckYaw=0;
 
@@ -165,7 +165,8 @@ struct FGame{
 		CamYaw=Wrap(CamYaw+in.LookX);CamPitch=Clampf(CamPitch+in.LookY,-.95f,.50f);
 		if(Lock>=0){const FActor& g=Guest[Lock];CamYaw=Turn(CamYaw,atan2f(g.Y-Hero.Y,g.X-Hero.X),3.5f*dt*(.2f+fabsf(Wrap(atan2f(g.Y-Hero.Y,g.X-Hero.X)-CamYaw))));CamPitch=Lerpf(CamPitch,-.12f,Clampf(2*dt,0,1));}
 		float k=Clampf(12*dt,0,1);CamFX+=(Hero.X-CamFX)*k;CamFY+=(Hero.Y-CamFY)*k;CamFZ+=(Hero.Z-CamFZ)*Clampf(7*dt,0,1);
-		float cx=cosf(CamYaw)*cosf(CamPitch),cy=sinf(CamYaw)*cosf(CamPitch),cz=sinf(CamPitch),side=62;
+		float cx=cosf(CamYaw)*cosf(CamPitch),cy=sinf(CamYaw)*cosf(CamPitch),cz=sinf(CamPitch),side=0;
+		while(side<62&&!Blocked(CamFX-sinf(CamYaw)*(side+6),CamFY+cosf(CamYaw)*(side+6),CamFZ+156,18))side+=6;CamSide=Lerpf(CamSide,side,side<CamSide?1:Clampf(4*dt,0,1));side=CamSide;      // looks over his shoulder, but never from inside a wall
 		AtX=CamFX-sinf(CamYaw)*side;AtY=CamFY+cosf(CamYaw)*side;AtZ=CamFZ+156;
 		float free=0;for(float q=12;q<=490;q+=12){if(Blocked(AtX-cx*q,AtY-cy*q,AtZ-cz*q,16))break;free=q;}
 		CamDist=free<CamDist?free:Lerpf(CamDist,free,Clampf(3*dt,0,1));if(CamDist<70)CamDist=70;

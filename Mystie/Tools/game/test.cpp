@@ -29,6 +29,8 @@ int main(){
 	g.Start();g.Hero.X=-1000;g.Hero.Y=FGame::StreetY(-1000);in=FInput();int down=0,up=0;float first=0;for(int i=0;i<60*60&&!up;i++){g.Step(1/60.f,in);if(!first&&g.Hero.Hp<100)first=i/60.f;if(g.Hero.Clip==M_Die)down=1;else if(down)up=1;}CHECK(down&&up&&g.Hero.Hp==100,"standing still: first blow after %.1f s, beaten, then back at the gate",first);
 	// dodge
 	g.Start();g.Hero.X=0;g.Hero.Y=0;g.Safe=0;g.Guest[0].X=150;g.Guest[0].Y=0;in=FInput();in.Down=B_Dodge;g.Step(1/60.f,in);for(int i=0;i<6;i++)g.Step(1/60.f,in);float hp=g.Hero.Hp;g.Hurt(g.Guest[0],20);CHECK(g.Hero.Hp==hp,"a dodge goes through a claw");
+	// the camera must never sit inside a wall, whichever way he looks
+	{int bad=0,all=0;for(float x=-2900;x<4000;x+=130)for(int e=-1;e<=1;e++)for(int a=0;a<8;a++){g.Start();g.Hero.X=x;g.Hero.Y=(x<1100?FGame::StreetY(x):0)+e*(x>1000&&x<1950?180:470);FGame::PushOut(g.Hero.X,g.Hero.Y,34);if(FGame::Blocked(g.Hero.X,g.Hero.Y,156,8))continue;g.CamFX=g.Hero.X;g.CamFY=g.Hero.Y;g.CamYaw=a*Pi/4;for(int i=0;i<4;i++)g.StepCamera(1/60.f,FInput());g.CamDist=490;g.StepCamera(1/60.f,FInput());all++;if(FGame::Blocked(g.AtX,g.AtY,g.AtZ,8)||(g.CamDist>75&&FGame::Blocked(g.EyeX,g.EyeY,g.EyeZ+20,2)))bad++;}CHECK(bad==0,"camera outside the walls in %d of %d looks",all-bad,all);}
 	// red star
 	g.Start();for(int i=0;i<200;i++)g.Step(1/60.f,FInput());g.Hero.X=0;g.Hero.Y=0;g.Hero.Yaw=0;FActor& e=g.Guest[1];e.X=140;e.Y=0;FGame::Play(e,G_Attack,12);e.Hp=100;g.Cut(0);CHECK(e.Hp==74&&e.Clip==G_Hurt,"red star: double damage (%.0f left) and its attack breaks",e.Hp);
 	FGame::Play(e,G_Idle);g.Hero.X=e.X-140;g.Hero.Y=e.Y;g.Cut(0);CHECK(e.Hp>66&&e.Hp<68&&e.Clip==G_Idle,"gold star: about half damage, it keeps coming");

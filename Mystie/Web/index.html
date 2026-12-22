@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Mystie</title>
-<meta name="claude:search" content="A 3D action adventure game played in the browser. You run through a lantern-lit festival town at night with a sword hidden in your scarf and fight tall masked creatures called Guests. Keyboard and mouse, controller or touch. Cel-shaded, dark blue and lantern gold. Also: sword fighting game, night festival game.">
+<meta name="claude:search" content="A 3D action adventure game played in the browser. You run through a lantern-lit festival town at night with a sword hidden in your scarf and fight tall masked creatures called Guests. Keyboard and mouse, Xbox, PlayStation or Switch controller, or touch. Cel-shaded, dark blue and lantern gold. Also: sword fighting game, night festival game.">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Maru+Gothic:wght@500;700&display=swap">
 <style>
@@ -31,6 +31,7 @@ h1{font:800 clamp(64px,14vw,168px)/.95 "Shippori Mincho B1",serif;margin:0 0 .2e
 #menu p{margin:0 0 16px;max-width:54ch;font-size:17px}
 #row{display:flex;flex-wrap:wrap;gap:18px 34px;align-items:center}
 button#go{font:700 20px "Zen Maru Gothic",system-ui,sans-serif;color:#24130a;background:var(--gold);border:0;border-radius:4px 20px 4px 20px;padding:14px 38px;min-height:54px;min-width:200px;cursor:pointer}
+#install{font:700 17px "Zen Maru Gothic",system-ui,sans-serif;color:var(--paper);background:#0a1030b0;border:2px solid var(--paper);border-radius:4px 20px 4px 20px;padding:12px 24px;min-height:54px;cursor:pointer}#install[hidden]{display:none}
 button#go:disabled{background:#3b4468;color:#c9d0ea;cursor:default}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #keys{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:#cfd6ee}#keys b{color:#fff}
 #touch{position:fixed;inset:0;display:none;pointer-events:none}
@@ -44,6 +45,6 @@ button#go:disabled{background:#3b4468;color:#c9d0ea;cursor:default}button:focus-
 <div id="hud"><div id="bars"><b>Mystie</b><div class="bar"><i id="hp"></i></div><div class="bar" id="power"><i id="pw"></i></div><div id="ptext"></div></div><div id="wish"></div><div id="mark"></div><div id="msg" role="status"></div></div>
 <div id="touch"><div id="stick"><i></i></div><button id="tA">Attack</button><button id="tD">Dodge</button><button id="tS">Sword</button><button id="tL">Lock</button></div>
 <div id="menu"><h1>Mystie</h1><p id="line">The star festival ended hours ago. The lanterns are still lit, and some of them are walking.</p>
-<div id="row"><button id="go" disabled>Loading</button><div id="keys"></div></div></div>
+<div id="row"><button id="go" disabled>Loading</button><button id="install" hidden></button><div id="keys"></div></div></div>
 <script type="module" src="game.js"></script>
 </body></html>

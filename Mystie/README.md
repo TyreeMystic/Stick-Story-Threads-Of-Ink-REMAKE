@@ -12,7 +12,9 @@
 This project was written without Unreal at hand. The first build may need small fixes: send the red lines from the Output Log.
 
 ## Controls
-WASD move, mouse look, left click attack, Space dodge, E touch the sword (strength and speed for one minute), Q lock on, R start again. Controllers work.
+WASD move, mouse look, left click attack, Space dodge, E touch the sword (strength and speed for one minute), Q lock on, R start again.
+
+Controller (Xbox / PlayStation): left stick move, right stick look, X / Square attack, A / Cross dodge, Y / Triangle touch the sword, RB / R1 lock on, Menu / Options pause (browser version).
 
 ## Where things are
 - `Source/Mystie/MystieCore.h`: every rule of the game. Unreal, the browser version and the test all use this one file.
