@@ -11,10 +11,15 @@ story, characters, art, music or code with it. Final title: to be decided.
 - Real, detailed backgrounds and textures instead of the plain white in the videos.
 
 ### Mystie (playable)
-- White skin, white hair, white eyes. **No glasses.**
-- Hair: a mix of Izuku Midoriya's (messy, fluffy, tufts at odd angles) and
-  Tomura Shigaraki's (longer, uneven, hanging over the face).
-- Eyes: big and round, shaped like Midoriya's, but white.
+- He is a boy. White skin, white hair, white eyes. **No glasses, no eyelashes.**
+- Hair (from the "vs Mystie" videos, mixed with Midoriya and Shigaraki): a wide, round
+  cloud in stepped layers down to the neck, each wave ending in an outward flick. One long
+  middle lock points down between the eyes.
+- Face: large, small forehead, strong flat brows, big wide eyes with a tiny narrow pupil.
+- Clothes: maroon knitted **jumper** over black sleeves, dusty brown folded scarf below the
+  chin, dark trousers, trainers. Modern, **not medieval**. Smooth shapes, not lumpy.
+- Weapon: a **katana**, kept in his scarf.
+- Outfit idea: the pink jumper from *GUWI VS MYSTIE*.
 - Body: solid and athletic, **not slim**.
 - Nerdy, keeps to himself, only cares about people he values. He cannot cry.
 - Around other people he goes quiet. Alone with her he talks a lot.
@@ -30,10 +35,13 @@ story, characters, art, music or code with it. Final title: to be decided.
 - The first character models: thin bodies, stick limbs, glasses, doll faces.
 
 ## Research
-Status: Mystie's videos and the Metro Gravity screenshots have NOT been viewed yet.
-No model is made until they have been.
+Viewed: channel titles, thumbnails, stills from six "vs Mystie" videos and short previews of
+three. The full videos have not been watched (YouTube asks for a sign-in here).
+Metro Gravity's nine store screenshots: one smooth body per character, strong silhouettes,
+chunky clothes, crisp pixel textures, dark places lit by one strong colour, big orange
+hit sparks, pixel portraits beside the dialogue.
 
-Found so far through web search only:
+From web search:
 - Metro Gravity: described as retro PS1/PS2-era low poly with modern real-time lighting.
   Players single out the bosses, each with its own way to be fought. Common complaint:
   the game does not explain what you can do.
