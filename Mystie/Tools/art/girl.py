@@ -9,6 +9,7 @@ import textures as T
 from mystie import crease, curve
 TEX=T.OUT; LOOK=int(os.environ.get('LOOK','1')); A3=lambda *v:np.array(v,float)
 # ---------------------------------------------------------------- paint
+RIG=bool(os.environ.get('RIG'))
 OWN=('tights','boot','sole')
 def solid(n,c):
     n+=str(LOOK) if n in OWN else ''
@@ -219,6 +220,7 @@ def build():
     # ---- clothes
     pl=lambda n,a:(lambda t,v:(1+a*v*(2*abs(((t*n/(2*pi))%1)-.5)-.5),0))
     arms={1:{-1:((3,-27.5,122),(4,-33,143)),1:((-3,25.5,109),(8,24,90))},2:{-1:((-5,-27.5,112),(6.5,-19.5,99)),1:((0,24.5,109),(6,33,92))},3:{-1:((4,-27.0,111),(13.5,-27.5,127.5)),1:((-2,24.5,109),(9,23,91))}}[LOOK]
+    if RIG:arms={q:((-2,q*24.5,109),(9,q*23.5,91)) for q in(-1,1)}      # both arms relaxed, for the skeleton
     def sleeve(tex,q,rs,k=2.,to=1.):
         s_=A3(-.8,q*13.6,130.5);e=A3(*arms[q][0]);w=A3(*arms[q][1]);w2=e+(w-e)*to;P=[s_,s_*.5+e*.5+(0,q*.9,1.2),e,e*.5+w2*.5,w2];B=Sweep()
         d=np.linspace(0,1,18);C=PI([0,.27,.54,.77,1],np.array(P))(d);r=PI([0,.27,.54,.77,1],rs)(d)
@@ -270,8 +272,8 @@ def build():
             for tex,k,o in(('ink',1.25,.3),(g('gold'),1.,.8)):P=Q*[1,k,k]+[o,0,0];m.raw(tex,P,np.zeros((11,2)),F,False);m.raw(tex,P,np.zeros((11,2)),F[:,::-1],False)
     # ---- hands
     for q in(-1,1):
-        e=A3(*arms[q][0]);w=A3(*arms[q][1]);d=(w-e)/np.linalg.norm(w-e);up_=LOOK in(1,3) and q<0;side=A3(1,0,0) if not up_ else A3(.15,1,0);side-=d*(side@d);side/=np.linalg.norm(side);inn=np.cross(d,side);inn*=1 if (inn[0]>0 if up_ else inn[1]*q<0) else -1
-        op=LOOK==1 and q<0;pt=lambda a,b,c:w+(d*a+side*b+inn*c)*.84;G=Clay(1.2);G.cone(pt(-4,0,0),pt(2,0,0),2.9,2.8);G.ell(pt(5.0,.2,.2),(3.2,3.0,3.6),1.6)
+        e=A3(*arms[q][0]);w=A3(*arms[q][1]);d=(w-e)/np.linalg.norm(w-e);up_=LOOK in(1,3) and q<0 and not RIG;side=A3(1,0,0) if not up_ else A3(.15,1,0);side-=d*(side@d);side/=np.linalg.norm(side);inn=np.cross(d,side);inn*=1 if (inn[0]>0 if up_ else inn[1]*q<0) else -1
+        op=LOOK==1 and q<0 and not RIG;pt=lambda a,b,c:w+(d*a+side*b+inn*c)*.84;G=Clay(1.2);G.cone(pt(-4,0,0),pt(2,0,0),2.9,2.8);G.ell(pt(5.0,.2,.2),(3.2,3.0,3.6),1.6)
         for i,b in enumerate((-2.7,-.9,.95,2.7)):
             l=(5.6,6.8,7.2,6.4)[i];cu=.2 if op else 1.;sp=1.5 if op else 1.05
             if LOOK==3 and up_:      # pointing up, mid-story

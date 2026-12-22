@@ -76,7 +76,7 @@ From web search:
 2. Teach each move in a safe spot before it is needed.
 3. Approve Mystie's model from pictures before building the rest of the cast.
 
-## The girl: the creator chose 3, Stargazer
+## Hoshi, the second playable character: the creator chose 3, Stargazer
 Built by `Tools/art/girl.py` (`LOOK=1|2|3`). All: white hair, big bright eyes, blush, always
 smiling, a bit shorter than Mystie, bright colours against his dark ones.
 1. Sunny: fluffy bob with a side ponytail, yellow puffer jacket, navy pleated skirt. Fast kicks.
@@ -84,4 +84,14 @@ smiling, a bit shorter than Mystie, bright colours against his dark ones.
 3. Stargazer: long loose hair, little horns (from the creator's "KEEP YOUR HEAD UP" short), star
    cape. Thrown star magic from a distance.
 Sunny and Ribbon can become unlockable outfits. The fighting styles are proposals.
-Her name is not decided (suggested: Nova, Lyra, Stella, Vesper, Lumi, Astra).
+Her name is **Hoshi** (Japanese for "star"), picked by the creator.
+
+## Movement
+`rig.py` (skeletons, skin weights, limbs that reach for a target), `anim.py` (the moves), `play.py`
+(preview frames), `export_fbx.py` (one FBX each in `Content/Raw/Fbx`: mesh, skeleton, all moves).
+- Mystie, 30 bones: quiet slouched idle; low hard sprint; attack = reach over the shoulder, the soft
+  sword goes hard as it leaves the scarf, diagonal cut, flat cut back, sword goes soft again.
+  Bones `sword_soft` and `sword_hard` scale to nothing to swap the two swords. He draws left-handed.
+- Hoshi, 35 bones: bouncing, swaying idle; skippy run with arms out; attack = spin, then throw a star.
+- Hair, scarf tails and cape are springs, baked into the moves. Skirt follows the thighs.
+- The cut trail and the flying star are preview only. Unreal needs its own effects for them.
