@@ -168,6 +168,15 @@ def build():
             if h[0] is not None:C.append(np.array(h[0])-[.1,0,0])
         if len(C)>3:m.tube('ink',C,[w*sin(pi*(i+.6)/(len(C)+.2))**.6 for i in range(len(C))],5)
     for P in {1:[[(1,174),(4,166),(3,156)],[(-6,171),(-9,163),(-8,154)],[(9,170),(11.5,163),(10.5,155)]],2:[[(0,179),(.6,170),(0,158),(.3,150)],[(-4,170),(-9,173),(-13,175)],[(4,170),(9,173),(13,175)]],3:[[(1,172),(4,156),(0,138),(3,118)],[(-7,166),(-10,148),(-6,130),(-9,112)],[(8,166),(12,150),(8,132),(11,114)],[(-2,140),(-4,124),(-2,108)]]}[LOOK]:back(P)
+    def side(q,P,w=.24):
+        C=[]
+        for x,z in curve([(a,0,b) for a,b in P],16)[:,[0,2]]:
+            h=bv.ray_cast((float(x),q*60.,float(z)),(0.,-q*1.,0.),58.)
+            if h[0] is not None:C.append(np.array(h[0])+[0,q*.1,0])
+        if len(C)>3:m.tube('ink',C,[w*sin(pi*(i+.6)/(len(C)+.2))**.6 for i in range(len(C))],5)
+    if LOOK==3:
+        for q in(-1,1):
+            for P in([(3,176),(5,166),(3,152),(4,138)],[(-2,175),(-3,160),(0,146),(-3,128)],[(-7,172),(-9,154),(-6,138),(-9,118)]):side(q,P)
     def bow(c,out,up,s,tex,tails=1.,nrm=(-1,0,0)):
         c,out,up=map(np.array,(c,out,up));B=Sweep()
         for q in(-1,1):B.lock([c,c+out*q*s*.55+up*s*.28,c+out*q*s*1.15+up*s*.42,c+out*q*s*1.5+up*s*.05],s*.62,.42,nrm,.3,R=[.25,.85,1.,.7])
@@ -209,7 +218,7 @@ def build():
             for z in(12,19):crease(m,*BV,[[f(3,-8,z),f(9,-4,z+1),f(9,4,z+1),f(3,8,z)]],.8,'girl_lilac',.3)
     # ---- clothes
     pl=lambda n,a:(lambda t,v:(1+a*v*(2*abs(((t*n/(2*pi))%1)-.5)-.5),0))
-    arms={1:{-1:((3,-27.5,122),(4,-33,143)),1:((-3,25.5,109),(8,24,90))},2:{-1:((-5,-27.5,112),(6.5,-19.5,99)),1:((0,24.5,109),(6,33,92))},3:{-1:((3,-24.5,113),(16,-20,125)),1:((-2,24.5,109),(9,23,91))}}[LOOK]
+    arms={1:{-1:((3,-27.5,122),(4,-33,143)),1:((-3,25.5,109),(8,24,90))},2:{-1:((-5,-27.5,112),(6.5,-19.5,99)),1:((0,24.5,109),(6,33,92))},3:{-1:((4,-27.0,111),(13.5,-27.5,127.5)),1:((-2,24.5,109),(9,23,91))}}[LOOK]
     def sleeve(tex,q,rs,k=2.,to=1.):
         s_=A3(-.8,q*13.6,130.5);e=A3(*arms[q][0]);w=A3(*arms[q][1]);w2=e+(w-e)*to;P=[s_,s_*.5+e*.5+(0,q*.9,1.2),e,e*.5+w2*.5,w2];B=Sweep()
         d=np.linspace(0,1,18);C=PI([0,.27,.54,.77,1],np.array(P))(d);r=PI([0,.27,.54,.77,1],rs)(d)
@@ -261,13 +270,17 @@ def build():
             for tex,k,o in(('ink',1.25,.3),(g('gold'),1.,.8)):P=Q*[1,k,k]+[o,0,0];m.raw(tex,P,np.zeros((11,2)),F,False);m.raw(tex,P,np.zeros((11,2)),F[:,::-1],False)
     # ---- hands
     for q in(-1,1):
-        e=A3(*arms[q][0]);w=A3(*arms[q][1]);d=(w-e)/np.linalg.norm(w-e);side=A3(1,0,0) if not(LOOK==1 and q<0) else A3(.15,-1,0);side-=d*(side@d);side/=np.linalg.norm(side);inn=np.cross(d,side);inn*=1 if (inn[0]>0 if LOOK==1 and q<0 else inn[1]*q<0) else -1
+        e=A3(*arms[q][0]);w=A3(*arms[q][1]);d=(w-e)/np.linalg.norm(w-e);up_=LOOK in(1,3) and q<0;side=A3(1,0,0) if not up_ else A3(.15,1,0);side-=d*(side@d);side/=np.linalg.norm(side);inn=np.cross(d,side);inn*=1 if (inn[0]>0 if up_ else inn[1]*q<0) else -1
         op=LOOK==1 and q<0;pt=lambda a,b,c:w+(d*a+side*b+inn*c)*.84;G=Clay(1.2);G.cone(pt(-4,0,0),pt(2,0,0),2.9,2.8);G.ell(pt(5.0,.2,.2),(3.2,3.0,3.6),1.6)
         for i,b in enumerate((-2.7,-.9,.95,2.7)):
             l=(5.6,6.8,7.2,6.4)[i];cu=.2 if op else 1.;sp=1.5 if op else 1.05
-            if LOOK==3 and q<0 and i<3:G.path([pt(6.6,b,.4),pt(8.2,b,2.6),pt(6.2,b,3.8)],[1.2,1.2,1.],.4)      # pointing: mid-story
+            if LOOK==3 and up_:      # pointing up, mid-story
+                if i==3:G.path([pt(6.6,b,.2),pt(10.6,b*1.05,.1),pt(15.0,b*1.1,.5)],[1.3,1.2,.95],.3)
+                else:G.path([pt(6.4,b*1.05,.2),pt(8.6,b*1.05,1.6),pt(7.6,b*1.05,3.6),pt(5.2,b,3.4)],[1.35,1.35,1.25,1.1],.25)
             else:G.path([pt(7.0,b,.2),pt(7.4+l*.5,b*sp,1.0*cu),pt(7.4+l*.92,b*sp*1.08,2.9*cu)],[1.2,1.1,.9],.4)
-        G.path([pt(3,2.6,.6),pt(6.0,5.2,1.4),pt(9.0,5.8,1.8)],[1.45,1.25,.95],.8);V,F=G.mesh(.5,2000);put(m,g('skin'),V,F,line=.25)
+        if LOOK==3 and up_:G.path([pt(2.6,2.6,.8),pt(4.6,3.8,3.0),pt(6.0,1.6,4.9),pt(6.2,-.4,5.2)],[1.5,1.35,1.2,1.0],.3)
+        else:G.path([pt(3,2.6,.6),pt(6.0,5.2,1.4),pt(9.0,5.8,1.8)],[1.45,1.25,.95],.8)
+        V,F=G.mesh(.36,3000,2);put(m,g('skin'),V,F,line=.25)
     m.stack.pop();m.stack.pop();return m
 if __name__=='__main__':
     paint();m=build();print('look',LOOK,'tris',m.save(sys.argv[1]),'drawn',sum(len(v[4]) for k,v in m.flat().items() if '#o' not in k))

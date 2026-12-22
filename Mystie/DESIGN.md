@@ -76,11 +76,12 @@ From web search:
 2. Teach each move in a safe spot before it is needed.
 3. Approve Mystie's model from pictures before building the rest of the cast.
 
-## The girl: options shown, not chosen yet
+## The girl: the creator chose 3, Stargazer
 Built by `Tools/art/girl.py` (`LOOK=1|2|3`). All: white hair, big bright eyes, blush, always
 smiling, a bit shorter than Mystie, bright colours against his dark ones.
 1. Sunny: fluffy bob with a side ponytail, yellow puffer jacket, navy pleated skirt. Fast kicks.
 2. Ribbon: very long twin tails, cherry-red coat-dress with a flower hem. Ribbons that grab and whip.
 3. Stargazer: long loose hair, little horns (from the creator's "KEEP YOUR HEAD UP" short), star
    cape. Thrown star magic from a distance.
-The fighting styles are proposals. Her name is not decided.
+Sunny and Ribbon can become unlockable outfits. The fighting styles are proposals.
+Her name is not decided (suggested: Nova, Lyra, Stella, Vesper, Lumi, Astra).
