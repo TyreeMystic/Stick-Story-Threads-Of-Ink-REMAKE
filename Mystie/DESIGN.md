@@ -101,3 +101,24 @@ Her name is **Hoshi** (Japanese for "star"), picked by the creator.
 - Faces are swapped pictures (`_blink`, `_happy`, `_smile`, `_oh`); `face_of` in `anim.py` has the timing.
 - Hair, scarf tails and cape are springs, baked into the moves. Skirt follows the thighs.
 - The cut trail and the flying star are preview only. Unreal needs its own effects for them.
+
+## First area: the festival town at night
+
+A star festival was about to start. The lanterns are lit, the stalls are full, the shops are open, and there is nobody
+in the streets. Every clock stands at seven minutes past three. *(This story idea is a proposal, not settled.)*
+
+The way through: locked town gate, bus stop, bending street with the cafe, the bookshop (Mystie's kind of place) and the
+toy shop, over the canal bridge, into the round square with the clock tower. The square is the boss arena, 23 m across.
+
+Things to notice:
+- some windows have somebody standing in them, looking out
+- one street lamp near the toy shop is dead
+- "missing" posters hang next to the festival ones
+- a tall figure stands far off in the fog (`watcher`), a stand-in for an enemy design that is still to be made
+
+Files: `Tools/art/town_tex.py` (textures), `town.py` (builds the town), `town_view.py` (preview pictures),
+`town_check.py` (walk test and map), `export_town.py` (`Content/Raw/Fbx/Town.fbx`, one object per building).
+`Content/Raw/town.json` holds the start point, the lamps and the collision boxes for Unreal.
+
+Not done yet: going inside buildings, side alleys, enemies, sound, flickering lamps. Fog, glow, moon and stars are made
+by the preview and have to be set up again in Unreal. Nothing here has been opened in Unreal yet.
