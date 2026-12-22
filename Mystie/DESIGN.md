@@ -1,0 +1,49 @@
+# Mystie: design brief
+
+A new 3D Unreal Engine game about Mystie. It is not Stick Story and shares no
+story, characters, art, music or code with it. Final title: to be decided.
+
+## Direction from the creator
+- 3D action adventure: story, exploration, sword combat, bosses, upgrades, outfits.
+- Take the *feel* of Metro Gravity's look and gameplay. No gravity mechanics and no
+  music or rhythm based combat. Original characters, places and bosses.
+- Serious story, slight horror and mystery.
+- Real, detailed backgrounds and textures instead of the plain white in the videos.
+
+### Mystie (playable)
+- White skin, white hair, white eyes. **No glasses.**
+- Hair: a mix of Izuku Midoriya's (messy, fluffy, tufts at odd angles) and
+  Tomura Shigaraki's (longer, uneven, hanging over the face).
+- Eyes: big and round, shaped like Midoriya's, but white.
+- Body: solid and athletic, **not slim**.
+- Nerdy, keeps to himself, only cares about people he values. He cannot cry.
+- Around other people he goes quiet. Alone with her he talks a lot.
+- The sword is kept in his scarf. Touching it gives strength and speed. After he lets
+  go the power lasts 1 minute, then he is normal until he holds it again.
+- The sword means a lot to him. He never explains why, and neither does the game.
+
+### The girl (playable, plays differently; name to be decided)
+- White hair, very nice outfits, very happy, talks a lot, often speaks for Mystie.
+- They love each other and both know it, but never say it. Others find it weird.
+
+## Rejected: do not repeat
+- The first character models: thin bodies, stick limbs, glasses, doll faces.
+
+## Research
+Status: Mystie's videos and the Metro Gravity screenshots have NOT been viewed yet.
+No model is made until they have been.
+
+Found so far through web search only:
+- Metro Gravity: described as retro PS1/PS2-era low poly with modern real-time lighting.
+  Players single out the bosses, each with its own way to be fought. Common complaint:
+  the game does not explain what you can do.
+- Pseudoregalia: low-poly models, crunchy textures, simple UI, foreboding places.
+- Midoriya: round face, short fluffy hair that curls at odd angles, large round eyes.
+- Shigaraki: messy pale hair, neck length, longer later.
+- Bosses: a watched-back death should show what to do differently; new phases should
+  change behaviour and the arena; falling off should not kill more than the boss.
+
+## Rules this gives us
+1. Every boss has its own way to be beaten; swinging repeatedly is never enough.
+2. Teach each move in a safe spot before it is needed.
+3. Approve Mystie's model from pictures before building the rest of the cast.
