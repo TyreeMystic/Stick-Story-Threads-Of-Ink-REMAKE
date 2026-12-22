@@ -14,7 +14,7 @@ def mat(name):
     if 'o' in fl:   # ink outline: inside-out hull, only its back wall is seen
         b=nt.nodes.new('ShaderNodeMixShader');g=nt.nodes.new('ShaderNodeNewGeometry');e=nt.nodes.new('ShaderNodeEmission');e.inputs[0].default_value=(.004,.003,.006,1);tp=nt.nodes.new('ShaderNodeBsdfTransparent');nt.links.new(g.outputs['Backfacing'],b.inputs[0]);nt.links.new(e.outputs[0],b.inputs[1]);nt.links.new(tp.outputs[0],b.inputs[2])
     elif 'e' in fl: b=nt.nodes.new('ShaderNodeEmission');b.inputs[1].default_value=1.0 if tex.startswith('sky') else 1.5 if tex.startswith(('win_','shop_','clock')) else 4. if tex.startswith(('lan_','lamp_')) else 2.4;nt.links.new(x.outputs[2],b.inputs[0])
-    elif tex.startswith(('mystie','girl')):   # cel shading: one hard shadow edge
+    elif tex.startswith(('mystie','girl','guest')):   # cel shading: one hard shadow edge
         b=nt.nodes.new('ShaderNodeAddShader');d=nt.nodes.new('ShaderNodeBsdfToon');d.inputs['Size'].default_value=.80;d.inputs['Smooth'].default_value=.02;e=nt.nodes.new('ShaderNodeEmission');k=nt.nodes.new('ShaderNodeMix');k.data_type='RGBA';k.blend_type='MULTIPLY';k.inputs[0].default_value=1;k.inputs[7].default_value=(.13,.15,.27,1) if os.environ.get('NIGHT') else (.40,.38,.55,1)
         nt.links.new(x.outputs[2],k.inputs[6]);nt.links.new(k.outputs[2],e.inputs[0]);nt.links.new(x.outputs[2],d.inputs[0]);nt.links.new(e.outputs[0],b.inputs[0]);nt.links.new(d.outputs[0],b.inputs[1])
     else: b=nt.nodes.new('ShaderNodeBsdfPrincipled');b.inputs['Roughness'].default_value=.25 if tex in('water','blade','brass') else .03 if tex=='puddle' else .34 if tex in('cobble','plaza') else .45 if tex=='paving' or tex.startswith('roof') else .8;nt.links.new(x.outputs[2],b.inputs['Base Color'])

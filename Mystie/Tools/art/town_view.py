@@ -11,6 +11,7 @@ SHOTS=dict(
  square=dict(eye=(2010,-360,190),at=(3700,60,400),fov=84,cast=[who_at('mystie','attack',19,2500,-140,0)]),
  watcher=dict(eye=(-2130,CY(-2130)-150,150),at=(-1300,CY(-1300)+60,250),fov=62,cast=[who_at('mystie','idle',0,-1830,CY(-1830)-110,18)]),
  over=dict(eye=(-3000,-2600,3300),at=(900,0,0),fov=62,cast=[]))
+EXTRA=[]          # lights that move
 def go(out,name,W=960,spp=10):
     c=SHOTS[name];H=int(W*9/16);reset();eye,at=np.array(c['eye'],float),np.array(c['at'],float)
     for f in glob.glob(town.OUT+'/*.msh'):add(mload(f))
@@ -35,7 +36,7 @@ def go(out,name,W=960,spp=10):
     np.savez_compressed(out[:-4]+'.npz',C=C.astype('f4'),al=al.astype('f4'),D=D.astype('f4'));os.remove(fn);grade(out,name)
 def grade(out,name):
     from PIL import Image;from scipy.ndimage import gaussian_filter as gf,zoom
-    c=SHOTS[name];Z=np.load(out[:-4]+'.npz');C,al,D=Z['C'].astype(float),Z['al'].astype(float),Z['D'].astype(float);H,W=D.shape;eye,at=np.array(c['eye'],float),np.array(c['at'],float);LG=json.load(open(HERE+'/../../Content/Raw/town.json'))['lights']
+    c=SHOTS[name];Z=np.load(out[:-4]+'.npz');C,al,D=Z['C'].astype(float),Z['al'].astype(float),Z['D'].astype(float);H,W=D.shape;eye,at=np.array(c['eye'],float),np.array(c['at'],float);LG=json.load(open(HERE+'/../../Content/Raw/town.json'))['lights']+EXTRA
     f=unit(at-eye);r=unit(np.cross(A(0,0,1),f));u=np.cross(f,r);t=tan(radians(c['fov'])/2);X,Y=np.meshgrid((np.arange(W)+.5)/W*2-1,(1-(np.arange(H)+.5)/H*2)*H/W);d=f+X[...,None]*t*r+Y[...,None]*t*u;ln=np.linalg.norm(d,axis=2);d/=ln[...,None];far=(D>4e5)|(al[...,0]<.02);D=np.where(far,3e4,D)
     # sky: deep blue to fog colour, stars, a big moon
     el=np.clip(d[...,2],0,1);FOG=np.array([.016,.036,.088]);sky=FOG*1.5*np.exp(-el*4.2)[...,None]+np.array([.012,.017,.055])*(1-np.exp(-el*4))[...,None];R=np.random.default_rng(2)

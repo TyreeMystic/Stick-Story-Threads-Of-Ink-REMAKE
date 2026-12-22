@@ -114,11 +114,30 @@ Things to notice:
 - some windows have somebody standing in them, looking out
 - one street lamp near the toy shop is dead
 - "missing" posters hang next to the festival ones
-- a tall figure stands far off in the fog (`watcher`), a stand-in for an enemy design that is still to be made
+- a tall figure stands far off in the fog: a Guest (`watcher.msh` was the first stand-in for it)
 
 Files: `Tools/art/town_tex.py` (textures), `town.py` (builds the town), `town_view.py` (preview pictures),
 `town_check.py` (walk test and map), `export_town.py` (`Content/Raw/Fbx/Town.fbx`, one object per building).
 `Content/Raw/town.json` holds the start point, the lamps and the collision boxes for Unreal.
 
-Not done yet: going inside buildings, side alleys, enemies, sound, flickering lamps. Fog, glow, moon and stars are made
+Not done yet: going inside buildings, side alleys, sound, flickering lamps. Fog, glow, moon and stars are made
 by the preview and have to be set up again in Unreal. Nothing here has been opened in Unreal yet.
+
+## First enemy: the Guest
+
+A festival-goer that never went home. About 2.9 m to the top of the hood, a cracked smiling mask, much too long arms,
+and a festival robe covered in paper wishes it has taken from people. *(Name and story are proposals.)*
+
+- **The star:** a star lantern hangs from the tip of its hood, like an anglerfish's light. Among the lanterns in the fog
+  it looks like one more, until it moves.
+- **How to read it:** the star turns red 0.7 s, and the eyes snap open 0.5 s, before the first claw lands. Gold star = safe,
+  red star = act. This is a colour *and* a face *and* a raised arm, so it does not depend on colour alone.
+- **How to beat it (proposal):** hitting it while the star is red breaks its attack and makes the light flicker.
+- When it dies the star goes out and the robe falls flat. There was never anybody inside.
+
+Moves: idle (6 s, slow head tilt that snaps back), walk (glides, no steps, 126 cm/s), attack (claw, then the other claw
+back, 2.6 s, moves 132 cm), hurt (1 s), die (3 s). 56 bones; hood, star, skirt and bow swing by themselves.
+Files: `guest.py` (paint and model), `guest_anim.py` (skeleton, moves, `look_of` = mask and star colour per frame),
+`guest_play.py` (preview), `town_fight.py` (the fight film), `export_fbx.py guest` -> `Content/Raw/Fbx/Guest.fbx`.
+The mask is a swapped picture (`guest_mask`, `_angry`, `_broken`), the star a swapped colour (`lan_gold`, `lan_red`, off).
+The slash and hit sparks are preview only. Not done: its thinking (when to follow, when to strike), sound, health.

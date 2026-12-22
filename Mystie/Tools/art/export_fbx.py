@@ -2,7 +2,9 @@
 Unreal: drag the FBX into the Content Browser, tick Skeletal Mesh and Import Animations."""
 import sys,bpy;from anim import *;from mathutils import Matrix,Vector
 import addon_utils;addon_utils.enable('io_scene_fbx',default_set=True)
-who=sys.argv[1];r=get(who);bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;sc.unit_settings.scale_length=.01;sc.render.fps=FPS     # one unit = one cm, like Unreal
+who=sys.argv[1]
+if who=='guest':from guest_anim import *
+r=get(who);bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene;sc.unit_settings.scale_length=.01;sc.render.fps=FPS     # one unit = one cm, like Unreal
 M=np.diag([1.,-1,1]);V=lambda p:Vector((float(p[0]),-float(p[1]),float(p[2])))
 ar=bpy.data.armatures.new(who.title());ob=bpy.data.objects.new('Armature',ar);sc.collection.objects.link(ob);bpy.context.view_layer.objects.active=ob;bpy.ops.object.mode_set(mode='EDIT')
 for n in r.order:
@@ -12,7 +14,7 @@ bpy.ops.object.mode_set(mode='OBJECT')
 # one mesh, one material slot per texture
 Ps,Fs,Us,Ns,Ws,Mi,mats,o=[],[],[],[],[],[],[],0
 for n,(P,N,U,C,F) in r.secs.items():
-    t=n.replace('hard:','').replace('mystie_blade:ink','ink').replace('mystie_tsuka:ink','ink').replace('mystie_metal:ink','ink').replace('mystie_gold:ink','ink').replace('#o','_outline')
+    t=n.split(':')[-1].replace('#o','_outline')
     if t not in mats:mats.append(t)
     Ps.append(P@M);Ns.append(N@M);Fs.append(F[:,::-1]+o);Us.append(U);Ws.append(r.W[n]);Mi+=[mats.index(t)]*len(F);o+=len(P)
 P,F,U,N,W=map(np.concatenate,(Ps,Fs,Us,Ns,Ws));me=bpy.data.meshes.new(who);me.from_pydata(P.tolist(),[],F.tolist());uv=me.uv_layers.new();u=U[F.reshape(-1)].copy();u[:,1]=1-u[:,1];uv.data.foreach_set('uv',u.ravel().astype('f4'))
@@ -34,7 +36,7 @@ for clip in CLIPS[who]:
             pb.rotation_quaternion=q;pb.keyframe_insert('rotation_quaternion',frame=i)
             if b=='pelvis':pb.location=Vector((B.T@M@f[3]).tolist());pb.keyframe_insert('location',frame=i)
             if b=='root':pb.location=Vector((B.T@M@A(f[5],0,0)).tolist());pb.keyframe_insert('location',frame=i)
-            if b.startswith('sword'):pb.scale=(f[4].get(b,1.),)*3;pb.keyframe_insert('scale',frame=i)
+            if b in f[4]:pb.scale=(f[4].get(b,1.),)*3;pb.keyframe_insert('scale',frame=i)
     k=n//3;chk[clip]=(k,r.skin(fr[k][1],fr[k][2],fr[k][4]))
 def err():
     e=[]
@@ -47,4 +49,7 @@ def err():
 print(who,'in Blender: worst vertex error cm',err());fn=f'{HERE}/../../Content/Raw/Fbx/{who.title()}.fbx';os.makedirs(os.path.dirname(fn),exist_ok=True)
 sc.frame_start,sc.frame_end=0,72
 bpy.ops.export_scene.fbx(filepath=fn,object_types={'ARMATURE','MESH'},add_leaf_bones=False,bake_anim=True,bake_anim_use_all_actions=True,bake_anim_use_nla_strips=False,bake_anim_simplify_factor=0,mesh_smooth_type='OFF',use_armature_deform_only=False,axis_forward='-Z',axis_up='Y')
-bpy.ops.wm.read_factory_settings(use_empty=True);addon_utils.enable('io_scene_fbx',default_set=True);bpy.ops.import_scene.fbx(filepath=fn);print(who,'read back:',len([x for x in bpy.data.armatures][0].bones),'bones,',[x.name for x in bpy.data.actions],round(os.path.getsize(fn)/1e6,1),'MB; error',err())
+bpy.ops.wm.read_factory_settings(use_empty=True);addon_utils.enable('io_scene_fbx',default_set=True);bpy.ops.import_scene.fbx(filepath=fn)
+q=[x for x in bpy.data.objects if x.type=='ARMATURE'][0];bpy.context.view_layer.objects.active=q;bpy.ops.object.mode_set(mode='EDIT')
+for b in q.data.edit_bones:b.use_connect=False      # Blender's reader glues a bone that sits straight above its parent, and then ignores its movement
+bpy.ops.object.mode_set(mode='OBJECT');print(who,'read back:',len([x for x in bpy.data.armatures][0].bones),'bones,',[x.name for x in bpy.data.actions],round(os.path.getsize(fn)/1e6,1),'MB; error',err())
