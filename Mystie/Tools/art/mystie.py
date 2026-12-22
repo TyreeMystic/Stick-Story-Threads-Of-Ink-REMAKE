@@ -139,7 +139,10 @@ def build():
                 return D
         M=Melt(1)
         for C,R,*_ in melt:M.path(C,R)
-        V,F=M.mesh(.5,26000,1);put(m,'mystie_hair',V,F,line=.34)
+        V,F=M.mesh(.5,26000,1);
+        # keep the mane close: whatever sticks out past the head is pulled in, the face side stays put
+        pull=lambda v,r,k:np.where(v>r,r+(v-r)*k,v);V[:,1]=np.sign(V[:,1])*pull(np.abs(V[:,1])*.93,14.,.78);V[:,0]=-pull(-V[:,0],8.,.82)
+        put(m,'mystie_hair',V,F,line=.34)
     if not new:
       K=dict(A=(1,1,150),B=(.9,1.12,205),C=(1.15,1.2,155),D=(1.25,1.1,145))[style]
       for q in(-1,1):                                  # beside the face: one rolls out at the temple, one at the cheek
