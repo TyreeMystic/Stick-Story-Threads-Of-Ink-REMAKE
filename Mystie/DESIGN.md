@@ -19,8 +19,9 @@ story, characters, art, music or code with it. Final title: to be decided.
 - Head big, hair not oversized.
 - Hair is like a lion's mane: thick clumps push outwards, only some hang down.
   Curly-spiky, not sharp: few, fat, round clumps ending in a soft point (think Midoriya /
-  Mina Ashido fluff). Four versions in `Tools/art/mystie.py`, picked with `HAIR=A|B|C|D`;
-  the creator has not chosen one yet.
+  Mina Ashido fluff). The creator chose the back of
+  "big clumps", with front and side pieces that blend together, some hanging down, and a low
+  fringe (`HAIR=F`, the default in `Tools/art/mystie.py`).
 - Tall, long legs. The scarf is a separate thick piece resting on top of the jumper.
 - **No sheath.** The katana goes down through the scarf into his jumper. It does not want to
   hurt him, so the blade goes soft like cloth while stored and turns hard when drawn.

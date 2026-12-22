@@ -71,6 +71,7 @@ def build():
     V,F=H.mesh(.9,1100);ang=lambda V,N:np.stack([np.arctan2(V[:,1],V[:,0]+3)*4/pi,(182-V[:,2])/46],1);put(m,'mystie_hair',V,F,uv=ang,line=0)
     def dome(th,ph,R=1.,th2=0):
         t=radians(th);p=radians(ph);return c0+np.array([15.0*R*sin(p)*cos(t),15.9*R*sin(p)*sin(t),(14.4 if p<pi/2 else 18.5)*R*cos(p)])
+    melt=None
     def lock(P,w,flat=.42,up=None,line=.32,n=16,tip=1.6,v=1.,fat=0):
         P=np.array(P,float);d=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]);
         from scipy.interpolate import CubicSpline
@@ -80,9 +81,10 @@ def build():
         if fat: lx=np.sign(np.cos(th))*np.abs(np.cos(th))**1.1;ly=np.sin(th)*np.where(np.sin(th)>0,.95,.7)
         for i in range(n):                              # carry the frame along the curl so the ribbon never flips
             A_=A_-T_[i]*(A_@T_[i]);A_/=np.linalg.norm(A_);B_=np.cross(T_[i],A_);G[i+1]=C[i]+R[i]*(lx[:,None]*A_+ly[:,None]*B_*flat*1.25)
+        if fat and melt is not None:melt.append((C,R,np.cross(T_,G[1:,0]-C),flat));return
         G[0]=C[0];q=Mesh();q.surf('h',G,np.linspace(0,1,13)[None]*np.ones((n+1,1)),np.linspace(0,v,n+1)[:,None]*np.ones((1,13)));P_,N_,U_,_,F_=q.flat()['h']
         m.raw('mystie_hair',P_,U_*[1,.8]+[w*.37%1,0],F_);m.raw('ink#o',P_+N_*line,np.zeros((len(P_),2)),F_[:,::-1])
-    r=np.random.default_rng(4);style=os.environ.get('HAIR','A')
+    r=np.random.default_rng(4);style=os.environ.get('HAIR','F');new=style in'EF'
     def curl(th,ph,L_,w,a1=150,k=0,a0=25,plump=.75,out=0.,pw=1.7,fat=2.3):
         """one fat clump: lies along the head, then rolls outward to a soft point. k swings the roll sideways"""
         t=radians(th);p=radians(ph);rad=np.array([sin(p)*cos(t),sin(p)*sin(t),cos(p)]);dn=np.array([cos(p)*cos(t),cos(p)*sin(t),-sin(p)]);sd=np.array([-sin(t),cos(t),0]);e=dn*cos(radians(k))+sd*sin(radians(k))
@@ -92,26 +94,60 @@ def build():
     rows=dict(
      A=[(124,4,122,14,7.6,150),(92,5,96,16,8.6,155),(60,5,82,16,8.8,150),(30,3,112,14,8.4,140)],
      B=[(122,4,120,13,8.6,205),(86,5,94,14,9.8,215),(48,4,88,14,10.4,210)],
+     E=[(120,3,130,17,10.2,150),(84,4,98,19,11.6,160),(46,4,88,18,11.4,150)],
+     F=[(120,3,130,17,10.2,150),(84,4,98,19,11.6,160),(46,4,88,18,11.4,150)],
      C=[(120,3,130,17,10.2,150),(84,4,98,19,11.6,160),(46,4,88,18,11.4,150)],
      D=[(126,4,120,17,8.4,140),(94,5,94,20,9.6,150),(62,5,80,20,9.8,145),(30,3,112,18,9.4,135)])[style]
     for j_,(ph,n_,t0,L_,w,a1) in enumerate(rows):
         for i,th in enumerate(np.linspace(t0,360-t0,n_)):
             q=1 if th<180 else -1
             if abs(th-180)<8:q=1 if j_%2 else -1
-            curl(th+r.uniform(-5,5),ph+r.uniform(-5,5),L_*r.uniform(.9,1.12),w*r.uniform(.94,1.08),a1+r.uniform(-14,14),(q*r.uniform(15,38) if abs(th-180)>48 else -q*r.uniform(18,48)),plump=dict(A=.75,B=.95,C=.8,D=.75)[style])
-    K=dict(A=(1,1,150),B=(.9,1.12,205),C=(1.15,1.2,155),D=(1.25,1.1,145))[style]
-    for q in(-1,1):                                  # beside the face: one rolls out at the temple, one at the cheek
-        curl(q*72,74,14*K[0]*(1.05 if q>0 else .95),7.4*K[1],K[2],q*34,a0=30)
-        curl(q*78,108,13*K[0]*(.95 if q>0 else 1.05),6.4*K[1],K[2]-10,q*24,a0=20)
-    # top: three loose curls tumbling different ways so the crown is a dome, never two ears
-    g=dict(A=1,B=.95,C=1.2,D=1.2)[style];tw=dict(A=1,B=1.5,C=1,D=.9)[style]
-    for a_,(y0,dy,x1,z1,w) in enumerate(((3.5,1,-1,3.4,7.0),(-4,-1,1.5,2.4,6.6),(0,-.55,-7,4.6,7.4))):
-        gg=.86*g;o=np.array([-2.+x1*.3,y0-dy*2,170.]);lock([o,o+(x1*.3,dy*1.6,7.4+a_*.5),o+(x1*.6,dy*5.0*gg,9.0+z1*.3),o+(x1*.8,dy*8.2*gg,8.0+z1*.3),o+(x1*.8,dy*10.6*gg,8.4+z1*.3),o+(x1*.7,dy*(11.8-tw)*gg,10.8+z1*.3)],w*(1.1 if style in'BC' else 1),dict(A=.62,B=.85,C=.66,D=.6)[style],up=(0,-dy*.3,1),n=24,fat=2.4)
-    # fringe: a fat swoop to a point between the eyes, an arch over each eye
-    f=dict(A=1,B=1.08,C=1.1,D=1.04)[style]
-    for q in(-1,1): lock([(-3,q*3.0,176.5),(7.6,q*6.6,177.6),(13.6,q*10.8,172.0),(13.0,q*14.0,166.4),(11.2,q*17.4,163.2),(10.4,q*20.4,163.8),(10.4,q*21.4,166.6)],6.0*f,.6,(1,q*.42,.25),n=24,fat=2.4)
-    lock([(-4,2.4,177),(7.6,3.0,179.6),(15.0,3.6,174.2),(16.8,3.0,167.6),(16.0,1.0,161.6),(15.0,-1.2,157.8),(14.8,-3.0,157.2)],5.9*f,.58,(1,0,.2),n=24,fat=1.9)
-    lock([(-4,-3,177),(7.4,-3.4,179.2),(14.2,-4.8,174.6),(15.6,-7.0,169.4),(14.8,-9.6,166.0),(14.4,-11.8,166.2)],4.9*f,.6,(1,-.2,.2),n=24,fat=2.0)
+            curl(th+r.uniform(-5,5),ph+r.uniform(-5,5),L_*r.uniform(.9,1.12),w*r.uniform(.94,1.08),a1+r.uniform(-14,14),(q*r.uniform(15,38) if abs(th-180)>48 else -q*r.uniform(18,48)),plump=dict(A=.75,B=.95,C=.8,D=.75).get(style,.8))
+    if new:
+        melt=[];X=1.0 if style=='E' else .55                    # how much the ends kick out
+        for q in(-1,1):
+            curl(q*82,74,17*(1.05 if q>0 else .95),8.2,95+45*X,q*30,a0=16,plump=.7,fat=2.0)
+            lock([(-3,q*3,174),(4.2,q*10.0,173.8),(9.0,q*13.8,167.4),(8.6,q*15.6,160),(6.6,q*(16.4+X),154.0),(6.0,q*(17.4+2.6*X),151.2)],7.4,.6,(.6,q,.2),n=24,fat=2.0)
+            # these hang down past the ear and along the cheek
+            lock([(-1,q*9,172),(2.4,q*14.6,168),(3.4,q*16.6,161),(2.8,q*16.2,154),(3.0,q*(15.8+X),149.4),(3.8,q*(15.6+3.2*X),147.0)],6.0,.6,(.5,q,0),n=24,fat=2.2)
+            lock([(-6,q*9,170),(-5.4,q*15.6,164),(-5.4,q*17.4,156),(-5.4,q*16.4,149),(-5.2,q*(16.6+2*X),145),(-4.6,q*(17+4.6*X),143.6)],6.8,.62,(0,q,0),n=24,fat=2.2)
+        for dy,x1 in((1,-3),(-1,-1)):
+            lock([(-4+x1,-dy*3,170),(-3+x1,dy*1,176.2),(-3+x1,dy*6.4,177.0),(-3.4+x1,dy*11.4,173.8),(-3.4+x1,dy*(14.6+X),171.4),(-3+x1,dy*(16+2*X),171.8+X)],7.6,.62,(0,dy*.4,1),n=24,fat=2.3)
+        for q in(-1,1):                                  # front: sits low, hugs the forehead, ends point down
+            lock([(-4,q*3,174),(7.4,q*6.8,175.4),(13.2,q*11.2,169.4),(12.4,q*14.2,162.8),(10.4,q*15.4,157.4),(9.4,q*(16+X),153.8)],6.2,.5,(1,q*.5,.2),n=24,fat=2.2)
+        lock([(-4,5,174.6),(8.0,5.8,176.0),(14.4,8.0,170.0),(15.2,9.6,164.2),(14.2,11.4,160.8)],5.2,.5,(1,.3,.2),n=24,fat=2.0)
+        lock([(-4,-4,174.6),(8.0,-4.6,176.2),(14.8,-6.4,170.0),(15.5,-8.6,164.2),(14.4,-10.8,160.6)],5.2,.5,(1,-.3,.2),n=24,fat=2.0)
+        lock([(-4,1,175),(8.0,1.2,177.2),(15.2,1.8,171.4),(16.7,1.6,165.0),(16.0,.4,159.4),(15.0,-1.2,155.6)],5.8,.5,(1,0,.2),n=24,fat=1.9)
+        B_k=.7 if style=='E' else 1.6
+        class Melt(Clay):
+            def field(s,P):
+                D=np.full(len(P),1e3)
+                for C,R,N,fl in melt:
+                    lo=C.min(0)-R.max()-6;hi=C.max(0)+R.max()+6;I=np.where(((P>lo)&(P<hi)).all(1))[0];Q=P[I]
+                    if not len(I):continue
+                    q=np.full(len(I),1e3)
+                    for i in range(len(C)-1):
+                        ab=C[i+1]-C[i];h=np.clip(((Q-C[i])@ab)/max(ab@ab,1e-6),0,1);e=Q-C[i]-h[:,None]*ab;n=N[i]/max(np.linalg.norm(N[i]),1e-6);en=e@n
+                        q=np.minimum(q,np.sqrt(np.maximum((e*e).sum(1)-en**2,0)+(en/fl)**2)-R[i]-(R[i+1]-R[i])*h)
+                    d=D[I];h=np.maximum(B_k-np.abs(d-q),0)/B_k;D[I]=np.minimum(d,q)-h*h*B_k*.25
+                return D
+        M=Melt(1)
+        for C,R,_,_ in melt:M.path(C,R)
+        V,F=M.mesh(.5,16000);put(m,'mystie_hair',V,F,line=.34)
+    if not new:
+      K=dict(A=(1,1,150),B=(.9,1.12,205),C=(1.15,1.2,155),D=(1.25,1.1,145))[style]
+      for q in(-1,1):                                  # beside the face: one rolls out at the temple, one at the cheek
+          curl(q*72,74,14*K[0]*(1.05 if q>0 else .95),7.4*K[1],K[2],q*34,a0=30)
+          curl(q*78,108,13*K[0]*(.95 if q>0 else 1.05),6.4*K[1],K[2]-10,q*24,a0=20)
+      # top: three loose curls tumbling different ways so the crown is a dome, never two ears
+      g=dict(A=1,B=.95,C=1.2,D=1.2)[style];tw=dict(A=1,B=1.5,C=1,D=.9)[style]
+      for a_,(y0,dy,x1,z1,w) in enumerate(((3.5,1,-1,3.4,7.0),(-4,-1,1.5,2.4,6.6),(0,-.55,-7,4.6,7.4))):
+          gg=.86*g;o=np.array([-2.+x1*.3,y0-dy*2,170.]);lock([o,o+(x1*.3,dy*1.6,7.4+a_*.5),o+(x1*.6,dy*5.0*gg,9.0+z1*.3),o+(x1*.8,dy*8.2*gg,8.0+z1*.3),o+(x1*.8,dy*10.6*gg,8.4+z1*.3),o+(x1*.7,dy*(11.8-tw)*gg,10.8+z1*.3)],w*(1.1 if style in'BC' else 1),dict(A=.62,B=.85,C=.66,D=.6)[style],up=(0,-dy*.3,1),n=24,fat=2.4)
+      # fringe: a fat swoop to a point between the eyes, an arch over each eye
+      f=dict(A=1,B=1.08,C=1.1,D=1.04)[style]
+      for q in(-1,1): lock([(-3,q*3.0,176.5),(7.6,q*6.6,177.6),(13.6,q*10.8,172.0),(13.0,q*14.0,166.4),(11.2,q*17.4,163.2),(10.4,q*20.4,163.8),(10.4,q*21.4,166.6)],6.0*f,.6,(1,q*.42,.25),n=24,fat=2.4)
+      lock([(-4,2.4,177),(7.6,3.0,179.6),(15.0,3.6,174.2),(16.8,3.0,167.6),(16.0,1.0,161.6),(15.0,-1.2,157.8),(14.8,-3.0,157.2)],5.9*f,.58,(1,0,.2),n=24,fat=1.9)
+      lock([(-4,-3,177),(7.4,-3.4,179.2),(14.2,-4.8,174.6),(15.6,-7.0,169.4),(14.8,-9.6,166.0),(14.4,-11.8,166.2)],4.9*f,.6,(1,-.2,.2),n=24,fat=2.0)
     m.stack.pop();m.stack.pop();m.push(sc(.9),sc(1.07,1.07,1.195))     # long legs and torso
     # ---- body: solid and athletic ------------------------------------------
     sh=(-1,20.5,133.5)
