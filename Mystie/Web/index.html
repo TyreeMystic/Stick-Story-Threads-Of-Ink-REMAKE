@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Mystie</title>
+<meta name="claude:search" content="A 3D action adventure game played in the browser. You run through a lantern-lit festival town at night with a sword hidden in your scarf and fight tall masked creatures called Guests. Keyboard and mouse, controller or touch. Cel-shaded, dark blue and lantern gold. Also: sword fighting game, night festival game.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Maru+Gothic:wght@500;700&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#070b1c;--paper:#f6ecd6;--gold:#ffc65c;--red:#ff4a3d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--paper);font:500 16px/1.5 "Zen Maru Gothic",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#dark{position:fixed;inset:0;background:var(--ink);opacity:0;pointer-events:none}
+#hurt{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 45%,#b3121acc 115%)}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}
+.play #hud{opacity:1}
+#bars{position:absolute;left:22px;top:18px;width:min(300px,52vw)}
+#bars b{font:800 20px/1.2 "Shippori Mincho B1",serif}
+.bar{height:12px;margin-top:6px;background:#0009;border-radius:2px 9px 2px 9px;overflow:hidden;box-shadow:0 0 0 2px #0008}
+.bar i{display:block;height:100%;width:100%;transform-origin:left;background:var(--paper)}
+#power{height:6px;opacity:.95}#power i{background:#8fd0ff}
+#ptext{font-size:13px;color:#bfe3ff;min-height:20px}
+#wish{position:absolute;right:22px;top:18px;display:flex;gap:7px}
+#wish i{width:13px;height:32px;background:#0008;border-radius:2px;box-shadow:inset 0 0 0 1px #fff5}
+#wish i.on{background:var(--gold);box-shadow:0 0 14px #ffb84a}
+#wish i:nth-child(3n+2).on{background:#ff9fb0}#wish i:nth-child(3n).on{background:#86dcd2}
+#msg{position:absolute;left:50%;bottom:15%;transform:translateX(-50%);width:min(620px,90vw);text-align:center;font:600 22px/1.4 "Shippori Mincho B1",serif;text-shadow:0 0 10px #000,0 2px 3px #000;opacity:0;transition:opacity .4s}
+#msg.on{opacity:1}#msg.red{color:#ff8a7c}
+#mark{position:absolute;width:26px;height:26px;margin:-13px;border:2px solid var(--paper);transform:rotate(45deg);display:none}
+#menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;padding:clamp(18px,4vw,54px);background:linear-gradient(#070b1c00 30%,#070b1ce8 88%)}
+.play #menu{display:none}
+h1{font:800 clamp(64px,14vw,168px)/.95 "Shippori Mincho B1",serif;margin:0 0 .2em;text-shadow:0 0 40px #0b1540}
+#menu p{margin:0 0 16px;max-width:54ch;font-size:17px}
+#row{display:flex;flex-wrap:wrap;gap:18px 34px;align-items:center}
+button#go{font:700 20px "Zen Maru Gothic",system-ui,sans-serif;color:#24130a;background:var(--gold);border:0;border-radius:4px 20px 4px 20px;padding:14px 38px;min-height:54px;min-width:200px;cursor:pointer}
+button#go:disabled{background:#3b4468;color:#c9d0ea;cursor:default}button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#keys{display:flex;flex-wrap:wrap;gap:6px 20px;font-size:14px;color:#cfd6ee}#keys b{color:#fff}
+#touch{position:fixed;inset:0;display:none;pointer-events:none}
+.touch.play #touch{display:block}
+#touch button{position:absolute;pointer-events:auto;border-radius:50%;border:2px solid #fff7;background:#0a1030a8;color:#fff;font:700 14px "Zen Maru Gothic",sans-serif;padding:0;touch-action:none}
+#tA{width:92px;height:92px;right:26px;bottom:34px}#tD{width:70px;height:70px;right:128px;bottom:26px}#tS{width:62px;height:62px;right:112px;bottom:112px}#tL{width:54px;height:54px;right:30px;bottom:142px}
+#stick{position:absolute;width:120px;height:120px;margin:-60px;border-radius:50%;border:2px solid #fff5;display:none}#stick i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px;border-radius:50%;background:#fff7}
+@media(max-width:600px){#msg{font-size:18px;bottom:36%}#keys{font-size:13px}}
+</style></head><body>
+<canvas id="view"></canvas><div id="hurt"></div><div id="dark"></div>
+<div id="hud"><div id="bars"><b>Mystie</b><div class="bar"><i id="hp"></i></div><div class="bar" id="power"><i id="pw"></i></div><div id="ptext"></div></div><div id="wish"></div><div id="mark"></div><div id="msg" role="status"></div></div>
+<div id="touch"><div id="stick"><i></i></div><button id="tA">Attack</button><button id="tD">Dodge</button><button id="tS">Sword</button><button id="tL">Lock</button></div>
+<div id="menu"><h1>Mystie</h1><p id="line">The star festival ended hours ago. The lanterns are still lit, and some of them are walking.</p>
+<div id="row"><button id="go" disabled>Loading</button><div id="keys"></div></div></div>
+<script type="module" src="game.js"></script>
+</body></html>

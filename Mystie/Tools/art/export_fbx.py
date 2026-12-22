@@ -49,6 +49,10 @@ def err():
 print(who,'in Blender: worst vertex error cm',err());fn=f'{HERE}/../../Content/Raw/Fbx/{who.title()}.fbx';os.makedirs(os.path.dirname(fn),exist_ok=True)
 sc.frame_start,sc.frame_end=0,72
 bpy.ops.export_scene.fbx(filepath=fn,object_types={'ARMATURE','MESH'},add_leaf_bones=False,bake_anim=True,bake_anim_use_all_actions=True,bake_anim_use_nla_strips=False,bake_anim_simplify_factor=0,mesh_smooth_type='OFF',use_armature_deform_only=False,axis_forward='-Z',axis_up='Y')
+if len(sys.argv)>2:                # python export_fbx.py who web_folder : the same thing for the browser version
+    addon_utils.enable('io_scene_gltf2',default_set=True);sc.unit_settings.scale_length=1;ob.animation_data.action=None
+    for pb in ob.pose.bones:pb.location=(0,0,0);pb.rotation_quaternion=(1,0,0,0);pb.scale=(1,1,1)
+    bpy.ops.export_scene.gltf(filepath=f'{sys.argv[2]}/{who}.glb',export_format='GLB',export_animation_mode='ACTIONS',export_force_sampling=True,export_optimize_animation_size=False,export_image_format='NONE',export_yup=True,export_skins=True,export_def_bones=False)
 bpy.ops.wm.read_factory_settings(use_empty=True);addon_utils.enable('io_scene_fbx',default_set=True);bpy.ops.import_scene.fbx(filepath=fn)
 q=[x for x in bpy.data.objects if x.type=='ARMATURE'][0];bpy.context.view_layer.objects.active=q;bpy.ops.object.mode_set(mode='EDIT')
 for b in q.data.edit_bones:b.use_connect=False      # Blender's reader glues a bone that sits straight above its parent, and then ignores its movement
