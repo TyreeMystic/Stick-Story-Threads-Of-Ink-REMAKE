@@ -14,7 +14,7 @@ OWN=('tights','boot','sole')
 def solid(n,c):
     n+=str(LOOK) if n in OWN else ''
     Image.new('RGB',(64,64),c).save(f'{TEX}/girl_{n}.png')
-def face(n,iris,dark,mouth):
+def face(n,iris,dark,mouth,shut=False):
     K=8;W,H=192,224;im=Image.new('RGB',(W*K,H*K),'#f8f4f4');d=ImageDraw.Draw(im);s=W*K/24;X=lambda y:(y+12)*s;Z=lambda z:(171-z)*s;ink='#0c0a10'
     def line(P,w,c=ink):
         for t in np.linspace(0,1,60):
@@ -23,6 +23,7 @@ def face(n,iris,dark,mouth):
     for q in(-1,1):
         o=lambda u,q=q:q*(5.9+u);E(o(1.6),151.6,1.9,.85,'#f7cdd0')
         for k in(-.7,.2,1.1):line([(o(1.6+k)-.25,151.2),(o(1.6+k)+.25,152.0)],.16,'#e79aa2')
+        if shut:line([(o(-3.1),155.2),(o(-1.3),158.6),(o(1.3),158.6),(o(3.4),155.0)],.95);line([(o(2.6),157.0),(o(3.9),157.0),(o(4.7),157.8)],.45);line([(o(-1.9),163.6),(o(.2),164.9),(o(2.3),163.9)],.36);continue
         E(o(0),156.7,3.1,3.35,'#ffffff');E(o(-.15),156.6,2.05,2.95,dark);E(o(-.15),156.1,1.75,2.3,iris);E(o(-.15),156.9,.62,1.3,ink);E(-.75+o(-.15),158.3,.75,.85,'#ffffff');E(.8+o(-.15),154.9,.4,.5,'#ffffff')
         line([(o(-3.2),158.2),(o(-1.8),160.9),(o(1.2),161.4),(o(3.2),160.2),(o(3.7),157.2)],1.05)
         line([(o(2.6),159.8),(o(3.9),160.2),(o(4.6),161.1)],.5);line([(o(3.0),158.6),(o(4.2),158.7),(o(4.9),159.3)],.45)     # lashes
@@ -32,6 +33,8 @@ def face(n,iris,dark,mouth):
         P=[(-2.5,149.2),(0,148.7),(2.5,149.2),(2.0,147.3),(0,146.0),(-2.0,147.3)]
         t=np.linspace(-1,1,30);U=[(2.6*a,149.0+.35*a*a) for a in t];L=[(2.6*a,149.0+.35*a*a-2.9*sqrt(max(1-a*a,0))) for a in t[::-1]];d.polygon([(X(a),Z(b)) for a,b in U+L],fill='#7a2436')
         d.polygon([(X(a*.93),Z(b)) for a,b in U]+[(X(2.3*a),Z(148.3)) for a in t[::-1]],fill='#ffffff');E(0,146.9,1.2,.62,'#ee8790');line(U[::5]+[U[-1]],.3);d.line([(X(a),Z(b)) for a,b in L],fill=ink,width=int(.26*s))
+    elif mouth=='smile':line([(-2.4,148.9),(-1.0,147.4),(1.0,147.4),(2.4,148.9)],.34)
+    elif mouth=='oh':E(0,147.7,1.05,1.25,ink);E(0,147.7,.8,1.0,'#7a2436')
     elif mouth=='cat':
         line([(-2.3,149.0),(-1.5,147.5),(-.4,147.6),(0,148.6)],.32);line([(0,148.6),(.4,147.6),(1.5,147.5),(2.3,149.0)],.32);d.polygon([(X(.7),Z(147.95)),(X(1.35),Z(147.9)),(X(1.0),Z(147.0))],fill='#ffffff',outline=ink,width=int(.12*s))
     else:
@@ -45,6 +48,8 @@ def strip(n,base,bands,w=64,h=256):
     im.save(f'{TEX}/girl_{n}.png');return im
 def paint():
     solid('skin','#f8f4f4');solid('hair','#ffffff');solid('white','#f2eee6');solid('black','#26242f');solid('gold','#e0b04a')
+    if LOOK==3:
+        for t_,mo,sh in(('_smile','smile',0),('_oh','oh',0),('_blink','talk',1),('_happy','smile',1)):face('3'+t_,'#a878ea','#472a7c',mo,sh)
     if LOOK==1:
         face(1,'#f2a93b','#8a4a1c','grin');solid('yellow','#f4b92e');solid('navy','#2c3a68');solid('tights','#2a2b3c');solid('boot','#f4b92e');solid('sole','#f2eee6')
         im=strip('skirt1','#2c3a68',[(.74,.79,'#f2eee6'),(.84,.87,'#f4b92e')])

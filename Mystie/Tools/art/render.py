@@ -36,7 +36,7 @@ def light(kind,loc,energy,col,size=1,rot=None):
 def shot(fn,eye,at,fov=50,res=(960,540),amb=(.35,.37,.5),strength=1,spp=20,fog=None):
     s=bpy.context.scene
     import addon_utils; addon_utils.enable('cycles',default_set=True)
-    s.render.engine='CYCLES';s.cycles.samples=spp;s.cycles.use_denoising=True;s.cycles.max_bounces=3;s.cycles.diffuse_bounces=0;s.cycles.transparent_max_bounces=12;s.render.threads_mode='FIXED';s.render.threads=int(os.environ.get('THREADS','2'))
+    s.render.engine='CYCLES';s.cycles.samples=spp;s.cycles.use_denoising=not os.environ.get('RAW');s.cycles.max_bounces=3;s.cycles.diffuse_bounces=0;s.cycles.transparent_max_bounces=12;s.render.threads_mode='FIXED';s.render.threads=int(os.environ.get('THREADS','2'))
     w=bpy.data.worlds.new('w');w.use_nodes=True;b=w.node_tree.nodes.get('Background') or w.node_tree.nodes.new('ShaderNodeBackground');b.inputs[0].default_value=(*amb,1);b.inputs[1].default_value=strength;s.world=w
     c=bpy.data.cameras.new('c');c.angle=math.radians(fov);c.clip_end=5000;o=bpy.data.objects.new('c',c);e=Vector((eye[0]/100,-eye[1]/100,eye[2]/100));a=Vector((at[0]/100,-at[1]/100,at[2]/100));o.location=e;o.rotation_euler=(a-e).to_track_quat('-Z','Y').to_euler();bpy.context.collection.objects.link(o);s.camera=o
     s.render.resolution_x,s.render.resolution_y=res;s.view_settings.view_transform='Standard';s.render.filepath=os.path.abspath(fn);s.render.image_settings.file_format='PNG';bpy.ops.render.render(write_still=True)

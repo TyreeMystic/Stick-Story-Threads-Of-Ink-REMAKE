@@ -33,6 +33,7 @@ for clip in CLIPS[who]:
             if i and q.dot(pb.rotation_quaternion)<0:q.negate()
             pb.rotation_quaternion=q;pb.keyframe_insert('rotation_quaternion',frame=i)
             if b=='pelvis':pb.location=Vector((B.T@M@f[3]).tolist());pb.keyframe_insert('location',frame=i)
+            if b=='root':pb.location=Vector((B.T@M@A(f[5],0,0)).tolist());pb.keyframe_insert('location',frame=i)
             if b.startswith('sword'):pb.scale=(f[4].get(b,1.),)*3;pb.keyframe_insert('scale',frame=i)
     k=n//3;chk[clip]=(k,r.skin(fr[k][1],fr[k][2],fr[k][4]))
 def err():

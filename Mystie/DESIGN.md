@@ -89,9 +89,14 @@ Her name is **Hoshi** (Japanese for "star"), picked by the creator.
 ## Movement
 `rig.py` (skeletons, skin weights, limbs that reach for a target), `anim.py` (the moves), `play.py`
 (preview frames), `export_fbx.py` (one FBX each in `Content/Raw/Fbx`: mesh, skeleton, all moves).
-- Mystie, 30 bones: quiet slouched idle; low hard sprint; attack = reach over the shoulder, the soft
-  sword goes hard as it leaves the scarf, diagonal cut, flat cut back, sword goes soft again.
-  Bones `sword_soft` and `sword_hard` scale to nothing to swap the two swords. He draws left-handed.
-- Hoshi, 35 bones: bouncing, swaying idle; skippy run with arms out; attack = spin, then throw a star.
+- Mystie, 33 bones: standing, he breathes, glances round and shyly tugs his scarf up; low hard sprint;
+  attack = draw and cut down across, step through and cut back, leap and slam (1.6 s in all). The soft
+  sword goes hard as it leaves the scarf and soft again when put back: bones `sword_soft` and
+  `sword_hard` scale to nothing to swap. He draws left-handed. The attack moves the root bone 104 cm.
+- Hoshi, 37 bones: standing, she bounces, talks and waves her hands; skippy run; attack = crouch, leaping
+  spin, throw a star, happy little hop back (1.3 s, moves 26 cm).
+- What keeps it from looking stiff: hips lead and chest, head and free arm follow late and overshoot
+  (`LOOSE`), shoulders move with the arms, empty hands trail, eyes stay on the target, big wind-ups.
+- Faces are swapped pictures (`_blink`, `_happy`, `_smile`, `_oh`); `face_of` in `anim.py` has the timing.
 - Hair, scarf tails and cape are springs, baked into the moves. Skirt follows the thighs.
 - The cut trail and the flying star are preview only. Unreal needs its own effects for them.

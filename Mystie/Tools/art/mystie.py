@@ -23,6 +23,7 @@ def face(name='mystie_face',mood='calm'):
     ink='#0c0a10'
     for q in(-1,1):                                     # drawn the way the creator draws him; o(u) = u cm outward from the eye centre
         o=lambda u,c=q*6.15,q=q:c+q*u*1.1
+        if mood=='blink':line([(o(-2.9),155.6),(o(-1.0),154.5),(o(1.4),154.4),(o(3.5),155.8)],.95);line([(o(-2.4),159.6),(o(-.4),160.7),(o(1.7),161.0)],.44);continue
         P=[(o(-2.9),157.7),(o(-1.4),159.0),(o(.6),159.6),(o(2.4),159.3),(o(3.3),158.0),(o(3.2),156.2),(o(2.2),154.5),(o(.4),153.9),(o(-1.4),153.9),(o(-2.7),154.8)]
         d.polygon([(X(a),Z(b)) for a,b in P],fill='#ffffff')
         line([(o(-3.2),157.5),(o(-1.4),159.8),(o(1.0),160.5),(o(2.9),159.7),(o(3.9),157.9)],1.12)        # heavy lid, sloping down to the nose
@@ -276,7 +277,7 @@ def knit():
         for xx in(0,64):d.polygon([(xx+32,yy+14),(xx+50,yy+32),(xx+32,yy+50),(xx+14,yy+32)],fill='#e8e2d8')
     im.save(f'{TEX}/mystie_tsuka.png',optimize=True)
 def paint():
-    knit();face()
+    knit();face();face('mystie_face_blink','blink')
     for i,(n,c) in enumerate(dict(black='#2b2a36',pants='#35343d',scarf='#67554f',shoe='#2a2933',rubber='#eceaf0',saya='#1d1b25',gold='#d3a548',metal='#a9a5b6',blade='#b4c2d8',skin='#f3f1f6',hair='#ffffff').items()): flat('mystie_'+n,c,.0 if n in('skin','hair') else .02,40+i)
 if __name__=='__main__':
     if not os.environ.get('NOPAINT'):paint()
