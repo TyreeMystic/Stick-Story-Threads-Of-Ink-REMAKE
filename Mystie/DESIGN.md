@@ -16,8 +16,9 @@ story, characters, art, music or code with it. Final title: to be decided.
   cloud in stepped layers down to the neck, each wave ending in an outward flick. One long
   middle lock points down between the eyes.
 - Face: large, small forehead, strong flat brows, big wide eyes with a tiny narrow pupil.
-- Clothes: maroon knitted **jumper** over black sleeves, dusty brown folded scarf below the
-  chin, dark trousers, trainers. Modern, **not medieval**. Smooth shapes, not lumpy.
+- Head big, hair not oversized.
+- Clothes: maroon knitted **jumper** with sleeves cut halfway up the arm, tight black thermals
+  underneath, dusty brown tattered scarf worn loose below the chin, dark trousers, trainers. Modern, **not medieval**. Smooth shapes, not lumpy.
 - Weapon: a **katana**, kept in his scarf.
 - Outfit idea: the pink jumper from *GUWI VS MYSTIE*.
 - Body: solid and athletic, **not slim**.
@@ -40,6 +41,10 @@ three. The full videos have not been watched (YouTube asks for a sign-in here).
 Metro Gravity's nine store screenshots: one smooth body per character, strong silhouettes,
 chunky clothes, crisp pixel textures, dark places lit by one strong colour, big orange
 hit sparks, pixel portraits beside the dialogue.
+
+My Hero Academia: All's Justice (creator's reference for model quality): cel shading with one
+hard shadow edge, flat colours, a few drawn fold lines, thin ink outlines, sharp leaf-shaped
+hair, visible neck, chest narrowing to the waist. Used for technique only.
 
 From web search:
 - Metro Gravity: described as retro PS1/PS2-era low poly with modern real-time lighting.
