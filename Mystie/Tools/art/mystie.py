@@ -20,18 +20,19 @@ def face(name='mystie_face',mood='calm'):
     # soft shade under the fringe
     for i in range(40): pass
     d.polygon([(X(-12),Z(171)),(X(12),Z(171)),(X(12),Z(161)),(X(6),Z(160.4)),(X(0),Z(159.4)),(X(-6),Z(160.4)),(X(-12),Z(161))],fill='#f3f1f6')
-    for q in(-1,1):
-        c=q*5.35; w=3.55; top=158.9; bot=152.3; P=[]
-        for a in np.linspace(0,2*pi,90):
-            ca,sa=cos(a),sin(a); u=np.sign(ca)*abs(ca)**.72; v=np.sign(sa)*abs(sa)**.78; P.append((X(c+w*u),Z((top+bot)/2+(top-bot)/2*v)))
-        d.polygon(P,fill='#ffffff'); px=c-q*.35
-        d.ellipse([X(px-1.75),Z(157.9),X(px+1.75),Z(153.3)],fill='#b4afc4'); d.ellipse([X(px-1.55),Z(157.65),X(px+1.55),Z(153.5)],fill='#efedf5'); d.ellipse([X(px-.5),Z(156.9),X(px+.5),Z(154.3)],fill='#0c0a10'); d.ellipse([X(px+.5),Z(157.3),X(px+1.25),Z(156.3)],fill='#ffffff')
-        lid=[(c-w*u_,z_) for u_,z_ in((1,0),)]
-        line([(c-q*w*1.03,156.2),(c-q*w*.98,159.3),(c,159.9),(c+q*w*1.0,159.4),(c+q*w*1.06,156.0)],.85)
-        line([(c-q*w*.8,153.4),(c-q*w*.4,151.95),(c+q*w*.5,151.95),(c+q*w*1.0,152.4),(c+q*w*1.0,155.2)],.24)
-        line([(c-q*w*.8,161.2),(c-q*.2,162.5),(c+q*w*1.1,162.0)],.85)
-    line([(.1,150.6),(.75,149.9),(.15,149.7)],.26); 
-    line([(-2.0,146.8),(0,146.35),(2.1,146.9)],.3)
+    ink='#0c0a10'
+    for q in(-1,1):                                     # drawn the way the creator draws him; o(u) = u cm outward from the eye centre
+        o=lambda u,c=q*6.15,q=q:c+q*u*1.1
+        P=[(o(-2.9),157.7),(o(-1.4),159.0),(o(.6),159.6),(o(2.4),159.3),(o(3.3),158.0),(o(3.2),156.2),(o(2.2),154.5),(o(.4),153.9),(o(-1.4),153.9),(o(-2.7),154.8)]
+        d.polygon([(X(a),Z(b)) for a,b in P],fill='#ffffff')
+        line([(o(-3.2),157.5),(o(-1.4),159.8),(o(1.0),160.5),(o(2.9),159.7),(o(3.9),157.9)],1.12)        # heavy lid, sloping down to the nose
+        line([(o(3.1),158.9),(o(3.9),156.0),(o(2.2),153.2),(o(-.6),153.4),(o(-2.7),154.3)],.38)          # thin lower line, open at the inner corner
+        x,z=o(.1),156.9; d.ellipse([X(x-.62),Z(z+1.22),X(x+.62),Z(z-1.22)],fill=ink); d.ellipse([X(x-.36),Z(z+.94),X(x+.36),Z(z-.94)],fill='#ffffff')   # pupil: a small hollow oval
+        line([(o(-2.4),160.6),(o(-.4),161.9),(o(1.7),162.2)],.44)                                         # brow: just a thin line
+    P=[(-1.75,152.1),(-.6,152.75),(.7,152.95),(1.75,152.8),(.9,152.3),(-.3,152.05)]
+    line(P[:4],.26,taper=False);line([P[3],(1.3,152.2),(-.2,151.9),P[0]],.26,taper=False)                # nose: flat open oval, dot under it
+    line([(.15,151.5),(.2,151.1)],.3,taper=False)
+    line([(-2.0,147.0),(-.9,147.25),(.5,147.5)],.26);line([(1.0,147.6),(1.5,147.7),(2.1,147.8)],.24)      # mouth: two quiet dashes
     im=im.resize((W*4,H*4),Image.LANCZOS); im.save(f'{TEX}/{name}.png',optimize=True)
 def crease(m,V,F,lines,w=.3,tex='ink',off=.06):
     from mathutils.bvhtree import BVHTree
@@ -124,7 +125,7 @@ def build():
         # round arch, ONE point between the eyes, then a long sweep up to a second arch
         from scipy.interpolate import PchipInterpolator as PI
         L=np.array([(-15,149),(-11.4,152),(-10.2,156),(-9.5,160),(-8.2,162.9),(-6.2,164.3),(-4.3,164.5),(-2.8,163.6),(-1.7,161.4),(-1.15,158.8),(-.75,156.5),(-.2,156.9),(1.2,159.0),(3.2,161.4),(5.0,163.6),(6.3,165.5),(7.3,165.5),(8.8,163.4),(9.7,160),(10.4,156),(11.6,152),(15,149)])
-        EY=-L[::-1,0]*1.124;EZ=146.6+(L[::-1,1]-146.6)*1.055;edge=PI(EY,EZ);slope=edge.derivative()
+        EY=-L[::-1,0]*1.225;EZ=146.6+(L[::-1,1]-146.6)*1.055;edge=PI(EY,EZ);slope=edge.derivative()
         def fringe(P):
             y=np.clip(P[:,1],-16.8,16.8);e=edge(y);g=(e-P[:,2])/np.sqrt(1+slope(y)**2)          # below the line = outside
             near=np.exp(-np.maximum(P[:,2]-e,0)/4.);r=np.array([16.4,16.6,20.2])+near[:,None]*[.9,.5,0];Q=P-np.array([-1.5,0,163.4])
@@ -156,8 +157,8 @@ def build():
                 h=bv.ray_cast((40.,float(y),float(z)),(-1.,0.,0.),40.)
                 if h[0] is not None and h[0][0]>5:C.append(np.array(h[0])+[.12,0,0])
             n=len(C);m.tube('ink',C,[w*(.25+.75*sin(pi*(i+.5)/n)**.5) for i in range(n)],6)
-        yy=np.linspace(-9.9*1.124,9.8*1.124,90);stroke([(y*.93,edge(y)+.42) for y in yy],.27)
-        f2h=lambda y,z:(-y*1.045,146.6+(z-146.6)*1.055)
+        yy=np.linspace(-9.7*1.225,9.6*1.225,90);stroke([(y*.93,edge(y)+.42) for y in yy],.27)
+        f2h=lambda y,z:(-y*1.139,146.6+(z-146.6)*1.055)
         for a,b,c in(((6.3,165.7),(6.9,167.2),(7.0,169.0)),((-4.6,164.8),(-5.6,166.0),(-7.0,166.7))):  # the little overshoot flicks at each arch
             stroke([np.array(f2h(*a))*(1-t)**2+2*t*(1-t)*np.array(f2h(*b))+t*t*np.array(f2h(*c)) for t in np.linspace(0,1,9)],.2)
     if not new:

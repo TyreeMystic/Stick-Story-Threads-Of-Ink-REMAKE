@@ -26,6 +26,9 @@ story, characters, art, music or code with it. Final title: to be decided.
   Keep it fairly close to the head, not wide.
   Fringe follows the creator's drawings: round arch over his right eye, ONE point between the
   eyes, then a long sweep up and over his left eye, with an ink line along the edge.
+- Face copies the creator's drawings (this replaces the earlier round Midoriya eyes): wide flat
+  tired eyes, one heavy lid sloping to the nose, small hollow oval pupil with no iris ring, thin
+  brow line, flat oval nose with a dot under it, mouth of two thin dashes.
 - Tall, long legs. The scarf is a separate thick piece resting on top of the jumper.
 - **No sheath.** The katana goes down through the scarf into his jumper. It does not want to
   hurt him, so the blade goes soft like cloth while stored and turns hard when drawn.
