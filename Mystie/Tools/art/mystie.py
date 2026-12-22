@@ -1,4 +1,5 @@
 """Mystie, built from TyreeMystic's own drawings. python mystie.py OUT.msh"""
+import os
 import sys, os, numpy as np
 from math import *
 from PIL import Image, ImageDraw
@@ -66,40 +67,51 @@ def build():
     m.stack.pop();m.push(tr(1.6,0,149),sc(1.06,1.10,1.09),tr(0,0,-146.6))     # head grows, hair stays its own size
     # ---- hair: a round cloud in stepped layers, every wave ending in an outward flick ----
     c0=np.array([-2.4,0,160.6]);H=Clay(3);H.ell((-2.6,0,163.0),(13.8,14.4,12.0),3);H.ell((-6.2,0,155.5),(10.2,14.2,11.5),4)
-    H.cut(lambda P:-np.maximum(np.maximum(3.2-P[:,0],P[:,2]-163.9),np.abs(P[:,1])-11.2))
+    H.cut(lambda P:-np.maximum(np.maximum(3.2+.55*np.maximum(P[:,2]-158,0)-P[:,0],P[:,2]-163.9),np.abs(P[:,1])-11.2))
     V,F=H.mesh(.9,1100);ang=lambda V,N:np.stack([np.arctan2(V[:,1],V[:,0]+3)*4/pi,(182-V[:,2])/46],1);put(m,'mystie_hair',V,F,uv=ang,line=0)
     def dome(th,ph,R=1.,th2=0):
         t=radians(th);p=radians(ph);return c0+np.array([15.0*R*sin(p)*cos(t),15.9*R*sin(p)*sin(t),(14.4 if p<pi/2 else 18.5)*R*cos(p)])
-    def lock(P,w,flat=.42,up=None,line=.32,n=16,tip=1.6,v=1.):
+    def lock(P,w,flat=.42,up=None,line=.32,n=16,tip=1.6,v=1.,fat=0):
         P=np.array(P,float);d=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))]);
         from scipy.interpolate import CubicSpline
         C=CubicSpline(d/d[-1],P)(np.linspace(0,1,n));t=np.linspace(0,1,n);R=w*np.minimum(1,.45+1.9*t)*np.maximum(1-t**1.7,0)**1.0+.02
+        if fat: R=w*np.sin(np.minimum(1,.10+2.3*t)*pi/2)*np.maximum(1-t**fat,0)**.85+.02
         u=np.array(C[n//3]-c0 if up is None else up,float);T_=np.gradient(C,axis=0);T_/=np.linalg.norm(T_,axis=1)[:,None];A_=np.cross(u,T_[0]);G=np.zeros((n+1,13,3));th=np.linspace(0,2*pi,13);lx=np.cos(th);ly=np.sign(np.sin(th))*(1-np.abs(lx)**1.5)*np.where(np.sin(th)>0,1.,.55)
+        if fat: lx=np.sign(np.cos(th))*np.abs(np.cos(th))**1.1;ly=np.sin(th)*np.where(np.sin(th)>0,.95,.7)
         for i in range(n):                              # carry the frame along the curl so the ribbon never flips
             A_=A_-T_[i]*(A_@T_[i]);A_/=np.linalg.norm(A_);B_=np.cross(T_[i],A_);G[i+1]=C[i]+R[i]*(lx[:,None]*A_+ly[:,None]*B_*flat*1.25)
         G[0]=C[0];q=Mesh();q.surf('h',G,np.linspace(0,1,13)[None]*np.ones((n+1,1)),np.linspace(0,v,n+1)[:,None]*np.ones((1,13)));P_,N_,U_,_,F_=q.flat()['h']
         m.raw('mystie_hair',P_,U_*[1,.8]+[w*.37%1,0],F_);m.raw('ink#o',P_+N_*line,np.zeros((len(P_),2)),F_[:,::-1])
-    r=np.random.default_rng(21)
-    def mane(th,ph,L_,w,fall,curl,lift):      # fall 0 = straight out, 1 = lies down
-        t=radians(th);p=radians(ph);rad=np.array([sin(p)*cos(t),sin(p)*sin(t),cos(p)]);dn=np.array([cos(p)*cos(t),cos(p)*sin(t),-sin(p)]);sd=np.array([-sin(t),cos(t),0])
-        b=c0+np.array([12.6,13.4,12.8])*rad;d=rad*(1-fall*.55)+dn*fall;d/=np.linalg.norm(d)
-        up_=np.array([0,0,1.]);lock([b-rad*4-dn*5,b+rad*1.4+d*L_*.10,b+rad*2.6+d*L_*.42+sd*curl*L_*.05,b+rad*2.0+d*L_*.74+sd*curl*L_*.20,b+rad*1.6+d*L_*.95+sd*curl*L_*.40+up_*lift*L_*.10,b+rad*2.0+d*L_*1.05+sd*curl*L_*.58+up_*lift*L_*.26],w,.42,up=rad*.8-dn*.55+up_*.1,n=22)
-    # thick wavy clumps, layered like a mane: back/nape first, crown last. A few hang, most push out
-    for ph,ths,L_,w,fall,lift in((140,np.linspace(116,244,5),11.5,7.6,.62,.5),(116,np.linspace(98,262,6),13.0,9.0,.62,.8),(90,np.linspace(88,272,6),13.5,9.6,.60,.9),(63,np.linspace(74,286,6),14.0,10.0,.66,.9),(36,np.linspace(50,310,6),13.5,9.4,.78,.9)):
-        for k,th in enumerate(ths):
-            sgn=(1 if th>180 else -1)*(1 if k%3!=1 else -.8); mane(th+r.uniform(-6,6),ph+r.uniform(-5,5),L_*r.uniform(.86,1.16),w*r.uniform(.9,1.1),fall+r.uniform(-.10,.12),sgn,lift*r.uniform(.6,1.3))
-    # the ruff around his face: out at the temple and cheek, the lowest one hangs to the scarf
-    for q in(-1,1):
-        for th,ph,L_,w,fall,lift,cu in((62,62,13.5,7.4,.58,1.0,-.9),(70,88,13.5,7.6,.56,.9,-.8),(78,112,12.5,7.0,.60,.9,-.9),(74,126,12.5,5.6,.95,.5,-.5)): mane(q*th%360,ph,L_*(1.06 if q>0 else .96),w,fall,(1 if q<0 else -1)*cu,lift)
-    for P_ in([(-5,1,172),(-3,2,177),(-3.4,6,180.4),(-6,11,181.4)],[(-3,-2,172),(-1,-4,177),(-2,-8,179.6),(-5.4,-12.4,179.4)],[(-8,-1,171),(-11,-1,176),(-15,-3,178),(-19.5,-6,177.4)]):lock(P_,5.0,.42,n=18)
-    # fringe: arch, long middle lock swooping to the nose, arch
-    F_=(1,0,.12)
-    lock([(0,-3.0,175.6),(9.0,-7.2,173.8),(13.2,-10.6,168.4),(12.4,-12.6,163.2),(10.4,-13.8,159.2)],5.4,.34,(1,-.42,.1))
-    lock([(0,3.4,175.6),(9.0,7.8,173.8),(13.2,11.0,168.4),(12.4,12.8,163.0),(10.4,14.0,158.8)],5.4,.34,(1,.42,.1))
-    lock([(0,-1,176),(9.6,-3.0,174.8),(14.4,-5.4,169.4),(14.4,-7.8,164.8),(13.0,-10.4,161.0)],5.0,.32,F_)
-    lock([(0,4,176),(9.6,5.0,174.8),(14.4,6.2,169.4),(14.4,7.6,165.2),(13.4,9.6,161.8)],5.0,.32,F_)
-    lock([(0,1,176.4),(9.8,1.0,175.4),(15.4,1.2,169.8),(15.8,.9,163.4),(14.6,-.6,158),(13.6,-2.2,153.8)],6.0,.30,F_,n=20)
-    lock([(0,-2,176.6),(8.6,-1.6,176.2),(14.6,-2.4,171.4),(15.6,-3.8,166.4),(14.9,-5.4,162.6)],3.6,.34,F_)
+    r=np.random.default_rng(4);style=os.environ.get('HAIR','A')
+    def curl(th,ph,L_,w,a1=150,k=0,a0=25,plump=.75,out=0.,pw=1.7,fat=2.3):
+        """one fat clump: lies along the head, then rolls outward to a soft point. k swings the roll sideways"""
+        t=radians(th);p=radians(ph);rad=np.array([sin(p)*cos(t),sin(p)*sin(t),cos(p)]);dn=np.array([cos(p)*cos(t),cos(p)*sin(t),-sin(p)]);sd=np.array([-sin(t),cos(t),0]);e=dn*cos(radians(k))+sd*sin(radians(k))
+        P=[c0+np.array([12.6,13.4,12.8])*rad+rad*(out-6.5)-e*L_*.34,c0+np.array([12.6,13.4,12.8])*rad+rad*(out-1.2)-e*L_*.10]
+        for i in range(18): a=radians(a0+(a1-a0)*((i+.5)/18)**pw);P.append(P[-1]+L_*1.12/18*(e*cos(a)+rad*sin(a)))
+        lock(P,w,plump,up=rad,n=24,fat=fat)
+    rows=dict(
+     A=[(124,4,122,14,7.6,150),(92,5,96,16,8.6,155),(60,5,82,16,8.8,150),(30,3,112,14,8.4,140)],
+     B=[(122,4,120,13,8.6,205),(86,5,94,14,9.8,215),(48,4,88,14,10.4,210)],
+     C=[(120,3,130,17,10.2,150),(84,4,98,19,11.6,160),(46,4,88,18,11.4,150)],
+     D=[(126,4,120,17,8.4,140),(94,5,94,20,9.6,150),(62,5,80,20,9.8,145),(30,3,112,18,9.4,135)])[style]
+    for j_,(ph,n_,t0,L_,w,a1) in enumerate(rows):
+        for i,th in enumerate(np.linspace(t0,360-t0,n_)):
+            q=1 if th<180 else -1
+            if abs(th-180)<8:q=1 if j_%2 else -1
+            curl(th+r.uniform(-5,5),ph+r.uniform(-5,5),L_*r.uniform(.9,1.12),w*r.uniform(.94,1.08),a1+r.uniform(-14,14),(q*r.uniform(15,38) if abs(th-180)>48 else -q*r.uniform(18,48)),plump=dict(A=.75,B=.95,C=.8,D=.75)[style])
+    K=dict(A=(1,1,150),B=(.9,1.12,205),C=(1.15,1.2,155),D=(1.25,1.1,145))[style]
+    for q in(-1,1):                                  # beside the face: one rolls out at the temple, one at the cheek
+        curl(q*72,74,14*K[0]*(1.05 if q>0 else .95),7.4*K[1],K[2],q*34,a0=30)
+        curl(q*78,108,13*K[0]*(.95 if q>0 else 1.05),6.4*K[1],K[2]-10,q*24,a0=20)
+    # top: three loose curls tumbling different ways so the crown is a dome, never two ears
+    g=dict(A=1,B=.95,C=1.2,D=1.2)[style];tw=dict(A=1,B=1.5,C=1,D=.9)[style]
+    for a_,(y0,dy,x1,z1,w) in enumerate(((3.5,1,-1,3.4,7.0),(-4,-1,1.5,2.4,6.6),(0,-.55,-7,4.6,7.4))):
+        gg=.86*g;o=np.array([-2.+x1*.3,y0-dy*2,170.]);lock([o,o+(x1*.3,dy*1.6,7.4+a_*.5),o+(x1*.6,dy*5.0*gg,9.0+z1*.3),o+(x1*.8,dy*8.2*gg,8.0+z1*.3),o+(x1*.8,dy*10.6*gg,8.4+z1*.3),o+(x1*.7,dy*(11.8-tw)*gg,10.8+z1*.3)],w*(1.1 if style in'BC' else 1),dict(A=.62,B=.85,C=.66,D=.6)[style],up=(0,-dy*.3,1),n=24,fat=2.4)
+    # fringe: a fat swoop to a point between the eyes, an arch over each eye
+    f=dict(A=1,B=1.08,C=1.1,D=1.04)[style]
+    for q in(-1,1): lock([(-3,q*3.0,176.5),(7.6,q*6.6,177.6),(13.6,q*10.8,172.0),(13.0,q*14.0,166.4),(11.2,q*17.4,163.2),(10.4,q*20.4,163.8),(10.4,q*21.4,166.6)],6.0*f,.6,(1,q*.42,.25),n=24,fat=2.4)
+    lock([(-4,2.4,177),(7.6,3.0,179.6),(15.0,3.6,174.2),(16.8,3.0,167.6),(16.0,1.0,161.6),(15.0,-1.2,157.8),(14.8,-3.0,157.2)],5.9*f,.58,(1,0,.2),n=24,fat=1.9)
+    lock([(-4,-3,177),(7.4,-3.4,179.2),(14.2,-4.8,174.6),(15.6,-7.0,169.4),(14.8,-9.6,166.0),(14.4,-11.8,166.2)],4.9*f,.6,(1,-.2,.2),n=24,fat=2.0)
     m.stack.pop();m.stack.pop();m.push(sc(.9),sc(1.07,1.07,1.195))     # long legs and torso
     # ---- body: solid and athletic ------------------------------------------
     sh=(-1,20.5,133.5)
@@ -204,4 +216,5 @@ def paint():
     knit();face()
     for i,(n,c) in enumerate(dict(black='#2b2a36',pants='#35343d',scarf='#67554f',shoe='#2a2933',rubber='#eceaf0',saya='#1d1b25',gold='#d3a548',metal='#a9a5b6',blade='#b4c2d8',skin='#f3f1f6',hair='#ffffff').items()): flat('mystie_'+n,c,.0 if n in('skin','hair') else .02,40+i)
 if __name__=='__main__':
-    paint();m=build();print('tris',m.save(sys.argv[1]),'drawn',sum(len(v[4]) for k,v in m.flat().items() if '#o' not in k))
+    if not os.environ.get('NOPAINT'):paint()
+    m=build();print('tris',m.save(sys.argv[1]),'drawn',sum(len(v[4]) for k,v in m.flat().items() if '#o' not in k))
