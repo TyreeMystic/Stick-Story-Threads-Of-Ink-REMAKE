@@ -24,6 +24,8 @@ story, characters, art, music or code with it. Final title: to be decided.
   fringe (`HAIR=F`, the default in `Tools/art/mystie.py`).
   All one sculpt: front hair must sweep into the sides with no helmet-like edge.
   Keep it fairly close to the head, not wide.
+  Fringe follows the creator's drawings: round arch over his right eye, ONE point between the
+  eyes, then a long sweep up and over his left eye, with an ink line along the edge.
 - Tall, long legs. The scarf is a separate thick piece resting on top of the jumper.
 - **No sheath.** The katana goes down through the scarf into his jumper. It does not want to
   hurt him, so the blade goes soft like cloth while stored and turns hard when drawn.

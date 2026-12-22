@@ -120,11 +120,16 @@ def build():
             lock([(-5,q*2,171),(-.5,q*8.6,176.4),(1.2,q*15.4,174.4),(.6,q*20.4*j,170.6),(-.4,q*24.0*j,169.8),(-.8,q*26.0*j,172.0)],7.6,.62,(.3,q*.7,.8),n=24,fat=2.2,k=3.4)
             lock([(-2,q*3,173),(6.4,q*8.4,174.6),(9.0,q*14.6,169.4),(6.2,q*19.6*j,163.8),(3.4,q*23.6*j,161.6),(2.4,q*26.0*j,163.2)],7.4,.6,(.8,q*.7,.5),n=24,fat=2.2,k=3.4)
             lock([(2,q*8,171),(8.8,q*13.0,167.6),(8.4,q*17.2,160.6),(6.0,q*20.4*j,155.4),(4.6,q*23.4*j,153.4),(4.2,q*25.0*j,154.8)],6.4,.6,(.7,q*.8,.2),n=24,fat=2.2,k=3.0)
-        for q in(-1,1):                                  # front: sits low, hugs the forehead, ends point down
-            lock([(-4,q*3,174),(7.4,q*6.8,175.4),(13.2,q*11.2,169.4),(12.2,q*13.8,163.4),(10.6,q*15.2,158.6),(9.8,q*(16.4+X),155.8)],6.2,.5,(1,q*.5,.2),n=24,fat=2.1,k=3.0)
-        lock([(-4,5,174.6),(8.0,5.8,176.0),(14.4,8.0,170.0),(15.2,9.6,164.2),(14.2,11.4,160.8)],5.2,.5,(1,.3,.2),n=24,fat=2.0)
-        lock([(-4,-4,174.6),(8.0,-4.6,176.2),(14.8,-6.4,170.0),(15.5,-8.6,164.2),(14.4,-10.8,160.6)],5.2,.5,(1,-.3,.2),n=24,fat=2.0)
-        lock([(-4,1,175),(8.0,1.2,177.2),(15.2,1.8,171.4),(16.7,1.6,165.0),(16.0,.4,159.4),(15.0,-1.2,155.6)],5.8,.5,(1,0,.2),n=24,fat=1.9)
+        # front: the creator's own fringe line, measured off a front-on drawing (viewer-left to right, face units):
+        # round arch, ONE point between the eyes, then a long sweep up to a second arch
+        from scipy.interpolate import PchipInterpolator as PI
+        L=np.array([(-15,149),(-11.4,152),(-10.2,156),(-9.5,160),(-8.2,162.9),(-6.2,164.3),(-4.3,164.5),(-2.8,163.6),(-1.7,161.4),(-1.15,158.8),(-.75,156.5),(-.2,156.9),(1.2,159.0),(3.2,161.4),(5.0,163.6),(6.3,165.5),(7.3,165.5),(8.8,163.4),(9.7,160),(10.4,156),(11.6,152),(15,149)])
+        EY=-L[::-1,0]*1.124;EZ=146.6+(L[::-1,1]-146.6)*1.055;edge=PI(EY,EZ);slope=edge.derivative()
+        def fringe(P):
+            y=np.clip(P[:,1],-16.8,16.8);e=edge(y);g=(e-P[:,2])/np.sqrt(1+slope(y)**2)          # below the line = outside
+            near=np.exp(-np.maximum(P[:,2]-e,0)/4.);r=np.array([16.4,16.6,20.2])+near[:,None]*[.9,.5,0];Q=P-np.array([-1.5,0,163.4])
+            k0=np.linalg.norm(Q/r,axis=1);k1=np.linalg.norm(Q/r**2,axis=1);d=k0*(k0-1)/np.maximum(k1,1e-6);d=np.maximum(d,1.0-P[:,0])
+            h=np.maximum(1.3-np.abs(d-g),0)/1.3;return np.maximum(d,g)+h*h*1.3*.25
         class Melt(Clay):
             def field(s,P):
                 D=np.full(len(P),1e3)
@@ -136,13 +141,25 @@ def build():
                         ab=C[i+1]-C[i];h=np.clip(((Q-C[i])@ab)/max(ab@ab,1e-6),0,1);e=Q-C[i]-h[:,None]*ab;n=N[i]/max(np.linalg.norm(N[i]),1e-6);en=e@n
                         q=np.minimum(q,np.sqrt(np.maximum((e*e).sum(1)-en**2,0)+(en/fl)**2)-R[i]-(R[i+1]-R[i])*h)
                     d=D[I];h=np.maximum(B_k-np.abs(d-q),0)/B_k;D[I]=np.minimum(d,q)-h*h*B_k*.25
-                return D
+                q=fringe(P);h=np.maximum(2.6-np.abs(D-q),0)/2.6;return np.minimum(D,q)-h*h*2.6*.25
         M=Melt(1)
         for C,R,*_ in melt:M.path(C,R)
         V,F=M.mesh(.5,26000,1);
         # keep the mane close: whatever sticks out past the head is pulled in, the face side stays put
         pull=lambda v,r,k:np.where(v>r,r+(v-r)*k,v);V[:,1]=np.sign(V[:,1])*pull(np.abs(V[:,1])*.93,14.,.78);V[:,0]=-pull(-V[:,0],8.,.82)
         put(m,'mystie_hair',V,F,line=.34)
+        from mathutils.bvhtree import BVHTree
+        bv=BVHTree.FromPolygons(V.tolist(),F.tolist())
+        def stroke(P,w):                                # ink drawn straight onto the hair, as seen from the front
+            C=[]
+            for y,z in P:
+                h=bv.ray_cast((40.,float(y),float(z)),(-1.,0.,0.),40.)
+                if h[0] is not None and h[0][0]>5:C.append(np.array(h[0])+[.12,0,0])
+            n=len(C);m.tube('ink',C,[w*(.25+.75*sin(pi*(i+.5)/n)**.5) for i in range(n)],6)
+        yy=np.linspace(-9.9*1.124,9.8*1.124,90);stroke([(y*.93,edge(y)+.42) for y in yy],.27)
+        f2h=lambda y,z:(-y*1.045,146.6+(z-146.6)*1.055)
+        for a,b,c in(((6.3,165.7),(6.9,167.2),(7.0,169.0)),((-4.6,164.8),(-5.6,166.0),(-7.0,166.7))):  # the little overshoot flicks at each arch
+            stroke([np.array(f2h(*a))*(1-t)**2+2*t*(1-t)*np.array(f2h(*b))+t*t*np.array(f2h(*c)) for t in np.linspace(0,1,9)],.2)
     if not new:
       K=dict(A=(1,1,150),B=(.9,1.12,205),C=(1.15,1.2,155),D=(1.25,1.1,145))[style]
       for q in(-1,1):                                  # beside the face: one rolls out at the temple, one at the cheek
