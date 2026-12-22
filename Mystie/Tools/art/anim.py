@@ -11,26 +11,28 @@ def keys(**K):         # name={frame:value}
 S2=lambda t,p=0,k=1:sin(2*pi*(t*k+p))
 # hands: position in chest space, relative to that shoulder, in arm lengths. feet: cm from their rest spot, then pitch.
 # hd is where the head looks in the world, so the eyes stay on the target while the body twists under them.
-def m_idle(t):         # breathes, glances round, and tugs his scarf up when he thinks nobody is looking
-    b=S2(t,0,2);w=S2(t,-.1);e=float(ss(.34,.44,t)*(1-ss(.62,.74,t)));tug=e*max(0,sin(2*pi*(t-.42)*9))*float(ss(.42,.46,t)*(1-ss(.58,.62,t)));lk=float(16*ss(.02,.10,t)*(1-ss(.26,.36,t))-20*ss(.70,.78,t)*(1-ss(.90,.98,t)))
-    A0,A1=A(.24,.24+.01*w,-.80+.03*S2(t,-.12,2)),A(.40,-.36,.04+.12*tug);m_=A0+(A1-A0)*e+A(.16,.10,0)*4*e*(1-e)
-    return dict(pel=(0,2.4+1.6*w,-6+1.2*b-1.2*e),pr=(4,3.4+1.4*w,-14+3*w),sp=(5+1.6*b+3*e,-3.5-1.2*w,5+.12*lk),ch=(7+3.0*b+3*e,-1.5-.6*w,7+.25*lk-5*e),hd=(6-2*b+9*e-5*tug,-2.5+2*w-5*e,lk+3),shr=4.5*b+2+5*e,
-        lh=(.20+.02*S2(t,-.1,2),-.28,-.83+.03*S2(t,-.1,2)),rh=tuple(m_),lf=(10,-5,0,0),rf=(-11,4,0,0),grip=(.42,.35+.55*e),re=(-.6+.5*e,.6+.3*e,-.5-.3*e))
-def h_idle(t):
-    s=S2(t);b=abs(sin(2*pi*t-.25));up=lambda p:.5+.5*sin(2*pi*(t+p));return dict(pel=(0,3.6*s,-7+6.0*b),pr=(1,6.0*s,9*S2(t,-.04)),sp=(-2,-5*S2(t,-.05),-3*s),ch=(-3+2.5*b,-6*S2(t,-.09),-10*S2(t,-.07)),hd=(-3-3*b,10*S2(t,-.14),6*S2(t,-.1)),shr=5*S2(2*t,.6)+3,
-        lh=(.44+.12*up(.1),-.46-.16*up(.3),-.38+.26*up(.15)),rh=(.44+.12*up(.6),.46+.16*up(.8),-.38+.26*up(.65)),lf=(3,-2,6*max(-s,0)**1.5,26*max(-s,0)),rf=(-2,2,6*max(s,0)**1.5,26*max(s,0)),grip=(.12+.2*up(.4),.12+.2*up(.9)))
+bump=lambda t,a,b,c,d:float(ss(a,b,t)*(1-ss(c,d,t)))      # eases in from a to b, out from c to d
+def m_idle(t):         # 6 s: slow breaths, a glance to each side, one quiet pull at his scarf
+    b=S2(t,0,2);w=S2(t,-.1);e=bump(t,.36,.50,.62,.78);pull=bump(t,.48,.55,.57,.66);lk=11*bump(t,.02,.14,.24,.36)-12*bump(t,.72,.84,.88,.99)
+    A0,A1=A(.21,.24,-.82+.010*S2(t,-.1,2)),A(.40,-.34,.02+.09*pull);m_=A0+(A1-A0)*e+A(.12,.07,0)*4*e*(1-e)
+    return dict(pel=(0,2.4+.9*w,-5.5+.35*b),pr=(4,3.2+.7*w,-14+1.2*w),sp=(5+.7*b+1.5*e,-3.4-.6*w,5),ch=(7+1.5*b+1.5*e,-1.5-.3*w,7+.15*lk-3*e),hd=(6-.8*b+7*e-3*pull,-2.5+.8*w-3*e,lk+3),shr=2.4*b+2+3*e,
+        lh=(.20,-.27,-.83+.010*S2(t,-.1,2)),rh=tuple(m_),lf=(10,-5,0,0),rf=(-11,4,0,0),grip=(.42,.35+.5*e),re=(-.6+.5*e,.6+.3*e,-.5-.3*e))
+def h_idle(t):         # 5 s: weight on one hip, a hand on her waist, the other hand talks along with her
+    b=S2(t,0,2);w=S2(t,-.05);g=bump(t,.04,.18,.44,.60);h=bump(t,.22,.30,.32,.42);A0,A1=A(.20,.26,-.80+.01*b),A(.50,.34-.12*h,-.34+.10*h);m_=A0+(A1-A0)*g
+    return dict(pel=(0,-3.4+.9*w,-3.6+.35*b),pr=(0,-5.0+.8*w,7+1.5*w),sp=(-1+.5*b,4.2-.7*w,-2),ch=(-1+1.2*b,2.6-.5*w,-4-4*g),hd=(-1-.6*b+2*h,-6+3*w+5*g,2+5*g-3*h),shr=1.8*b+1.5,
+        lh=(.13,-.17,-.60+.008*b),rh=tuple(m_),lf=(-3,2,0,0),rf=(7,4,0,0),grip=(.35,.30-.25*g),le=(-.35,-1,-.05))
 def stride(S,v,n,H,kick,st):        # while a foot is down it moves back at exactly running speed v (cm a frame), so it never slides
     e=S-v*st*n;at=[0,st*.5,st,st+.12,.56,.74,.90];x=loop(S,(S+e)/2,e,e-9,e*.35,S*.85,S*1.14,at=at);z=loop(0,0,2.5,H*.72,H,H*.62,H*.17,at=at);p=loop(-14,0,36,kick,kick*.85,10,-20,at=at);return lambda t:(x(t),0,max(z(t),0),p(t))
-RUN=dict(mystie=(480/28,14),hoshi=(10.,16))
-MR,HR=stride(35,RUN['mystie'][0],14,46,96,.28),stride(26,10.,16,30,82,.30)
-def m_run(t):
-    l,r=MR(t),MR(t+.5);c=lambda p:cos(2*pi*(t-p));b=lambda p:cos(4*pi*(t-p));s=c(.03);sh=lambda q,s:(-.05+.60*s,q*(.30-.20*max(s,0)+.10*max(-s,0)),-.36+.20*max(s,0)-.04*max(-s,0))
-    return dict(pel=(4,1.5*c(.13),-9-5.2*b(.14)),pr=(17+2*b(.1),5*c(.13),-13*s),sp=(9+2.5*b(.17),-3*c(.16),10*c(.05)),ch=(9+3.5*b(.20),-3*c(.19),20*c(.07)),hd=(7+2.5*b(.26),-3*c(.2),0),shr=3*b(.2),
-        lh=sh(-1,-c(.08)),rh=sh(1,c(.08)),lf=(l[0],6,l[2],l[3]),rf=(r[0],-6,r[2],r[3]),grip=(.9,.9),wind=-6.,le=(-1,-.45,-.45),re=(-1,.45,-.45))
-def h_run(t):
-    l,r=HR(t),HR(t+.5);c=lambda p:cos(2*pi*(t-p));b=lambda p:cos(4*pi*(t-p));s=c(.03)
-    return dict(pel=(1,2*c(.13),-4-6.4*b(.14)),pr=(8,6*c(.13),-13*s),sp=(3+2*b(.18),-5*c(.17),10*c(.05)),ch=(3+3*b(.22),-6*c(.2),15*c(.08)),hd=(-5+3*b(.28),9*c(.24),3*s),shr=5*b(.22)+3,
-        lh=(-.30-.34*c(.1),-.62,-.34+.16*b(.25)),rh=(-.30+.34*c(.1),.62,-.34+.16*b(.25)),lf=(l[0],4,l[2],l[3]),rf=(r[0],-4,r[2],r[3]),grip=(.05,.05),wind=-4.2)
+RUN=dict(mystie=(640/28,14),hoshi=(15.,16))
+MR,HR=stride(36,RUN['mystie'][0],14,40,92,.22),stride(33,15.,16,33,84,.26)
+def m_run(t):          # head down and fast: hardly any bounce, all of it goes forward
+    l,r=MR(t),MR(t+.5);c=lambda p:cos(2*pi*(t-p));b=lambda p:cos(4*pi*(t-p));s=c(.03);sh=lambda q,s:(-.06+.50*s,q*(.17-.16*max(s,0)+.07*max(-s,0)),-.44+.17*max(s,0)+.03*max(-s,0))
+    return dict(pel=(5,.8*c(.13),-11-2.6*b(.12)),pr=(20+1*b(.1),2.5*c(.13),-10*s),sp=(10+1*b(.17),-1.5*c(.16),8*c(.04)),ch=(9+1.2*b(.20),-1.5*c(.19),13*c(.06)),hd=(6+.8*b(.26),-1*c(.2),0),shr=1.5*b(.2)+3,
+        lh=sh(-1,-c(.06)),rh=sh(1,c(.06)),lf=(l[0],6,l[2],l[3]),rf=(r[0],-6,r[2],r[3]),grip=(.9,.9),wind=-6.5,le=(-1,-.22,-.40),re=(-1,.22,-.40))
+def h_run(t):          # light and quick, but a real sprint: long steps, elbows in, eyes ahead
+    l,r=HR(t),HR(t+.5);c=lambda p:cos(2*pi*(t-p));b=lambda p:cos(4*pi*(t-p));s=c(.03);sh=lambda q,s:(-.05+.44*s,q*(.22-.16*max(s,0)+.08*max(-s,0)),-.44+.18*max(s,0)+.04*max(-s,0))
+    return dict(pel=(5,1.0*c(.13),-9.5-2.4*b(.12)),pr=(20+1*b(.1),3.2*c(.13),-10*s),sp=(11+1*b(.17),-2*c(.16),8*c(.04)),ch=(9+1.2*b(.20),-2*c(.19),12*c(.06)),hd=(2+.8*b(.26),-1*c(.2),0),shr=1.2*b(.2)+2,
+        lh=sh(-1,-c(.06)),rh=sh(1,c(.06)),lf=(l[0],5,l[2],l[3]),rf=(r[0],-5,r[2],r[3]),grip=(.55,.55),wind=-6.,le=(-1,-.30,-.40),re=(-1,.30,-.40))
 def V_(d,n):return {k:(d[n] if v is None else v) for k,v in n}
 i0=m_idle(0);END=104
 def ks(z,**K):         # shorthand: 'z' opens and closes on the idle pose
@@ -59,13 +61,13 @@ H_ATT=keys(**ks(j0,tx={0:0,4:0,12:26,40:26},
  lf={0:'',4.5:(3,-2,0,0),6.5:(6,-1,0,50),9:(8,3,38,62),13:(0,0,22,80),15:(-14,0,44,96),23:(-12,0,46,100),29:(10,-1,14,40),32:(29,-2,0,0),40:(29,-2,0,0)},rf={0:'',4.5:(-2,2,0,0),6.5:(2,0,0,46),9:(14,-3,14,44),12.4:(38,-5,0,0),30:(38,-5,0,0),33:(30,-2,8,20),36:(24,2,0,0),40:(24,2,0,0)},
  grip={0:'',4.5:(.8,.8),7.5:(0,0),12:(.1,.7),14:(0,0),40:''},star={0:0,1.5:0,4.5:1.1,40:1.5}))
 THROW=14
-CLIPS=dict(mystie=dict(idle=(m_idle,80,1),run=(m_run,14,1),attack=(M_ATT,48,0)),hoshi=dict(idle=(h_idle,24,1),run=(h_run,16,1),attack=(H_ATT,40,0)))
+CLIPS=dict(mystie=dict(idle=(m_idle,180,1),run=(m_run,14,1),attack=(M_ATT,48,0)),hoshi=dict(idle=(h_idle,150,1),run=(h_run,16,1),attack=(H_ATT,40,0)))
 def face_of(who,clip,i):
     """which painted face to show on a frame"""
-    if who=='mystie':return 'mystie_face'+('_blink' if clip=='idle' and i%80 in(9,10,11,26,27,58,59,60) else '')
+    if who=='mystie':return 'mystie_face'+('_blink' if clip=='idle' and i%180 in(20,21,22,23,142,143,144,145) else '')
     if clip=='attack':return 'girl_face3'+('_smile' if i<5 else '_blink' if i<13 else '' if i<24 else '_happy' if i<33 else '')
-    if clip=='run':return 'girl_face3'+('' if i%32<20 else '_smile')
-    return 'girl_face3'+('_blink' if i%48 in(33,34,35) else ('','_oh','','_smile','_oh','','_smile','_smile')[i%48//3%8])
+    if clip=='run':return 'girl_face3_smile'
+    i%=150;return 'girl_face3'+('_happy' if i in(104,105,106,107) else '_smile' if i>=88 or i<6 else ('','_oh','','_smile','','_oh','_smile')[(i-6)//6%7])      # talks for a while, then smiles
 # how loosely each part follows its pose: (speed in Hz, bounce 0..1). Hips lead, the rest arrives later and overshoots.
 LOOSE=dict(pel=(6.5,.72),pr=(7.5,.70),sp=(6.6,.58),ch=(6.0,.52),hd=(5.0,.50),shr=(5.,.45),rh=(5.2,.48))
 def follow(f,ts):

@@ -89,11 +89,12 @@ Her name is **Hoshi** (Japanese for "star"), picked by the creator.
 ## Movement
 `rig.py` (skeletons, skin weights, limbs that reach for a target), `anim.py` (the moves), `play.py`
 (preview frames), `export_fbx.py` (one FBX each in `Content/Raw/Fbx`: mesh, skeleton, all moves).
-- Mystie, 33 bones: standing, he breathes, glances round and shyly tugs his scarf up; low hard sprint;
+- Mystie, 33 bones: standing (6 s), slow breaths, a glance each way, one quiet pull at his scarf; low hard sprint;
   attack = draw and cut down across, step through and cut back, leap and slam (1.6 s in all). The soft
   sword goes hard as it leaves the scarf and soft again when put back: bones `sword_soft` and
   `sword_hard` scale to nothing to swap. He draws left-handed. The attack moves the root bone 104 cm.
-- Hoshi, 37 bones: standing, she bounces, talks and waves her hands; skippy run; attack = crouch, leaping
+- Hoshi, 37 bones: standing (5 s), weight on one hip, hand on her waist, the other talks along with her; a real sprint
+  (the creator found skipping too childish, and bouncing on the spot jittery: keep both calm and grown-up); attack = crouch, leaping
   spin, throw a star, happy little hop back (1.3 s, moves 26 cm).
 - What keeps it from looking stiff: hips lead and chest, head and free arm follow late and overshoot
   (`LOOSE`), shoulders move with the arms, empty hands trail, eyes stay on the target, big wind-ups.
