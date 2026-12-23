@@ -46,10 +46,14 @@ function smoothDraw(alpha){
  }finally{p.x=x;p.y=y;c.x=cx;c.z=z;}
 }
 let desktopUnsynced=false;
+// One bad line used to stop the whole game for good. It is still reported as an error, but the game keeps going.
+const badRun={u:0,d:0,said:0};
+function safeRun(k,f){try{f();badRun[k]=0;}catch(e){const n=++badRun[k];if(k==='d')for(let i=0;i<60;i++)ctx.restore();
+ if(n<3)setTimeout(()=>{throw e;},0);if(n===1&&!badRun.said){badRun.said=1;try{toast('Something went wrong, but the game kept going');}catch(_){}}}}
 frame=function(now){
  const elapsed=Math.max(0,Math.min(100,now-last));last=now;acc+=elapsed;
  let n=0;
- while(acc>=SMOOTH_STEP&&n<4){smoothPrev=smoothCapture();smoothSimTick++;pollInput();update();acc-=SMOOTH_STEP;n++;}
+ while(acc>=SMOOTH_STEP&&n<4){smoothPrev=smoothCapture();smoothSimTick++;safeRun('u',()=>{pollInput();update();});acc-=SMOOTH_STEP;n++;}
  // Drop excess debt after a stall rather than freezing input on subsequent frames.
  if(acc>=SMOOTH_STEP)acc%=SMOOTH_STEP;
  const cap=G.save.set.fps||0;
@@ -58,7 +62,7 @@ frame=function(now){
   if(cap){const interval=1000/cap;if(!smoothDeadline||now-smoothDeadline>interval*2)smoothDeadline=now;
    do{smoothDeadline+=interval;}while(smoothDeadline<=now);}
   const began=performance.now();
-  smoothRenderAlpha=Math.max(0,Math.min(1,acc/SMOOTH_STEP));smoothDraw(smoothRenderAlpha);fpsN++;
+  smoothRenderAlpha=Math.max(0,Math.min(1,acc/SMOOTH_STEP));safeRun('d',()=>smoothDraw(smoothRenderAlpha));fpsN++;
   smoothCost+=performance.now()-began;smoothSamples++;smoothQuality(now,cap);
   if(G.save.set.showfps)drawFps();
  }
